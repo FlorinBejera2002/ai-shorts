@@ -46,6 +46,17 @@ func TestASpeakerKeepsFillingTheScreen(t *testing.T) {
 	}
 }
 
+func TestAFullScreenShotIsKeptUnlessTheSubjectIsClearlyLost(t *testing.T) {
+	source := story.Asset{Width: 1920, Height: 1080}
+	full := story.Framing{FocusX: .5, FocusY: .5, Zoom: 1}
+	if got, _ := framingAround(full, []subjectBox{{.29, .1, .71, .9}}, false, source, 1080, 1920); got.Zoom != 1 {
+		t.Fatalf("bands for a quarter of the subject: %+v", got)
+	}
+	if got, _ := framingAround(full, []subjectBox{{.2, .1, .8, .9}}, false, source, 1080, 1920); got.Zoom >= 1 {
+		t.Fatalf("half of the subject stayed outside: %+v", got)
+	}
+}
+
 func TestARemarkDoesNotMakeASpokenClip(t *testing.T) {
 	entry := func(out, spoken float64) story.Entry {
 		return story.Entry{OutputOut: out, Words: []story.Word{{Text: "da", Start: 0, End: spoken}}}
