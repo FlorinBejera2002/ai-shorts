@@ -111,7 +111,10 @@ type Asset struct {
 	Candidates              []Candidate              `json:"candidates,omitempty"`
 	VoiceIntervals          []Interval               `json:"voice_intervals,omitempty"` // Measured voice activity in original source seconds, independent of transcript confidence.
 	TranscriptProposals     []TranscriptProposal     `json:"transcript_proposals,omitempty"`
-	TranscriptReviews       []TranscriptReview       `json:"transcript_reviews,omitempty"`
+	// UnalignedWords were recognised with confidence, but their phrase did not fit
+	// the measured voice exactly. They become captions only after proofreading.
+	UnalignedWords    []Word             `json:"unaligned_words,omitempty"`
+	TranscriptReviews []TranscriptReview `json:"transcript_reviews,omitempty"`
 	Warnings                []string                 `json:"warnings,omitempty"`
 }
 

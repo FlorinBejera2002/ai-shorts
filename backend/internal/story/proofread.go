@@ -18,6 +18,9 @@ const (
 	// Two accounts of one shot this similar describe the same words; the one
 	// closer to the third account is used.
 	similarSpeech = .85
+	// Words that were recognised with confidence need only a listener who heard
+	// about the same: models tidy up speech and drift at the edges of a shot.
+	confirmedSpeech = .6
 	// Nobody pronounces words faster than this; such text does not fit its gap.
 	minSpokenWordSeconds = .05
 	// Shorter voice activity is a breath or a syllable from another shot.
@@ -81,6 +84,9 @@ func (s *runState) proofread(ctx context.Context, draft directedDraft) directedD
 			}
 		}
 		text, agreed := agreedSpeech(recognised, heard)
+		if !agreed && confirmedRecognition(asset, recognised, heard) {
+			text, agreed = spokenTokens(joinWords(recognised)), true
+		}
 		// Listeners may miss a quiet line; their silence does not outweigh words
 		// that were recognised with confidence.
 		if !agreed || len(text) == 0 && len(candidate.Words) > 0 {
@@ -105,6 +111,26 @@ func (s *runState) proofread(ctx context.Context, draft directedDraft) directedD
 	}
 	slog.Info("Story captions proofread", "story_id", s.req.ID, "shots", len(shots), "corrected", changed, "listeners", len(accounts))
 	return draft
+}
+
+// confirmedRecognition reports whether a listener supports words of which none
+// was recognised with doubt.
+func confirmedRecognition(asset Asset, recognised []Word, heard []string) bool {
+	if len(recognised) == 0 {
+		return false
+	}
+	for _, proposal := range asset.TranscriptProposals {
+		if len(cutWords(proposal.Words, recognised[0].Start, recognised[len(recognised)-1].End)) > 0 {
+			return false
+		}
+	}
+	words := spokenTokens(joinWords(recognised))
+	for _, text := range heard {
+		if speechSimilarity(words, spokenTokens(text)) >= confirmedSpeech {
+			return true
+		}
+	}
+	return false
 }
 
 func voiceSeconds(asset Asset, in, out float64) float64 {

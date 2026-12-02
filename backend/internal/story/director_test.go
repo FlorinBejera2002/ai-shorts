@@ -348,6 +348,29 @@ func TestRecognisedSpeechSurvivesListenersWhoHearNothing(t *testing.T) {
 	}
 }
 
+func TestConfidentWordsWithInexactTimingBecomeCaptions(t *testing.T) {
+	media := &listeningMedia{accounts: []map[int]string{{0: "Look, Wikipedia as a model is a"}, {0: "Wikipedia's model is a great one."}}}
+	media.edits = [][]DirectorEdit{directedShots("a", [2]float64{1, 3})}
+	req := directedRequest()
+	req.Options.CaptionMode = "all"
+	asset := &req.Assets[0]
+	for i := range asset.Candidates {
+		asset.Candidates[i].Words, asset.Candidates[i].Text = nil, ""
+	}
+	for i, text := range []string{"Wikipedia", "as", "a", "model", "is", "a", "great", "one."} {
+		asset.UnalignedWords = append(asset.UnalignedWords, Word{text, 1.1 + float64(i)*.2, 1.25 + float64(i)*.2})
+	}
+	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), req, &memoryCheckpoints{})
+	if err != nil || joinWords(result.Best.Timeline[0].Words) != "Wikipedia as a model is a great one." {
+		t.Fatalf("%v %+v", err, result.Best.Timeline)
+	}
+	doubtful := *asset
+	doubtful.TranscriptProposals = []TranscriptProposal{{Words: asset.UnalignedWords[3:4]}}
+	if confirmedRecognition(doubtful, asset.UnalignedWords, []string{"Wikipedia's model is a great one."}) {
+		t.Fatal("a doubtful word needs real agreement")
+	}
+}
+
 func TestSpeechWrittenWithoutSpacesKeepsItsTimes(t *testing.T) {
 	recognised := []Word{{"我们", 0, 1}, {"明天", .99, 2}, {"去", 2, 3}}
 	if words, fits := timeSpeech([]string{"我们明天去。"}, recognised, Asset{}, 0, 3); !fits || len(words) != 3 || words[1].Start != .99 {

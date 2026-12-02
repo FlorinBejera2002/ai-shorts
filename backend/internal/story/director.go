@@ -135,7 +135,7 @@ func SourceWords(asset Asset) []Word {
 // SpokenWords also includes words whose recognition is uncertain. They may not
 // become captions, but somebody says them, so no cut may fall inside them.
 func SpokenWords(asset Asset) []Word {
-	var uncertain []Word
+	uncertain := append([]Word(nil), asset.UnalignedWords...)
 	for _, proposal := range asset.TranscriptProposals {
 		uncertain = append(uncertain, proposal.Words...)
 	}
