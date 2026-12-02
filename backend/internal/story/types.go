@@ -41,7 +41,7 @@ type Limits struct {
 }
 
 func DefaultLimits() Limits {
-	return Limits{0, 2 << 30, 10 << 30, 900, 3600, 2, 2, 12, 2 * time.Hour, 1}
+	return Limits{0, 2 << 30, 10 << 30, 900, 3600, 3, 2, 20, 2 * time.Hour, 1}
 }
 
 type Options struct {
@@ -158,6 +158,10 @@ type Block struct {
 	LockText            bool      `json:"lock_text"`
 	LockOrder           bool      `json:"lock_order"`
 	LockCrop            bool      `json:"lock_crop"`
+	// Directed edits only: a crop to the output shape, and the join into this
+	// block ("cut" or "natural"; empty keeps the default treatment).
+	Framing *Framing `json:"framing,omitempty"`
+	Join    string   `json:"join,omitempty"`
 }
 
 type Plan struct {
@@ -166,6 +170,8 @@ type Plan struct {
 	Summary      string        `json:"summary"`
 	Blocks       []Block       `json:"blocks"`
 	Gaps         []string      `json:"gaps"`
+	// Directed marks an edit made by watching the footage, cut inside phrases.
+	Directed bool `json:"directed,omitempty"`
 }
 
 type Interval struct {
@@ -183,6 +189,7 @@ type Entry struct {
 	Video             Interval  `json:"video"`
 	Audio             *Interval `json:"audio,omitempty"`
 	Crop              string    `json:"crop"`
+	Framing           *Framing  `json:"framing,omitempty"`
 	Words             []Word    `json:"words"` // Output clock; source words remain in Candidate.
 	Transition        string    `json:"transition"`
 }
@@ -220,6 +227,8 @@ type Report struct {
 	Status   string   `json:"status"`
 	Coverage Coverage `json:"coverage"`
 	Issues   []Issue  `json:"issues"`
+	// Quality is the reviewer's 1..100 craft score; zero means not scored.
+	Quality int `json:"quality,omitempty"`
 }
 
 type Output struct {

@@ -33,6 +33,10 @@ func BuildTimeline(plan Plan, assets []Asset) ([]Entry, error) {
 		if e.Crop == "" {
 			e.Crop = "fit"
 		}
+		e.Framing = b.Framing
+		if b.Join != "" {
+			e.Transition = b.Join
+		}
 		if sources[c.SourceID].HasAudio && !b.MuteSourceAudio {
 			e.Audio = &Interval{c.SourceID, interval.In, interval.Out}
 		}
@@ -115,7 +119,7 @@ func ValidatePlan(plan Plan, assets []Asset, options Options, base *Version) []I
 			add("order", "critical", b, "The selected order contradicts Preserve source order.")
 		}
 		lastSourceOrder, lastSource, lastIn = source.Order, c.SourceID, c.In
-		if !b.MuteSourceAudio && needsContext(c.Text) && len(c.Dependencies) == 0 {
+		if !b.MuteSourceAudio && !DirectedCandidate(c) && needsContext(c.Text) && len(c.Dependencies) == 0 {
 			add("context", "major", b, "This phrase refers to preceding context which could not be established from the sources.")
 		}
 		for _, id := range b.Alternatives {

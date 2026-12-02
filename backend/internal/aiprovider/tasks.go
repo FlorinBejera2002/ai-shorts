@@ -21,6 +21,7 @@ const (
 	TaskMusicAnalysis      Task = "music_analysis"
 	TaskSpeechReview       Task = "speech_review"
 	TaskStoryPlanning      Task = "story_planning"
+	TaskStoryDirecting     Task = "story_directing"
 	TaskStoryReview        Task = "story_review"
 	TaskVideoReview        Task = "video_review"
 )

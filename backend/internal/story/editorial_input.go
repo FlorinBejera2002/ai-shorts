@@ -55,6 +55,9 @@ func editorialCandidates(assets []Asset, includeExcluded bool) []editorialCandid
 			continue
 		}
 		for _, c := range asset.Candidates {
+			if DirectedCandidate(c) {
+				continue // One cut of a phrase, not new source material.
+			}
 			idea := c.Idea
 			if idea == c.Text {
 				idea = ""

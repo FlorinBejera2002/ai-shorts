@@ -63,6 +63,10 @@ func (s *runState) renderExtraClip(ctx context.Context, index, number int, used 
 	extra.req.StudioBaseArtifactID = ""
 	extra.req.StudioSourceClipID = ""
 	extra.req.Assets = withoutCandidates(s.req.Assets, used)
+	if director, ok := extra.director(); ok && s.result.Best.Plan.Directed {
+		clip, err := s.directExtraClip(ctx, extra, director, number)
+		return clip, nil, extra.budget.calls, err
+	}
 	plan, err := s.builder.plan(ctx, extra.req, extra.budget)
 	if err != nil {
 		return ClipOutput{}, nil, extra.budget.calls, err

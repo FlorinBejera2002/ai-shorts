@@ -32,8 +32,9 @@ const MaxReviewBytes = 12 << 20
 
 // MediaReviewTimeout bounds one media review including the response body.
 // Providers send headers at once and the answer only when the model finishes;
-// a multi-source story with ~70 frames needs well over 90 s.
-const MediaReviewTimeout = 180 * time.Second
+// a multi-source story needs well over 90 s, and an editor thinking through
+// ten minutes of footage several minutes.
+const MediaReviewTimeout = 360 * time.Second
 
 func ValidateMedia(parts []MediaPart) error {
 	if len(parts) == 0 || len(parts) > 512 {

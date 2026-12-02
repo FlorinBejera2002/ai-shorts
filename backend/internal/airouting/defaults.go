@@ -21,6 +21,7 @@ func defaultRoutes(options Options) map[aiprovider.Task]Route {
 		aiprovider.TaskSpeechReview:   "qwen/qwen3.8-omni-flash",
 		aiprovider.TaskHighlights:     "openai/gpt-6.1-sol",
 		aiprovider.TaskStoryPlanning:  "openai/gpt-6.1-sol",
+		aiprovider.TaskStoryDirecting: "google/gemini-4-carbon",
 		aiprovider.TaskStoryReview:    "anthropic/claude-sonnet-5.5",
 		aiprovider.TaskTransitions:    "openai/gpt-6-luna",
 		aiprovider.TaskVideoReview:    "google/gemini-3.8-flash",
@@ -33,7 +34,7 @@ func defaultRoutes(options Options) map[aiprovider.Task]Route {
 	for task, model := range models {
 		if provider == "gemini" {
 			model = "gemini-3.8-flash"
-			if task == aiprovider.TaskStoryPlanning || task == aiprovider.TaskStoryReview || task == aiprovider.TaskWorkspaceAgent {
+			if task == aiprovider.TaskStoryPlanning || task == aiprovider.TaskStoryDirecting || task == aiprovider.TaskStoryReview || task == aiprovider.TaskWorkspaceAgent {
 				model = "gemini-4-argon"
 			}
 		}

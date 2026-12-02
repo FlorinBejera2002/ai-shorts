@@ -49,18 +49,18 @@ func TestEvaluationPathsPreserveCompleteManifestOrder(t *testing.T) {
 }
 
 func TestOfflineEvaluationDoesNotReadProviderCredentials(t *testing.T) {
-	ai, name, err := evaluationProvider("offline", func(string) string { t.Fatal("offline mode inspected credentials"); return "" })
+	ai, name, err := evaluationProvider("offline", nil, func(string) string { t.Fatal("offline mode inspected credentials"); return "" })
 	if err != nil || ai != nil || name != "offline" {
 		t.Fatal(ai, name, err)
 	}
-	if _, _, err := evaluationProvider("configured", func(string) string { return "" }); err == nil {
+	if _, _, err := evaluationProvider("configured", nil, func(string) string { return "" }); err == nil {
 		t.Fatal("configured mode silently fell back")
 	}
 	var help bytes.Buffer
 	if err := runEvaluation(context.Background(), []string{"-help"}, func(string) string { t.Fatal("help inspected credentials"); return "" }, &help); err != nil || !strings.Contains(help.String(), "-provider") {
 		t.Fatalf("help %v %s", err, help.String())
 	}
-	for _, flag := range []string{"-max-ai-calls=13", "-repair-cycles=3", "-timeout=3h"} {
+	for _, flag := range []string{"-max-ai-calls=21", "-repair-cycles=4", "-timeout=3h"} {
 		if _, err := parseFlags([]string{"-input=input", "-output=output", flag}, io.Discard); err == nil {
 			t.Fatal("unbounded evaluation accepted", flag)
 		}

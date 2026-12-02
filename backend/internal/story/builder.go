@@ -89,6 +89,14 @@ func (b *Builder) Run(parent context.Context, req Request, checkpoints Checkpoin
 	if req.Options.Narration {
 		return state.runNarration(ctx)
 	}
+	if director, ok := state.director(); ok && canRedirect(req) {
+		return state.result, state.redirect(ctx, director)
+	} else if ok && req.Base == nil && req.Action == "" {
+		if handled, err := state.runDirected(ctx, director); handled {
+			return state.result, err
+		}
+		req = state.req
+	}
 	if err = checkpoints.Progress(ctx, "building_story", "Selecting complete source phrases across all uploads"); err != nil {
 		return state.result, err
 	}
@@ -264,6 +272,7 @@ type runState struct {
 	result              Result
 	transitionsPrepared bool
 	repairNotesChanged  bool
+	directed            []Interval // Source moments already used by directed clips.
 }
 
 func (s *runState) analyze(ctx context.Context) error {
@@ -271,7 +280,8 @@ func (s *runState) analyze(ctx context.Context) error {
 		return err
 	}
 	// Copy source slices so analysis cannot mutate the caller's saved request.
-	s.req.Assets = cloneAssets(s.req.Assets)
+	var cuts map[string][]Candidate
+	s.req.Assets, cuts = withoutDirectedCuts(s.req.Assets)
 	started := time.Now()
 	if err := s.analyzeSources(ctx); err != nil {
 		return err
@@ -293,6 +303,7 @@ func (s *runState) analyze(ctx context.Context) error {
 	if err := PrepareOriginalSpeech(s.req.Assets, s.req.Options); err != nil {
 		return err
 	}
+	restoreDirectedCuts(s.req.Assets, cuts)
 	if err := prepareCandidates(s.req.Assets); err != nil {
 		return err
 	}
@@ -319,7 +330,9 @@ func (s *runState) version(plan Plan, parent *Version, operation repairOperation
 	s.next++
 	if parent != nil {
 		version.Parent = parent.Number
-		inheritTransitions(version.Timeline, parent)
+		if !plan.Directed { // A director states every join itself.
+			inheritTransitions(version.Timeline, parent)
+		}
 	}
 	applyTimelineOperation(version.Timeline, operation)
 	return version, nil
@@ -364,7 +377,8 @@ func (s *runState) renderAndReview(ctx context.Context, version Version, pre Rep
 }
 
 func (s *runState) nextRepair(base Version) (Version, Issue, repairOperation, bool) {
-	if base.Output.StudioManualEdits {
+	// Phrase-level repairs would undo cuts the director made inside phrases.
+	if base.Output.StudioManualEdits || base.Plan.Directed {
 		return Version{}, Issue{}, repairOperation{}, false
 	}
 	for i, issue := range base.Report.Issues {

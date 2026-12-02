@@ -96,7 +96,7 @@ func (p *Processor) measureClipLoudness(ctx context.Context, file string, segmen
 	for i := range segments {
 		fmt.Fprintf(&graph, "[a%d]", i)
 	}
-	fmt.Fprintf(&graph, "concat=n=%d:v=0:a=1,ebur128=peak=true:framelog=quiet[out]", len(segments))
+	fmt.Fprintf(&graph, "concat=n=%d:v=0:a=1,ebur128=peak=true:framelog=verbose[out]", len(segments))
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, p.cfg.FFmpegPath, "-nostdin", "-hide_banner", "-nostats", "-vn", "-i", file, "-filter_complex", graph.String(), "-map", "[out]", "-f", "null", "-")

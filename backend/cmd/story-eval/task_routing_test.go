@@ -77,7 +77,7 @@ func TestCapturePreservesTaskSelectionIdentityAndHTTPDiagnostics(t *testing.T) {
 
 func TestConfiguredEvaluationUsesTaskDefaultsAndRecordsEachModel(t *testing.T) {
 	settings := map[string]string{"AI_PROVIDER": "openrouter", "OPENROUTER_API_KEY": "fixture-key", "OPENROUTER_MODEL_NAME": "legacy/global"}
-	provider, name, err := evaluationProvider("configured", func(key string) string { return settings[key] })
+	provider, name, err := evaluationProvider("configured", nil, func(key string) string { return settings[key] })
 	if err != nil || name != "openrouter" {
 		t.Fatalf("configured evaluation failed: %s %v", name, err)
 	}

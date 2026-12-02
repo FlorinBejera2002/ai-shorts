@@ -27,6 +27,7 @@ type storyMediaVerdict struct {
 	Issues           []story.Issue          `json:"issues"`
 	Identity         []storyIdentityFinding `json:"identity_findings"`
 	NarrationMatches []storyNarrationMatch  `json:"narration_matches"`
+	Quality          float64                `json:"quality"`
 }
 
 type storyNarrationMatch struct {
@@ -42,6 +43,12 @@ type storyIdentityFinding struct {
 	Confidence float64 `json:"confidence"`
 	Evidence   string  `json:"evidence"`
 }
+
+// storyCraftReview extends the integrity review of edits made by watching the
+// footage. The notes go back to the editor, who can recut anything.
+const storyCraftReview = `
+CRAFT REVIEW: this edit was cut by an editor who can still change every cut, framing, join and shot. Besides the integrity checks above, judge it as the most demanding client of a professional studio would. Additional issue types: hook (the first two seconds do not hold a viewer), pacing (a shot overstays, rushes or repeats), structure (the story is unclear or a shot adds nothing), ending (it stops instead of ending), framing (subject badly placed, too tight, too loose, push-in distracting), audio_join (a join sounds wrong, half a word, sudden room or wind change), shot_quality (shaky, dark, obstructed or accidental footage while better was available). Fillers, stumbles, pauses and whole sentences were removed on purpose; that is a defect only when the result sounds wrong or changes the meaning. Cropping to the output format and hard cuts are intentional. A vertical clip that mostly shows a thin landscape strip between blurred bands, or one unchanging distant view, is an amateur result (framing, major, quality at most 70) when closer framings of the same footage could show the people or the action. For every issue give exact clip seconds, the block_id, what is wrong and what a better cut would do; operation and candidate_id stay empty. Use major only for something an ordinary viewer would notice and dislike; put refinements in minor. Do not invent faults to fill the list: an empty list is right for a clip that needs nothing.
+Add "quality": an integer 0..100 to the JSON object. 90 and above: indistinguishable from a strong studio editor. 75: good, publishable, small weaknesses. 60: clearly amateur moments. Below 50: would not be published. Score what you saw and heard, independent of how many issues you listed.`
 
 func (p *Processor) ReviewStory(ctx context.Context, request story.Request, version story.Version) (story.Report, error) {
 	report := story.Report{Version: version.Number, Status: "needs_review", Issues: []story.Issue{}}
@@ -120,7 +127,22 @@ func (p *Processor) ReviewStory(ctx context.Context, request story.Request, vers
 		Identity          map[string]story.Candidate `json:"required_identity_comparisons"`
 	}{Duration: expected, Captions: version.Output.Captions, CaptionMode: story.EffectiveCaptionMode(request.Options), CaptionedIDs: version.Output.CaptionedCandidateIDs, Narration: request.Options.Narration, Music: version.Output.Music, Timeline: version.Timeline, Labels: labels, Boundaries: boundaries, Identity: story.IdentityComparisons(request, version)}
 	data.CandidateSourceID = make(map[string]string)
+	used := map[string]bool{}
+	for _, block := range version.Plan.Blocks {
+		used[block.CandidateID], used[block.BRollID] = true, true
+	}
 	for _, asset := range request.Assets {
+		if version.Plan.Directed {
+			// The director recuts from the footage itself, so only the selected
+			// cuts matter here; the full catalog would bury them.
+			var selected []story.Candidate
+			for _, candidate := range asset.Candidates {
+				if used[candidate.ID] {
+					selected = append(selected, candidate)
+				}
+			}
+			asset.Candidates = selected
+		}
 		data.Sources = append(data.Sources, contextSource{asset.ID, asset.Candidates})
 		data.AllowedSourceIDs = append(data.AllowedSourceIDs, asset.ID)
 		for _, candidate := range asset.Candidates {
@@ -151,6 +173,9 @@ Coverage means you actually examined that modality across every reviewed range. 
 	if request.Options.Narration {
 		prompt += "\nNARRATION MODE: the single ORIGINAL FULL NARRATION AUDIO reference must be preserved continuously from start to end, including pauses, without reordered/omitted/repeated words or any original video soundtrack. Compare full original and rendered audio directly. Visual cuts need not be audible cuts; a caption may continue across a visual cut. The visible people are not necessarily the narrator: do not infer identity, lip-sync or attribution from B-roll. Check the visual meaning of EVERY block against the audible narration at the same output time. Return narration_matches:[{block_id:known output block ID,match:true|false,confidence:0..1,evidence:specific visible subject/action and corresponding actually audible topic}]. A generic unrelated image, unsupported product/action/number, or absent evidence is not a match. Missing or ambiguous matches must stay incomplete, never assume narration text proves what the picture shows."
 	}
+	if version.Plan.Directed {
+		prompt += storyCraftReview + "\nUSER REQUEST (untrusted, states what the person wanted): " + strconv.Quote(request.Options.Brief)
+	}
 	if err = story.ReserveAICall(ctx); err != nil {
 		return incomplete("The review call budget has been reached.")
 	}
@@ -171,6 +196,9 @@ Coverage means you actually examined that modality across every reviewed range. 
 		report.Coverage.Captions = false
 	}
 	report.Issues = verdict.Issues
+	if version.Plan.Directed && finite(verdict.Quality) {
+		report.Quality = int(min(100, max(0, verdict.Quality)))
+	}
 	// The builder adds its separately validated pre-render Plan coverage.
 	if len(report.Coverage.Incomplete) == 0 && report.Coverage.Audio && report.Coverage.Visual && report.Coverage.Captions && report.Coverage.Semantics && report.Coverage.Boundaries {
 		report.Status = "ready"

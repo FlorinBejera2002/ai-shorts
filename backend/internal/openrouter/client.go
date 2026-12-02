@@ -20,6 +20,10 @@ const defaultModel = "google/gemini-2.5-flash"
 // Keep responses bounded for both text generation and media review.
 const maxOutputTokens = 16384
 
+// Models that watch footage reason at length before a compact answer, and the
+// reasoning counts as output.
+const maxMediaOutputTokens = 40000
+
 type Client struct {
 	Key, Model, Referer string
 	HTTP                *http.Client

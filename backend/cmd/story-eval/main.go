@@ -25,7 +25,7 @@ import (
 
 type evalFlags struct {
 	captureResponses                                          bool
-	input, replay, output, provider, briefFile, narrationFile string
+	input, replay, output, provider, briefFile, narrationFile, routesFile string
 	explicit                                                  map[string]bool
 	options                                                   story.Options
 	maxAICalls, repairCycles                                  int
@@ -50,6 +50,8 @@ func parseFlags(args []string, out io.Writer) (evalFlags, error) {
 	flags.StringVar(&cfg.output, "output", "", "Output parent directory (required; creates a unique run subfolder)")
 	flags.StringVar(&cfg.provider, "provider", "offline", "offline or configured; configured opts into the existing AI_PROVIDER credentials and costs")
 	flags.StringVar(&cfg.briefFile, "brief-file", "", "Optional UTF-8 editorial brief file, written only to local reports")
+	flags.StringVar(&cfg.routesFile, "routes", "", "Optional JSON file with model routes per task; other tasks keep their defaults")
+	flags.IntVar(&cfg.options.ClipCount, "clips", 1, "Number of clips to make from the footage")
 	flags.StringVar(&cfg.narrationFile, "narration-file", "", "Optional permissioned audio recording; sets narration mode and retains the complete voice")
 	flags.BoolVar(&cfg.captureResponses, "capture-responses", false, "Save generated provider text in private local checkpoints for diagnosis; never writes request headers, credentials, prompts or media")
 	flags.StringVar(&cfg.options.Language, "language", "auto", "auto, ro or en")
@@ -59,8 +61,8 @@ func parseFlags(args []string, out io.Writer) (evalFlags, error) {
 	flags.BoolVar(&cfg.options.Captions, "captions", cfg.options.Captions, "Legacy caption switch; prefer -caption-mode")
 	flags.StringVar(&cfg.options.CaptionMode, "caption-mode", "", "all, selective or off; selective needs source-audio intelligibility evidence")
 	flags.BoolVar(&cfg.options.PreserveOrder, "preserve-order", cfg.options.PreserveOrder, "Preserve source filename order")
-	flags.IntVar(&cfg.maxAICalls, "max-ai-calls", 12, "Hard provider-call ceiling, 1..12 including review and repair")
-	flags.IntVar(&cfg.repairCycles, "repair-cycles", 2, "Maximum repair cycles, 0..2")
+	flags.IntVar(&cfg.maxAICalls, "max-ai-calls", story.DefaultLimits().MaxAICalls, "Hard provider-call ceiling per clip, 1..20 including review and repair")
+	flags.IntVar(&cfg.repairCycles, "repair-cycles", story.DefaultLimits().MaxRepairCycles, "Maximum repair cycles, 0..3")
 	flags.DurationVar(&cfg.timeout, "timeout", 2*time.Hour, "Complete evaluation timeout, at most 2h")
 	if err := flags.Parse(args); err != nil {
 		return cfg, err
@@ -80,8 +82,8 @@ func parseFlags(args []string, out io.Writer) (evalFlags, error) {
 	if cfg.provider != "offline" && cfg.provider != "configured" {
 		return cfg, errors.New("provider must be offline or configured")
 	}
-	if cfg.maxAICalls < 1 || cfg.maxAICalls > 12 || cfg.repairCycles < 0 || cfg.repairCycles > 2 || cfg.timeout <= 0 || cfg.timeout > 2*time.Hour {
-		return cfg, errors.New("evaluation budget must be 1..12 calls, 0..2 repair cycles and timeout at most 2h")
+	if cfg.maxAICalls < 1 || cfg.maxAICalls > 20 || cfg.repairCycles < 0 || cfg.repairCycles > 3 || cfg.timeout <= 0 || cfg.timeout > 2*time.Hour {
+		return cfg, errors.New("evaluation budget must be 1..20 calls, 0..3 repair cycles and timeout at most 2h")
 	}
 	if cfg.briefFile != "" {
 		file, err := os.Open(cfg.briefFile)
@@ -100,7 +102,7 @@ func parseFlags(args []string, out io.Writer) (evalFlags, error) {
 	return cfg, err
 }
 
-func evaluationProvider(mode string, getenv func(string) string) (aiprovider.Generator, string, error) {
+func evaluationProvider(mode string, routes airouting.Store, getenv func(string) string) (aiprovider.Generator, string, error) {
 	if mode == "offline" {
 		return nil, "offline", nil
 	}
@@ -123,7 +125,7 @@ func evaluationProvider(mode string, getenv func(string) string) (aiprovider.Gen
 		}
 		provider = "gemini"
 	}
-	return airouting.NewService(nil, airouting.Options{Provider: provider, GeminiKey: geminiKey, OpenRouterKey: routerKey, AppURL: getenv("APP_URL")}, nil), provider, nil
+	return airouting.NewService(routes, airouting.Options{Provider: provider, GeminiKey: geminiKey, OpenRouterKey: routerKey, AppURL: getenv("APP_URL")}, nil), provider, nil
 }
 
 func runEvaluation(parent context.Context, args []string, getenv func(string) string, out io.Writer) error {
@@ -138,7 +140,11 @@ func runEvaluation(parent context.Context, args []string, getenv func(string) st
 	if err != nil {
 		return err
 	}
-	ai, provider, err := evaluationProvider(cfg.provider, getenv)
+	routes, err := loadRoutes(cfg.routesFile)
+	if err != nil {
+		return err
+	}
+	ai, provider, err := evaluationProvider(cfg.provider, routes, getenv)
 	if err != nil {
 		return err
 	}
@@ -158,7 +164,7 @@ func runEvaluation(parent context.Context, args []string, getenv func(string) st
 	}
 	fmt.Fprintln(out, "Evaluation directory:", runDir)
 	startedAt := time.Now()
-	checkpoints, err := newFileCheckpoints(runDir, out, cfg.maxAICalls)
+	checkpoints, err := newFileCheckpoints(runDir, out, cfg.maxAICalls*max(1, cfg.options.ClipCount))
 	if err != nil {
 		return err
 	}

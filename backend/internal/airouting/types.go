@@ -75,6 +75,7 @@ func Stages() []Stage {
 		{aiprovider.TaskSpeechReview, "Verificarea vorbirii", "Verifică ce se aude în fragmentele propuse pentru subtitrare.", []string{"text", "audio"}},
 		{aiprovider.TaskHighlights, "Selecția momentelor", "Alege fragmente relevante din transcriere pentru clipurile scurte.", []string{"text"}},
 		{aiprovider.TaskStoryPlanning, "Planificarea montajului", "Construiește povestea și ordinea secvențelor, inclusiv pentru narațiune.", []string{"text"}},
+		{aiprovider.TaskStoryDirecting, "Editorul video", "Privește și ascultă filmările, propune variante de montaj și le corectează după verificare.", []string{"text", "image", "audio", "video"}},
 		{aiprovider.TaskStoryReview, "Verificarea planului", "Evaluează coerența, fidelitatea și corecțiile planului de montaj.", []string{"text"}},
 		{aiprovider.TaskTransitions, "Deciziile de tranziție", "Evaluează continuitatea dintre secvențe înainte de randare.", []string{"text"}},
 		{aiprovider.TaskVideoReview, "Verificarea video finală", "Analizează filmarea randată, sunetul și cadrele de la tăieturi.", []string{"text", "image", "audio", "video"}},

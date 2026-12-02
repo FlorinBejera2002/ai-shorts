@@ -1,0 +1,233 @@
+package story
+
+import (
+	"context"
+	"errors"
+	"math"
+	"testing"
+)
+
+// directedAsset is one talking shot with a long pause between two phrases and
+// footage without speech after the fifth second.
+func directedAsset(id string, order int) Asset {
+	a := fixtureAsset()
+	a.ID, a.Key, a.Order, a.Duration, a.HasAudio = id, "sources/"+id+".mp4", order, 12, true
+	words := []Word{{"Salut", 1, 1.4}, {"la", 1.5, 1.6}, {"toți", 1.65, 2}, {"azi", 4, 4.3}, {"gătim", 4.4, 5}}
+	a.Candidates = []Candidate{
+		{ID: id + "-p1", SourceID: id, In: 1, Out: 2, Text: "Salut la toți", Words: words[:3], Role: "a_roll", Language: "ro", Speaker: "s", Confidence: .9},
+		{ID: id + "-p2", SourceID: id, In: 4, Out: 5, Text: "azi gătim", Words: words[3:], Role: "a_roll", Language: "ro", Speaker: "s", Confidence: .9},
+	}
+	return a
+}
+
+func directedRequest() Request {
+	req := fixtureRequest()
+	req.Assets = []Asset{directedAsset("a", 0), directedAsset("b", 1)}
+	return req
+}
+
+func TestDirectedCutsNeverSplitWords(t *testing.T) {
+	words := SourceWords(directedAsset("a", 0))
+	for _, window := range [][2]float64{{1.3, 4.35}, {.2, 1.55}, {1.45, 1.7}, {4.2, 11}, {2.1, 3.9}, {1.1, 1.15}} {
+		in, out, spoken := snapShot(words, window[0], window[1], 12)
+		kept := map[string]bool{}
+		for _, word := range spoken {
+			kept[word.Text] = true
+		}
+		for _, word := range words {
+			inside := word.Start >= in-1e-9 && word.End <= out+1e-9
+			outside := word.End <= in+1e-9 || word.Start >= out-1e-9
+			if out > in && !inside && !outside {
+				t.Fatalf("window %v became %.3f-%.3f and splits %q", window, in, out, word.Text)
+			}
+			if out > in && inside != kept[word.Text] {
+				t.Fatalf("window %v hears %q without matching captions", window, word.Text)
+			}
+		}
+	}
+	if in, out, _ := snapShot(words, 3.2, 8, 12); in != 3.2 || out != 8 {
+		t.Fatalf("deliberate silence around speech was trimmed to %.2f-%.2f", in, out)
+	}
+}
+
+func TestCompileDirectedEditBuildsExecutableSourceBackedPlan(t *testing.T) {
+	req := directedRequest()
+	req.Options.PreserveOrder = true
+	framing := &Framing{FocusX: .5, FocusY: .4, Zoom: 1}
+	edit := DirectorEdit{Title: "Gătim", Shots: []DirectorShot{
+		{SourceID: "b", In: 6, Out: 8, Role: "conclusion", Transition: "dissolve", Framing: &Framing{FocusX: 2, FocusY: math.NaN(), Zoom: 9}},
+		{SourceID: "a", In: 1, Out: 2, Role: "hook", Framing: framing},
+		{SourceID: "a", In: 4, Out: 5, Role: "context", Framing: framing},
+		{SourceID: "a", In: 4.1, Out: 5, Role: "evidence"},
+		{SourceID: "b", In: 1, Out: 2, Role: "evidence", Cutaway: &DirectorCutaway{SourceID: "a", In: 7}},
+	}}
+	plan, assets, err := CompileDirectedEdit(edit, req, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Blocks) != 4 || !plan.Directed {
+		t.Fatalf("repeated shot survived or edit lost shots: %+v", plan.Blocks)
+	}
+	if issues := ValidatePlan(plan, assets, req.Options, nil); hasBlocking(issues) {
+		t.Fatalf("compiled edit is not executable: %+v", issues)
+	}
+	timeline, err := BuildTimeline(plan, assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if timeline[0].Video.SourceID != "a" || timeline[3].Video.SourceID != "b" {
+		t.Fatal("source order was not preserved")
+	}
+	if timeline[1].Framing.Zoom != jumpCutZoom || timeline[0].Framing.Zoom != 1 || framing.Zoom != 1 {
+		t.Fatalf("jump cut kept one framing: %+v %+v", timeline[0].Framing, timeline[1].Framing)
+	}
+	if cover := timeline[2]; cover.Video.SourceID != "a" || cover.Audio.SourceID != "b" || len(cover.Words) != 3 {
+		t.Fatalf("cutaway lost the sound or words it covers: %+v", cover)
+	}
+	last := timeline[3]
+	if last.Transition != "natural" || timeline[1].Transition != "cut" || last.Framing.Zoom != maxFramingZoom || last.Framing.FocusX != 1 || last.Framing.FocusY != .5 {
+		t.Fatalf("join or framing was not normalized: %+v %+v", last, last.Framing)
+	}
+	if len(req.Assets[0].Candidates) != 2 {
+		t.Fatal("compiling changed the saved source catalog")
+	}
+	if _, _, err = CompileDirectedEdit(DirectorEdit{Shots: []DirectorShot{{SourceID: "missing", In: 0, Out: 1}}}, req, nil); err == nil {
+		t.Fatal("unknown footage was accepted")
+	}
+	if _, _, err = CompileDirectedEdit(DirectorEdit{Shots: []DirectorShot{{SourceID: "a", In: 1, Out: 2}}}, req, []Interval{{"a", 0, 3}}); err == nil {
+		t.Fatal("footage used by another clip was repeated")
+	}
+}
+
+type directingMedia struct {
+	fakeMedia
+	edits     [][]DirectorEdit
+	notes     []DirectorNotes
+	rendered  []Version
+	choice    int
+	quality   []int
+	directErr error
+}
+
+func (m *directingMedia) DirectStory(_ context.Context, _ Request, notes DirectorNotes) ([]DirectorEdit, error) {
+	m.notes = append(m.notes, notes)
+	if m.directErr != nil || len(m.edits) == 0 {
+		return nil, errors.Join(m.directErr, errors.New("no edit"))
+	}
+	next := m.edits[0]
+	m.edits = m.edits[1:]
+	return next, nil
+}
+
+func (m *directingMedia) ChooseStoryDraft(context.Context, Request, []Version) (DraftChoice, error) {
+	return DraftChoice{Winner: m.choice}, nil
+}
+
+func (m *directingMedia) RenderStory(ctx context.Context, req Request, v Version) (Output, error) {
+	m.rendered = append(m.rendered, v)
+	return m.fakeMedia.RenderStory(ctx, req, v)
+}
+
+func (m *directingMedia) ReviewStory(_ context.Context, _ Request, v Version) (Report, error) {
+	report := readyReport(v.Number)
+	report.Quality = 95
+	if len(m.quality) > 0 {
+		report.Quality, m.quality = m.quality[0], m.quality[1:]
+	}
+	if report.Quality < goodQuality {
+		report.Issues = append(report.Issues, Issue{ID: "slow", Type: "pacing", Severity: "minor", End: .5, BlockID: v.Plan.Blocks[0].ID, Evidence: "The opening is slow.", Confidence: .9})
+	}
+	return report, nil
+}
+
+func directedShots(source string, windows ...[2]float64) []DirectorEdit {
+	edit := DirectorEdit{Title: "Clip"}
+	for _, window := range windows {
+		edit.Shots = append(edit.Shots, DirectorShot{SourceID: source, In: window[0], Out: window[1], Role: "evidence"})
+	}
+	return []DirectorEdit{edit}
+}
+
+func TestDirectorKeepsOnlyRevisionsTheReviewerPrefers(t *testing.T) {
+	media := &directingMedia{
+		choice: 1,
+		edits: [][]DirectorEdit{
+			append(directedShots("a", [2]float64{1, 2}), directedShots("a", [2]float64{4, 5})...),
+			directedShots("a", [2]float64{4, 6}),
+			directedShots("b", [2]float64{4, 5}),
+		},
+		quality: []int{60, 50, 90},
+	}
+	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), directedRequest(), &memoryCheckpoints{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(media.rendered) != 3 || len(media.notes) != 3 {
+		t.Fatalf("renders=%d directions=%d", len(media.rendered), len(media.notes))
+	}
+	if media.rendered[0].Timeline[0].Video.In < 3 {
+		t.Fatal("the chosen draft was not the one rendered")
+	}
+	if media.notes[2].Rejected == "" || media.notes[2].Previous.Number != media.rendered[0].Number {
+		t.Fatal("a rejected revision must leave the best clip as the starting point and explain why")
+	}
+	if result.Best.Report.Quality != 90 || result.Best.Timeline[0].Video.SourceID != "b" || len(result.Attempts) != 2 || result.Attempts[0].Accepted || !result.Attempts[1].Accepted {
+		t.Fatalf("best=%+v attempts=%+v", result.Best.Report, result.Attempts)
+	}
+}
+
+func TestUnavailableDirectorFallsBackToTranscriptPlanner(t *testing.T) {
+	media := &directingMedia{directErr: errors.New("offline")}
+	generator := &planningGenerator{plans: []string{proposal(fixturePlan())}}
+	result, err := New(media, generator, DefaultLimits()).Run(context.Background(), fixtureRequest(), &memoryCheckpoints{})
+	if err != nil || result.Best.Output.Key == "" || result.Best.Plan.Directed {
+		t.Fatalf("fallback failed: %v %+v", err, result.Best.Plan)
+	}
+}
+
+func TestEveryDirectedClipGetsItsOwnMomentsAndReview(t *testing.T) {
+	media := &directingMedia{edits: [][]DirectorEdit{
+		directedShots("a", [2]float64{1, 2}),
+		directedShots("b", [2]float64{1, 2}),
+		directedShots("b", [2]float64{4, 5}),
+	}, quality: []int{95, 70, 92}}
+	req := directedRequest()
+	req.Options.ClipCount = 2
+	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), req, &memoryCheckpoints{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Best.Outputs) != 2 || result.Best.Outputs[1].Index != 1 || result.Best.Outputs[1].ID != clipOutputID(result.Best.Number, 1) {
+		t.Fatalf("outputs=%+v", result.Best.Outputs)
+	}
+	if len(media.notes) != 3 || len(media.notes[1].Avoid) != 1 || media.notes[1].Avoid[0].SourceID != "a" || len(media.notes[2].Findings) == 0 {
+		t.Fatalf("the second clip was not kept distinct and revised: %+v", media.notes)
+	}
+	if len(result.Attempts) != 0 {
+		t.Fatal("a sibling clip's revisions must not enter the primary clip's history")
+	}
+}
+
+func TestUserRequestReturnsDirectedClipToItsDirector(t *testing.T) {
+	media := &directingMedia{edits: [][]DirectorEdit{directedShots("a", [2]float64{1, 2}), directedShots("b", [2]float64{4, 5})}}
+	req := directedRequest()
+	first, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), req, &memoryCheckpoints{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Base, req.Action, req.VersionStart = &first.Best, "improve_flow", 2
+	second, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), req, &memoryCheckpoints{})
+	if err != nil || !second.Best.Plan.Directed || second.Best.Number != 2 || second.Best.Timeline[0].Video.SourceID != "b" {
+		t.Fatalf("another version was not directed: %v %+v", err, second.Best)
+	}
+	if last := media.notes[len(media.notes)-1]; last.Previous == nil || last.Findings[0].Type != "user_request" {
+		t.Fatalf("the director did not receive the request: %+v", last)
+	}
+	locked := first.Best
+	locked.Plan = clonePlan(locked.Plan)
+	locked.Plan.Blocks[0].Locked = true
+	req.Base = &locked
+	if canRedirect(req) {
+		t.Fatal("a locked section must not be recut freely")
+	}
+}

@@ -43,7 +43,7 @@ func (c *Client) ReviewMedia(ctx context.Context, prompt string, media []aiprovi
 		headers["HTTP-Referer"] = c.Referer
 	}
 	data, err := aiprovider.MediaJSON(ctx, c.HTTP, strings.TrimRight(c.BaseURL, "/")+"/chat/completions", headers, map[string]any{
-		"model": c.Model, "max_tokens": maxOutputTokens, "temperature": 0, "messages": []any{map[string]any{"role": "user", "content": parts}},
+		"model": c.Model, "max_tokens": maxMediaOutputTokens, "temperature": 0, "messages": []any{map[string]any{"role": "user", "content": parts}},
 		"provider": map[string]any{"data_collection": "deny"},
 	})
 	if err != nil {

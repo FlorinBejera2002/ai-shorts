@@ -52,12 +52,24 @@ func originalSpeechReviewCoverage(req Request, timeline []Entry) *originalSpeech
 
 func (b *Builder) preReview(ctx context.Context, req Request, version Version, budget *runBudget) Report {
 	report := Report{Version: version.Number, Coverage: Coverage{Plan: true}, Issues: ValidatePlan(version.Plan, req.Assets, req.Options, req.Base)}
+	// A director names footage it would have liked; its edit is complete without it.
+	gapSeverity := "major"
+	if version.Plan.Directed {
+		gapSeverity = "minor"
+	}
 	for i, gap := range version.Plan.Gaps {
-		report.Issues = append(report.Issues, Issue{ID: fmt.Sprintf("story-gap-%d", i), Type: "missing_material", Severity: "major", Evidence: gap, Confidence: 1})
+		report.Issues = append(report.Issues, Issue{ID: fmt.Sprintf("story-gap-%d", i), Type: "missing_material", Severity: gapSeverity, Evidence: gap, Confidence: 1})
 	}
 	annotateIssueIntervals(report.Issues, version.Timeline)
 	if hasBlocking(report.Issues) {
 		report.Coverage.Incomplete = append(report.Coverage.Incomplete, "Resolve source, context, or lock constraints before semantic approval.")
+		report.Status = "needs_review"
+		return report
+	}
+	if version.Plan.Directed {
+		// The reviewer of the rendered clip hears the sources beside it; a second
+		// opinion on the transcript alone cannot judge cuts made by watching.
+		report.Coverage.Semantics = true
 		report.Status = "needs_review"
 		return report
 	}
@@ -211,6 +223,7 @@ func (b *Builder) postReview(ctx context.Context, req Request, version Version, 
 	}
 	report.Coverage.Incomplete = append(report.Coverage.Incomplete, actual.Coverage.Incomplete...)
 	report.Issues = append(report.Issues, actual.Issues...)
+	report.Quality = actual.Quality
 	report.Version = version.Number
 	report.Status = reportStatus(report)
 	return report
