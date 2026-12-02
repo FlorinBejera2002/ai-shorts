@@ -22,13 +22,24 @@ func TestFramingAroundKeepsTheSubjectInsideTheWholeShot(t *testing.T) {
 		"push-in that cuts a head": {story.Framing{FocusX: .5, FocusY: .4, Zoom: 1, EndZoom: 1.4}, []subjectBox{head(.36, .64)}, true, func(f story.Framing) bool { return f.EndZoom == 0 }},
 		"subject crosses the room": {story.Framing{FocusX: .3, FocusY: .5, Zoom: 1}, []subjectBox{head(.15, .3), head(.4, .55), head(.55, .7)}, true, func(f story.Framing) bool { return f.Zoom < .9 }},
 	} {
-		got, changed := framingAround(test.framing, test.boxes, source, 1080, 1920)
+		got, changed := framingAround(test.framing, test.boxes, false, source, 1080, 1920)
 		if changed != test.changed || test.check != nil && !test.check(got) {
 			t.Errorf("%s: %+v changed %v", name, got, changed)
 		}
 		if worst, _ := subjectLoss(got, test.boxes, source, 1080, 1920); len(test.boxes) > 0 && worst > unacceptableLoss {
 			t.Errorf("%s: still loses %.2f of the subject with %+v", name, worst, got)
 		}
+	}
+}
+
+func TestASpeakerKeepsFillingTheScreen(t *testing.T) {
+	source := story.Asset{Width: 1920, Height: 1080}
+	got, _ := framingAround(story.Framing{FocusX: .5, FocusY: .5, Zoom: 1.24}, []subjectBox{{.2, .1, .8, .95}}, true, source, 1080, 1920)
+	if got.Zoom != 1 {
+		t.Fatalf("bands around a speaker: %+v", got)
+	}
+	if got, _ = framingAround(story.Framing{FocusX: .4, FocusY: .5, Zoom: .8}, []subjectBox{{.2, .1, .8, .95}}, true, source, 1080, 1920); got.Zoom >= .8 {
+		t.Fatalf("a wide view the director chose was not widened: %+v", got)
 	}
 }
 
