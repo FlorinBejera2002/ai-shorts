@@ -121,12 +121,19 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 func run(ctx context.Context, executable string, args []string, dir string, watch bool) ([]byte, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// Keep executable extraction outside the media-size walk. Both directories
+	// belong to the same private processing job and are removed on exit.
+	runtimeDir, err := os.MkdirTemp(filepath.Dir(dir), "youtube-tool-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(runtimeDir)
 	cmd := exec.CommandContext(ctx, executable, args...)
 	cmd.Dir = dir
 	// The standalone downloader unpacks shared libraries before starting Python.
-	// Production's /tmp is noexec; use the private, disk-backed job directory
-	// for extraction as well as downloaded bytes, and remove both on exit.
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "TMPDIR=" + dir, "XDG_CACHE_HOME=" + dir, "LANG=C.UTF-8", "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"}
+	// Production's /tmp is noexec; use private disk-backed extraction storage
+	// without counting those libraries as downloaded media.
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "TMPDIR=" + runtimeDir, "XDG_CACHE_HOME=" + dir, "LANG=C.UTF-8", "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"}
 	cmd.WaitDelay = 3 * time.Second
 	containProcess(cmd)
 	out := &cappedBuffer{limit: 8 << 20}

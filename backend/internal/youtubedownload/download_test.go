@@ -109,7 +109,8 @@ func TestActualBytesAndCancellation(t *testing.T) {
 func TestDownloadUsesPrivateTemporaryDirectory(t *testing.T) {
 	metadata := `{"id":"aqz-KE-bpKQ","duration":30,"height":2160}`
 	cfg := fakeDownloader(t, metadata, `
-[ "$TMPDIR" = "$PWD" ] && [ "$TMPDIR" = "$HOME" ] || exit 21
+[ "$TMPDIR" != "$PWD" ] && [ "$HOME" = "$PWD" ] || exit 21
+[ "$(dirname "$TMPDIR")" = "$(dirname "$PWD")" ] || exit 23
 [ "$(stat -c %a "$TMPDIR")" = 700 ] || exit 22
 mkdir "$TMPDIR/extracted-libraries"
 printf library > "$TMPDIR/extracted-libraries/lib.so"
@@ -124,6 +125,21 @@ printf media > source.mp4`)
 	files, err := os.ReadDir(dir)
 	if err != nil || len(files) != 1 || files[0].Name() != "video.mp4" {
 		t.Fatalf("temporary extraction files retained: %v, %v", files, err)
+	}
+}
+
+func TestRuntimeExtractionDoesNotConsumeMediaLimit(t *testing.T) {
+	cfg := fakeDownloader(t, `{"id":"aqz-KE-bpKQ","duration":30,"height":2160}`, `
+truncate -s 20 "$TMPDIR/runtime-library.so"
+truncate -s 9999999990 source.f401.mp4.part
+printf media > source.mp4`)
+	dir := t.TempDir()
+	if err := Download(context.Background(), cfg, "https://youtu.be/aqz-KE-bpKQ", filepath.Join(dir, "video.mp4")); err != nil {
+		t.Fatalf("runtime files reduced the 10 GB media limit: %v", err)
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil || len(files) != 1 || files[0].Name() != "video.mp4" {
+		t.Fatalf("temporary media or extraction files retained: %v, %v", files, err)
 	}
 }
 

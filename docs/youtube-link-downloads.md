@@ -33,9 +33,10 @@ or cancellation. A container/host crash can leave scratch directories; inspect
 and remove only inactive `sneep-process-*` / `clip-studio-*` directories before
 reclaiming that space.
 
-Each downloader subprocess sets `TMPDIR` to its private job directory. The
-standalone executable extracts shared libraries there, so production can keep
-`/tmp` mounted `noexec`. Extraction files share the job's cleanup lifecycle.
+Each downloader subprocess sets `TMPDIR` to a separate private directory beside
+the job's download staging. The standalone executable extracts shared libraries
+there, so production can keep `/tmp` mounted `noexec`. Extraction files share the
+job's cleanup lifecycle and do not consume its 10 GB media-size allowance.
 YouTube can independently reject a server's IP with a sign-in/bot challenge;
 successful runtime checks do not certify that a public video is downloadable
 from that server. No cookies or authentication bypass are enabled.
