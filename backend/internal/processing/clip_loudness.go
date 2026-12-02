@@ -84,7 +84,12 @@ func parseEbur128Summary(log string) (integrated, truePeak float64, err error) {
 	return integrated, truePeak, nil
 }
 
-// measureClipLoudness measures the selected source spans as one programme.
+// playedChannels folds surround recordings the way the exported stereo clip
+// does. Their separate channels would measure several decibels too loud.
+const playedChannels = "aformat=channel_layouts=mono|stereo"
+
+// measureClipLoudness measures the selected source spans as one programme, as
+// loud as they are heard: one channel plays from both sides.
 func (p *Processor) measureClipLoudness(ctx context.Context, file string, segments []Segment) (clipLoudness, error) {
 	if len(segments) == 0 {
 		return clipLoudness{}, errors.New("no audio selected")
@@ -96,7 +101,7 @@ func (p *Processor) measureClipLoudness(ctx context.Context, file string, segmen
 	for i := range segments {
 		fmt.Fprintf(&graph, "[a%d]", i)
 	}
-	fmt.Fprintf(&graph, "concat=n=%d:v=0:a=1,ebur128=peak=true:framelog=verbose[out]", len(segments))
+	fmt.Fprintf(&graph, "concat=n=%d:v=0:a=1,"+playedChannels+",ebur128=peak=true:dualmono=true:framelog=verbose[out]", len(segments))
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, p.cfg.FFmpegPath, "-nostdin", "-hide_banner", "-nostats", "-vn", "-i", file, "-filter_complex", graph.String(), "-map", "[out]", "-f", "null", "-")

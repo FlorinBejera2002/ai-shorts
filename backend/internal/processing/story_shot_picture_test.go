@@ -55,6 +55,26 @@ func TestARemarkDoesNotMakeASpokenClip(t *testing.T) {
 	}
 }
 
+func TestShotsOfOneRecordingKeepTheirBalance(t *testing.T) {
+	entry := func(source string, out, spoken float64) story.Entry {
+		e := story.Entry{OutputOut: out, Audio: &story.Interval{SourceID: source}}
+		if spoken > 0 {
+			e.Words = []story.Word{{Text: "da", End: spoken}}
+		}
+		return e
+	}
+	timeline := []story.Entry{entry("song", 10, 8), entry("song", 20, 0), entry("street", 30, 0)}
+	measured := map[int]clipLoudness{0: {Integrated: -20}, 1: {Integrated: -22}, 2: {Integrated: -20}}
+	if got := shotGains(timeline, measured); got[0] != 6 || got[1] != 5 || got[2] != -4 {
+		t.Fatalf("spoken clip: %v", got)
+	}
+	timeline[0].Words = nil
+	measured = map[int]clipLoudness{0: {Integrated: -12}, 1: {Integrated: -15}, 2: {Integrated: -30}}
+	if got := shotGains(timeline, measured); got[0] != -2 || got[1] != 0 || got[2] != 13 {
+		t.Fatalf("clip carried by its sound: %v", got)
+	}
+}
+
 func TestOnlyUnderexposedShotsAreBrightened(t *testing.T) {
 	levels := func(dark, bright float64) []float64 {
 		values := make([]float64, 100)
