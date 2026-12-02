@@ -139,7 +139,7 @@ func (s *runState) firstDirectedEdit(ctx context.Context, director StoryDirector
 		}
 		slog.Info("Story drafts compared", "story_id", s.req.ID, "drafts", len(drafts), "winner", chosen, "reason", choice.Reason, "error", e)
 	}
-	return s.adoptDraft(ctx, s.proofread(ctx, drafts[chosen]), nil)
+	return s.adoptDraft(ctx, s.proofread(ctx, s.reframe(ctx, drafts[chosen])), nil)
 }
 
 type directedDraft struct {
@@ -245,7 +245,7 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 		if reflect.DeepEqual(draft.version.Timeline, best.Timeline) {
 			break
 		}
-		candidate, err := s.adoptDraft(ctx, s.proofread(ctx, draft), &best)
+		candidate, err := s.adoptDraft(ctx, s.proofread(ctx, s.reframe(ctx, draft)), &best)
 		if err != nil {
 			return abandon("source cuts", err)
 		}
@@ -427,7 +427,7 @@ func (s *runState) redirect(ctx context.Context, director StoryDirector) error {
 	if reflect.DeepEqual(draft.version.Timeline, base.Timeline) {
 		return &NoChangeError{Message: "No different source-backed edit is available. Your previous video is retained."}
 	}
-	version, err := s.adoptDraft(ctx, s.proofread(ctx, draft), &base)
+	version, err := s.adoptDraft(ctx, s.proofread(ctx, s.reframe(ctx, draft)), &base)
 	if err != nil {
 		return err
 	}

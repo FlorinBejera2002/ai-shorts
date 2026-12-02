@@ -27,6 +27,8 @@ const (
 	shotMasterMaxSeconds = 900.0
 	// One render masters at most this much sound; later shots use plain volume.
 	renderMasterMaxSeconds = 1800.0
+	// A remark or two does not make a spoken clip: its sound still carries it.
+	spokenClipShare = .15
 	// Coarse steps let shots of one recording share a copy.
 	shotMasterStepDB = 3.0
 )
@@ -52,15 +54,24 @@ func shotGainDB(integrated float64, speech, clipHasSpeech bool) float64 {
 	return math.Round(math.Max(cut, math.Min(boost, target-integrated)))
 }
 
+// spokenClip reports whether people talk for a real part of the clip.
+func spokenClip(timeline []story.Entry) bool {
+	spoken, total := 0.0, 0.0
+	for _, entry := range timeline {
+		total = max(total, entry.OutputOut)
+		for _, word := range entry.Words {
+			spoken += max(0, word.End-word.Start)
+		}
+	}
+	return spoken > 0 && spoken >= total*spokenClipShare
+}
+
 // directedShotLevels measures every shot of a directed edit. Peaks such as a
 // ball hit or a laugh would otherwise keep a quiet recording quiet, so those
 // shots use a copy of the source raised into a limiter. The copy keeps the full
 // length and clock of the recording: trims in Studio still reveal real sound.
 func (p *Processor) directedShotLevels(ctx context.Context, dir string, request story.Request, timeline []story.Entry, assets map[string]story.Asset) (map[int]shotLevel, error) {
-	clipHasSpeech := false
-	for _, entry := range timeline {
-		clipHasSpeech = clipHasSpeech || len(entry.Words) > 0
-	}
+	clipHasSpeech := spokenClip(timeline)
 	levels := make(map[int]shotLevel, len(timeline))
 	copies, copiedSeconds := map[string]bool{}, 0.0
 	for i, entry := range timeline {
