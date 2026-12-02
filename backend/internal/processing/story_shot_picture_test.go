@@ -40,3 +40,30 @@ func TestARemarkDoesNotMakeASpokenClip(t *testing.T) {
 		t.Fatal("the share of speech was judged wrongly")
 	}
 }
+
+func TestOnlyUnderexposedShotsAreBrightened(t *testing.T) {
+	levels := func(dark, bright float64) []float64 {
+		values := make([]float64, 100)
+		for i := range values {
+			values[i] = dark
+			if i >= 85 {
+				values[i] = bright
+			}
+		}
+		return values
+	}
+	for name, test := range map[string]struct {
+		levels []float64
+		want   float64
+	}{
+		"nothing measured":     {nil, 0},
+		"dark everywhere":      {levels(.12, .3), maxLight},
+		"bright window":        {levels(.2, .8), 1.25},
+		"window already white": {levels(.1, 1), 0},
+		"already well exposed": {levels(.4, .7), 0},
+	} {
+		if got := lightFor(test.levels); got != test.want {
+			t.Errorf("%s: %.2f instead of %.2f", name, got, test.want)
+		}
+	}
+}

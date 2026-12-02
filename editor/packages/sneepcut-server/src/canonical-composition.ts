@@ -30,6 +30,8 @@ export interface CanonicalScene {
   fade_out?: number;
   /** Visual-only dissolve centered on this scene's nominal start. */
   transition_in?: number;
+  /** Brightness of an underexposed shot; 1.4 shows it 40% brighter. */
+  light?: number;
   role?: "bridge";
   parent_scene_id?: string;
 }
@@ -357,6 +359,8 @@ export function parseCanonicalComposition(value: unknown): CanonicalCompositionP
           item[field] > item.duration)
       )
         invalid("fade");
+    if (item.light !== undefined && (!finite(item.light) || item.light < 1 || item.light > 2))
+      invalid("scene light");
     scenes.push({
       id: String(item.id),
       asset_id: item.asset_id,
@@ -371,6 +375,7 @@ export function parseCanonicalComposition(value: unknown): CanonicalCompositionP
       fade_in: optionalNumber(item.fade_in),
       fade_out: optionalNumber(item.fade_out),
       transition_in: optionalNumber(item.transition_in),
+      light: optionalNumber(item.light),
       role: item.role === "bridge" ? "bridge" : undefined,
       parent_scene_id: typeof item.parent_scene_id === "string" ? item.parent_scene_id : undefined,
     });
@@ -760,7 +765,9 @@ export function compileCanonicalComposition(
     const fill = needsBlurFill(scene, asset, plan)
       ? `<video id="${fillId}" class="clip canonical-video canonical-fill" data-label="Background" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false"${fillArea} ${media(scene.asset_id)} style="${fillFit};${blurFillStyle(plan.width)}" aria-hidden="true" muted playsinline preload="metadata"></video>`
       : "";
-    const picture = `<video id="${videoId}" class="clip canonical-video source-video" data-canonical-scene="${scene.id}" data-canonical-asset="${scene.asset_id}" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false" ${media(scene.asset_id)} style="${style}" muted playsinline preload="metadata"></video>`;
+    const light =
+      scene.light && plan.dynamic_range === "sdr" ? `;filter:brightness(${scene.light})` : "";
+    const picture = `<video id="${videoId}" class="clip canonical-video source-video" data-canonical-scene="${scene.id}" data-canonical-asset="${scene.asset_id}" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false" ${media(scene.asset_id)} style="${style}${light}" muted playsinline preload="metadata"></video>`;
     const framed =
       fill && scene.crop
         ? `<div data-canonical-window style="${cropWindowStyle(scene.crop, plan)}">${picture}</div>`

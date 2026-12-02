@@ -185,6 +185,8 @@ type Block struct {
 	// block ("cut" or "natural"; empty keeps the default treatment).
 	Framing *Framing `json:"framing,omitempty"`
 	Join    string   `json:"join,omitempty"`
+	// Light brightens an underexposed shot: 1.4 shows it 40% brighter.
+	Light float64 `json:"light,omitempty"`
 }
 
 type Plan struct {
@@ -213,6 +215,7 @@ type Entry struct {
 	Audio             *Interval `json:"audio,omitempty"`
 	Crop              string    `json:"crop"`
 	Framing           *Framing  `json:"framing,omitempty"`
+	Light             float64   `json:"light,omitempty"`
 	Words             []Word    `json:"words"` // Output clock; source words remain in Candidate.
 	Transition        string    `json:"transition"`
 }

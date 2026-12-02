@@ -73,7 +73,7 @@ func (p *Processor) RenderStory(ctx context.Context, request story.Request, vers
 		}
 		occurrences[anchor]++
 		sceneID := fmt.Sprintf("scene-%s-%d", storyDigest(anchor)[:16], occurrences[anchor])
-		scene := studioScene{ID: sceneID, AssetID: asset, Start: entry.OutputIn, Duration: entry.OutputOut - entry.OutputIn, SourceIn: entry.Video.In, Fit: "contain"}
+		scene := studioScene{ID: sceneID, AssetID: asset, Start: entry.OutputIn, Duration: entry.OutputOut - entry.OutputIn, SourceIn: entry.Video.In, Fit: "contain", Light: entry.Light}
 		if entry.Crop == "track" {
 			file, e := p.storyMaterialize(ctx, dir, source.Key)
 			if e != nil {

@@ -59,6 +59,7 @@ type studioScene struct {
 	FadeIn        float64           `json:"fade_in,omitempty"`
 	FadeOut       float64           `json:"fade_out,omitempty"`
 	TransitionIn  float64           `json:"transition_in,omitempty"`
+	Light         float64           `json:"light,omitempty"`
 }
 type studioAudio struct {
 	ID       string        `json:"id"`

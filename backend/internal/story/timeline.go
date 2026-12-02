@@ -33,7 +33,7 @@ func BuildTimeline(plan Plan, assets []Asset) ([]Entry, error) {
 		if e.Crop == "" {
 			e.Crop = "fit"
 		}
-		e.Framing = b.Framing
+		e.Framing, e.Light = b.Framing, b.Light
 		if b.Join != "" {
 			e.Transition = b.Join
 		}

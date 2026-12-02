@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"reflect"
 	"time"
 )
 
@@ -139,7 +138,7 @@ func (s *runState) firstDirectedEdit(ctx context.Context, director StoryDirector
 		}
 		slog.Info("Story drafts compared", "story_id", s.req.ID, "drafts", len(drafts), "winner", chosen, "reason", choice.Reason, "error", e)
 	}
-	return s.adoptDraft(ctx, s.proofread(ctx, s.reframe(ctx, drafts[chosen])), nil)
+	return s.adoptDraft(ctx, s.proofread(ctx, s.correctPicture(ctx, drafts[chosen])), nil)
 }
 
 type directedDraft struct {
@@ -202,7 +201,7 @@ func (s *runState) renderDirected(ctx context.Context, version Version) (Version
 // replaces the clip only when the same reviewer finds it better. The clip is
 // already finished here: whatever goes wrong with a revision, it is kept.
 func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, best Version, avoid []Interval) (Version, error) {
-	rejected := ""
+	rejected, rejections := "", 0
 	abandon := func(reason string, err error) (Version, error) {
 		if ctx.Err() != nil {
 			return best, ctx.Err()
@@ -221,7 +220,8 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 		}
 		// One call revises, one times its actions and one reviews; never spend on
 		// half a round, nor the time that the other clips need.
-		if s.budget.calls+3 > s.budget.max || !s.hasTimeFor(1+siblings) {
+		// A director who was refused twice rarely finds something better.
+		if rejections == 2 || s.budget.calls+3 > s.budget.max || !s.hasTimeFor(1+siblings) {
 			break
 		}
 		started := time.Now()
@@ -242,10 +242,10 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 			rejected = "The last revision could not be executed: " + err.Error()
 			continue
 		}
-		if reflect.DeepEqual(draft.version.Timeline, best.Timeline) {
+		if sameCut(draft.version.Timeline, best.Timeline) {
 			break
 		}
-		candidate, err := s.adoptDraft(ctx, s.proofread(ctx, s.reframe(ctx, draft)), &best)
+		candidate, err := s.adoptDraft(ctx, s.proofread(ctx, s.correctPicture(ctx, draft)), &best)
 		if err != nil {
 			return abandon("source cuts", err)
 		}
@@ -271,10 +271,10 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 		}
 		slog.Info("Story revision reviewed", "story_id", s.req.ID, "accepted", accepted, "quality_before", best.Report.Quality, "quality_after", candidate.Report.Quality, "reason", reason)
 		if accepted {
-			best, rejected = candidate, ""
+			best, rejected, rejections = candidate, "", 0
 			continue
 		}
-		rejected = reason
+		rejected, rejections = reason, rejections+1
 		for _, issue := range directorFindings(candidate.Report) {
 			rejected += " " + issue.Evidence
 		}
@@ -424,10 +424,10 @@ func (s *runState) redirect(ctx context.Context, director StoryDirector) error {
 	if err != nil {
 		return err
 	}
-	if reflect.DeepEqual(draft.version.Timeline, base.Timeline) {
+	if sameCut(draft.version.Timeline, base.Timeline) {
 		return &NoChangeError{Message: "No different source-backed edit is available. Your previous video is retained."}
 	}
-	version, err := s.adoptDraft(ctx, s.proofread(ctx, s.reframe(ctx, draft)), &base)
+	version, err := s.adoptDraft(ctx, s.proofread(ctx, s.correctPicture(ctx, draft)), &base)
 	if err != nil {
 		return err
 	}
