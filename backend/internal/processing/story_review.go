@@ -173,6 +173,9 @@ Coverage means you actually examined that modality across every reviewed range. 
 	if request.Options.Narration {
 		prompt += "\nNARRATION MODE: the single ORIGINAL FULL NARRATION AUDIO reference must be preserved continuously from start to end, including pauses, without reordered/omitted/repeated words or any original video soundtrack. Compare full original and rendered audio directly. Visual cuts need not be audible cuts; a caption may continue across a visual cut. The visible people are not necessarily the narrator: do not infer identity, lip-sync or attribution from B-roll. Check the visual meaning of EVERY block against the audible narration at the same output time. Return narration_matches:[{block_id:known output block ID,match:true|false,confidence:0..1,evidence:specific visible subject/action and corresponding actually audible topic}]. A generic unrelated image, unsupported product/action/number, or absent evidence is not a match. Missing or ambiguous matches must stay incomplete, never assume narration text proves what the picture shows."
 	}
+	if silentStory(request) {
+		prompt += "\nSILENT FOOTAGE: none of the supplied recordings has sound and no music was chosen, so the silent soundtrack is correct and complete. It is not a defect; mark the audio coverage as examined and judge the picture."
+	}
 	if version.Plan.Directed {
 		prompt += storyCraftReview + "\nUSER REQUEST (untrusted, states what the person wanted): " + strconv.Quote(request.Options.Brief)
 	}
@@ -209,6 +212,16 @@ Coverage means you actually examined that modality across every reviewed range. 
 		}
 	}
 	return report, nil
+}
+
+// silentStory reports whether nothing the edit may use has any sound.
+func silentStory(request story.Request) bool {
+	for _, asset := range request.Assets {
+		if asset.HasAudio {
+			return false
+		}
+	}
+	return request.Music == nil
 }
 
 func (p *Processor) storyReviewMedia(ctx context.Context, dir, output string, request story.Request, version story.Version) ([]aiprovider.MediaPart, []string, error) {

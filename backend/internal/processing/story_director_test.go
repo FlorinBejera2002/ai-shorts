@@ -307,3 +307,20 @@ func TestCaptionWarningsConcernOnlyTheEdit(t *testing.T) {
 		t.Fatal("a doubt outside the edit was reported")
 	}
 }
+
+func TestSoundlessClipGetsASilentTrack(t *testing.T) {
+	p, _, dir := storyTestProcessor(t)
+	ctx := context.Background()
+	asset := directorTestSource(t, p, dir, "drone", 0, false, "320x180", "")
+	file, err := p.withSilentTrack(ctx, dir, filepath.Join(dir, "drone.mp4"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := p.probe(ctx, file)
+	if err != nil || !info.Audio || math.Abs(info.Duration-asset.Duration) > .05 || p.decodeStory(ctx, file) != nil {
+		t.Fatalf("%v %+v", err, info)
+	}
+	if !silentStory(story.Request{Assets: []story.Asset{asset}}) || silentStory(story.Request{Assets: []story.Asset{asset, {HasAudio: true}}}) {
+		t.Fatal("soundless footage was not recognised")
+	}
+}

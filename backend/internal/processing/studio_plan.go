@@ -256,6 +256,18 @@ func (p *Processor) saveStudioOutput(ctx context.Context, dir, user, id, prefix 
 		err = errors.New("Studio output size changed during download")
 		return
 	}
+	if !info.Audio {
+		if file, err = p.withSilentTrack(ctx, dir, file); err != nil {
+			return
+		}
+		if info, err = p.probe(ctx, file); err != nil {
+			return
+		}
+		if stat, err = os.Stat(file); err != nil {
+			return
+		}
+		size = stat.Size()
+	}
 	if err = p.storySave(ctx, file, prefix+"/clip.mp4", "video/mp4"); err != nil {
 		return
 	}
@@ -290,6 +302,18 @@ func (p *Processor) saveStudioOutput(ctx context.Context, dir, user, id, prefix 
 		err = p.storySave(ctx, thumb, thumbnailKey, "image/jpeg")
 	}
 	return
+}
+
+// withSilentTrack gives a clip of soundless footage (drone, time-lapse, screen
+// recording) the audio track that players, publishing and review expect.
+func (p *Processor) withSilentTrack(ctx context.Context, dir, file string) (string, error) {
+	output := strings.TrimSuffix(file, ".mp4") + "-silent.mp4"
+	err := p.ffmpeg(ctx, dir, "-i", file, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+		"-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", output)
+	if err != nil {
+		return "", errors.New("the silent audio track could not be added")
+	}
+	return output, nil
 }
 
 func (p *Processor) studioLogo(ctx context.Context, dir string, plan *studioPlan, key string, brand map[string]any) error {
