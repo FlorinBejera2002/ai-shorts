@@ -143,6 +143,7 @@ func TestS3UploadAndPrivatePresign(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	remote.client = client // Unit presigning must not contact a real provider.
 	signed, e := remote.SignedURL(context.Background(), "clips/job/clip.mp4", time.Hour)
 	if e != nil {
 		t.Fatal(e)

@@ -28,6 +28,12 @@ type Storage interface {
 // Keys are unambiguous relative paths. Reject escaped separators and dot paths
 // rather than cleaning them into another user's namespace.
 func validKey(key string) bool {
+	return validObjectKey(key) && !internalMediaKey(key)
+}
+
+// Object listings also contain private adapter payloads. Application references
+// must never address that reserved namespace directly.
+func validObjectKey(key string) bool {
 	if key == "" || len(key) > 2048 || strings.ContainsAny(key, "\\%?#:\x00") || strings.HasPrefix(key, "/") {
 		return false
 	}
@@ -88,6 +94,18 @@ func keyFromReference(reference, localRoot, publicBase, appURL string) (string, 
 		}
 		if !matched {
 			return "", ErrInvalidKey
+		}
+		if internalMediaKey(value) {
+			decoded, err := url.PathUnescape(value)
+			canonical := &url.URL{Path: decoded}
+			if err != nil || canonical.EscapedPath() != value {
+				return "", ErrInvalidKey
+			}
+			logical, ok := logicalMultipartKey(decoded)
+			if !ok {
+				return "", ErrInvalidKey
+			}
+			value = logical
 		}
 	} else if strings.HasPrefix(value, "/media/") || strings.HasPrefix(value, "media/") {
 		value = strings.SplitN(value, "?", 2)[0]

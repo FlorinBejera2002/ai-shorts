@@ -8,16 +8,18 @@ import { command, readConfig, sanitizer, traceSummary, videoFixture } from './he
 const root = fileURLToPath(new URL('../', import.meta.url))
 const target = process.argv[2]
 assert.ok(target && /^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$/.test(target), 'Pass an explicitly authorized SSH host or alias')
-assert.ok(process.argv.slice(3).every(argument => ['--skip-bulk', '--delivery-only'].includes(argument)), 'Unknown server smoke argument')
+assert.ok(process.argv.slice(3).every(argument => ['--skip-bulk', '--delivery-only', '--multipart-conflict-only', '--max-size-only'].includes(argument)), 'Unknown server smoke argument')
 const skipBulk = process.argv.includes('--skip-bulk')
 const deliveryOnly = process.argv.includes('--delivery-only')
-assert.ok(!(deliveryOnly && skipBulk), 'Choose one server smoke mode')
+const multipartConflictOnly = process.argv.includes('--multipart-conflict-only')
+const maxSizeOnly = process.argv.includes('--max-size-only')
+assert.ok([deliveryOnly, skipBulk, multipartConflictOnly, maxSizeOnly].filter(Boolean).length <= 1, 'Choose one server smoke mode')
 const contractSelection = skipBulk
   ? '^TestHetznerS3Compatibility$/(local_migration|private_signed|conditional_create)'
   : '^TestHetznerS3Compatibility$'
-const selections = deliveryOnly
+const selections = maxSizeOnly ? ['^TestHetznerS3MaximumSize$'] : multipartConflictOnly ? ['^TestHetznerS3MultipartCompatibility$/atomic_publication_full_hash_and_ranges'] : deliveryOnly
   ? ['^TestHetznerPublishingDelivery$']
-  : ['^TestHetznerS3VideoTransfers$', '^TestHetznerPublishingDelivery$', contractSelection]
+  : ['^TestHetznerS3VideoTransfers$', '^TestHetznerPublishingDelivery$', '^TestHetznerS3MultipartCompatibility$', contractSelection]
 const config = await readConfig(), sanitize = sanitizer(config)
 const ssh = ['-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'UpdateHostKeys=no', '-o', 'ConnectTimeout=8', target]
 const report = path.resolve(process.env.SNEEPCUT_HETZNER_REPORT_DIR || path.join(root, 'artifacts/hetzner-retest', `server-${Date.now()}`))
@@ -34,7 +36,7 @@ try {
   assert.ok(arch, 'Unsupported server architecture')
   console.log(`Preparing isolated linux/${arch} media test binary for ${target}`)
   const build = command('go', ['test', '-c', './internal/media', '-o', path.join(scratch, 'media.test')], {
-    cwd: path.join(root, 'backend'), env: { ...process.env, GOOS: 'linux', GOARCH: arch, CGO_ENABLED: '0', GOCACHE: path.join(root, '.cache/go-build'), TMPDIR: scratch }, timeout: 180000,
+    cwd: path.join(root, 'backend'), env: { ...process.env, GOOS: 'linux', GOARCH: arch, CGO_ENABLED: '0', GOCACHE: process.env.GOCACHE || path.join(root, '.cache/go-build'), TMPDIR: scratch }, timeout: 180000,
   })
   build.child.stdin.end()
   const compiled = await build.completed
@@ -54,8 +56,8 @@ env.update({'SNEEPCUT_HETZNER_SMOKE':'1','SNEEPCUT_HETZNER_REGION':cfg['region']
  'SNEEPCUT_HETZNER_CONFIRM_BUCKET':cfg['confirm_bucket'],
  'AWS_ACCESS_KEY_ID':cfg['access_key'],'AWS_SECRET_ACCESS_KEY':cfg['secret_key'],'AWS_SESSION_TOKEN':'',
  'SNEEPCUT_HETZNER_MANIFEST':'','SNEEPCUT_HETZNER_VIDEO_FIXTURE':str(base/'reference.mp4'),
- 'SNEEPCUT_HETZNER_TRACE':str(base/'requests.jsonl'),'TMPDIR':str(base)})
-metadata={'started_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'client':'deployment-server','mode':'${deliveryOnly ? 'delivery-only' : skipBulk ? 'ordinary-only' : 'full'}'}
+ 'SNEEPCUT_HETZNER_TRACE':str(base/'requests.jsonl'),'SNEEPCUT_HETZNER_MAX_SIZE_SMOKE':'${maxSizeOnly ? '1' : ''}','TMPDIR':str(base)})
+metadata={'started_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'client':'deployment-server','mode':'${maxSizeOnly ? 'maximum-size-only' : multipartConflictOnly ? 'multipart-conflict-only' : deliveryOnly ? 'delivery-only' : skipBulk ? 'ordinary-only' : 'full'}'}
 try:
  result=subprocess.run(['curl','-4','--fail','--silent','--max-time','5','https://ip.hetzner.com'],capture_output=True,text=True,timeout=8,check=True)
  metadata['reported_source_ip']=str(ipaddress.ip_address(result.stdout.strip()))
@@ -68,7 +70,7 @@ exit_code=0
 # Measure videos before the 1003-object burst so throttling from that burst
 # cannot be mistaken for baseline video performance.
 for selected in ${JSON.stringify(selections)}:
- result=subprocess.run([str(base/'media.test'),'-test.run='+selected,'-test.v','-test.timeout=8m'],env=env)
+ result=subprocess.run([str(base/'media.test'),'-test.run='+selected,'-test.v','-test.timeout=${maxSizeOnly ? '30m' : '10m'}'],env=env)
  if result.returncode: exit_code=1
 trace=base/'requests.jsonl'
 if trace.exists():
@@ -84,8 +86,8 @@ verification_root="$(mktemp -d .cache/tmp/sneepcut-s3-XXXXXX)"
 trap 'rm -rf -- "$verification_root"' EXIT HUP INT TERM
 tar -xf - -C "$verification_root"
 python3 "$verification_root/run.py"`
-  const remote = command('ssh', [...ssh, remoteScript], { cwd: root, timeout: 780000,
-    onLine: line => { if (/=== RUN|--- PASS|--- FAIL|VIDEO_TRANSFER|PUBLISHING_DELIVERY|synthetic object prefix|SERVER_METADATA|SETTLE|^SKIP/.test(line)) console.log(sanitize(line)) },
+  const remote = command('ssh', [...ssh, remoteScript], { cwd: root, timeout: maxSizeOnly ? 2100000 : 780000,
+    onLine: line => { if (/=== RUN|--- PASS|--- FAIL|VIDEO_TRANSFER|PUBLISHING_DELIVERY|ATOMIC_PUBLICATION|MAXIMUM_TRANSFER|synthetic object prefix|SERVER_METADATA|SETTLE|^SKIP/.test(line)) console.log(sanitize(line)) },
   })
   // Keep this stream binary; it must never pass through a text decoder/logger.
   const archive = spawn('tar', ['-cf', '-', '-C', scratch, 'media.test', 'reference.mp4', 'config.json', 'run.py'],

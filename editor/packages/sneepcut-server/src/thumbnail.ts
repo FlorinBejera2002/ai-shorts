@@ -6,6 +6,7 @@ import { seekThumbnailPreview } from "../../studio/vite.thumbnail";
 import { createStudioDevRenderBodyScripts } from "../../studio/vite.studioMotion";
 import { bundledGsap } from "./assets";
 import { readFile } from "node:fs/promises";
+import { thumbnailRequestHeaders, thumbnailResponseBody } from "./thumbnail-media";
 
 type Options = Parameters<NonNullable<StudioApiAdapter["generateThumbnail"]>>[0];
 
@@ -83,11 +84,13 @@ export async function captureThumbnail(app: Hono, options: Options): Promise<Buf
           await request.abort();
           return;
         }
-        const response = await app.fetch(new Request(url, { headers: request.headers() }));
+        const media = request.resourceType() === "media";
+        const headers = thumbnailRequestHeaders(request.resourceType(), request.headers());
+        const response = await app.fetch(new Request(url, { headers }));
         await request.respond({
           status: response.status,
           headers: Object.fromEntries(response.headers),
-          body: Buffer.from(await response.arrayBuffer()),
+          body: await thumbnailResponseBody(response, media),
         });
       })().catch(() => {
         void request.abort().catch(() => {});

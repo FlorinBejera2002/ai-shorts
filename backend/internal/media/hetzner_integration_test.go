@@ -8,7 +8,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -78,7 +80,12 @@ func hetznerS3ForTest(t *testing.T) *S3Storage {
 
 func serveHetznerFixture(t *testing.T, storage *S3Storage, manifest string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
+	budget := 180 * time.Second
+	large := os.Getenv("SNEEPCUT_HETZNER_MULTIPART_FIXTURE") == "1"
+	if large {
+		budget = 8 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), budget)
 	defer cancel()
 	var random [16]byte
 	if _, err := rand.Read(random[:]); err != nil {
@@ -94,14 +101,22 @@ func serveHetznerFixture(t *testing.T, storage *S3Storage, manifest string) {
 		}
 	})
 	filename := filepath.Join(t.TempDir(), "source.mp4")
-	command := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-nostdin", "-f", "lavfi", "-i",
-		"color=c=blue:s=160x90:r=12:d=1", "-an", "-c:v", "libx264", "-threads", "1", "-pix_fmt", "yuv420p", "-movflags", "+faststart", filename)
+	arguments := []string{"-v", "error", "-nostdin", "-f", "lavfi", "-i", "color=c=blue:s=160x90:r=12:d=1", "-an", "-c:v", "libx264", "-threads", "1", "-pix_fmt", "yuv420p", "-movflags", "+faststart", filename}
+	if large {
+		// Encode genuine video across the multipart threshold. Container padding
+		// can exercise demuxer behavior unrelated to real large-source playback.
+		arguments = []string{"-v", "error", "-nostdin", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=96", "-an", "-c:v", "libx264", "-threads", "1", "-preset", "ultrafast", "-b:v", "12M", "-minrate", "12M", "-maxrate", "12M", "-bufsize", "12M", "-x264-params", "nal-hrd=cbr:force-cfr=1", "-pix_fmt", "yuv420p", "-movflags", "+faststart", filename}
+	}
+	command := exec.CommandContext(ctx, "ffmpeg", arguments...)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("create synthetic video: %v: %s", err, output)
 	}
-	content, err := os.ReadFile(filename)
-	if err != nil {
-		t.Fatal(err)
+	if large {
+		info, err := os.Stat(filename)
+		if err != nil || info.Size() <= multipartThreshold {
+			t.Fatal("encoded fixture must exercise multipart storage", err)
+		}
+		t.Logf("MULTIPART_VIDEO bytes=%d", info.Size())
 	}
 	key := root + "/source clip_映像.mp4"
 	if err := storage.Save(ctx, filename, key, "video/mp4"); err != nil {
@@ -111,9 +126,25 @@ func serveHetznerFixture(t *testing.T, storage *S3Storage, manifest string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hash := sha256.Sum256(content)
+	parsed, err := url.Parse(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if normalized, err := keyFromReference(link, "", parsed.Scheme+"://"+parsed.Host, ""); large && (err != nil || normalized != key) {
+		t.Fatal("large signed URL lost logical identity", err)
+	}
+	file, err := os.Open(filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := sha256.New()
+	_, err = io.Copy(hash, file)
+	file.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
 	owner := fmt.Sprintf("%x-%x-%x-%x-%x", random[:4], random[4:6], random[6:8], random[8:10], random[10:])
-	value, err := json.Marshal(map[string]string{"source_url": link, "sha256": hex.EncodeToString(hash[:]), "owner": owner})
+	value, err := json.Marshal(map[string]string{"source_url": link, "sha256": hex.EncodeToString(hash.Sum(nil)), "owner": owner})
 	if err != nil {
 		t.Fatal(err)
 	}
