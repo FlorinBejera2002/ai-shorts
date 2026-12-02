@@ -273,6 +273,8 @@ type runState struct {
 	transitionsPrepared bool
 	repairNotesChanged  bool
 	directed            []Interval // Source moments already used by directed clips.
+	deadline            time.Time
+	slowestRound        time.Duration // Longest directing, rendering and reviewing round so far.
 }
 
 func (s *runState) analyze(ctx context.Context) error {

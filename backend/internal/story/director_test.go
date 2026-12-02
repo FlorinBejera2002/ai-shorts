@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"testing"
+	"time"
 )
 
 // directedAsset is one talking shot with a long pause between two phrases and
@@ -107,9 +108,13 @@ type directingMedia struct {
 	choice    int
 	quality   []int
 	directErr error
+	renderErr map[int]error // By render order.
 }
 
-func (m *directingMedia) DirectStory(_ context.Context, _ Request, notes DirectorNotes) ([]DirectorEdit, error) {
+func (m *directingMedia) DirectStory(ctx context.Context, _ Request, notes DirectorNotes) ([]DirectorEdit, error) {
+	if err := ReserveAICall(ctx); err != nil {
+		return nil, err
+	}
 	m.notes = append(m.notes, notes)
 	if m.directErr != nil || len(m.edits) == 0 {
 		return nil, errors.Join(m.directErr, errors.New("no edit"))
@@ -119,12 +124,15 @@ func (m *directingMedia) DirectStory(_ context.Context, _ Request, notes Directo
 	return next, nil
 }
 
-func (m *directingMedia) ChooseStoryDraft(context.Context, Request, []Version) (DraftChoice, error) {
-	return DraftChoice{Winner: m.choice}, nil
+func (m *directingMedia) ChooseStoryDraft(ctx context.Context, _ Request, _ []Version) (DraftChoice, error) {
+	return DraftChoice{Winner: m.choice}, ReserveAICall(ctx)
 }
 
 func (m *directingMedia) RenderStory(ctx context.Context, req Request, v Version) (Output, error) {
 	m.rendered = append(m.rendered, v)
+	if err := m.renderErr[len(m.rendered)]; err != nil {
+		return Output{}, err
+	}
 	return m.fakeMedia.RenderStory(ctx, req, v)
 }
 
@@ -229,5 +237,73 @@ func TestUserRequestReturnsDirectedClipToItsDirector(t *testing.T) {
 	req.Base = &locked
 	if canRedirect(req) {
 		t.Fatal("a locked section must not be recut freely")
+	}
+}
+
+func TestDirectedClipThatCannotBeRenderedFallsBackToPlanner(t *testing.T) {
+	media := &directingMedia{edits: [][]DirectorEdit{directedShots("a", [2]float64{0, 1})}, renderErr: map[int]error{1: errors.New("crop failed")}}
+	req := fixtureRequest()
+	media.edits[0][0].Shots[0].SourceID = req.Assets[0].ID
+	result, err := New(media, &planningGenerator{plans: []string{proposal(fixturePlan())}}, DefaultLimits()).Run(context.Background(), req, &memoryCheckpoints{})
+	if err != nil || result.Best.Output.Key == "" || result.Best.Plan.Directed || len(media.rendered) < 2 {
+		t.Fatalf("renders=%d err=%v plan=%+v", len(media.rendered), err, result.Best.Plan)
+	}
+}
+
+type failingAttempts struct{ memoryCheckpoints }
+
+func (c *failingAttempts) SaveAttempt(context.Context, Attempt) error {
+	return errors.New("database is briefly away")
+}
+
+func TestFinishedClipSurvivesAFailedRevision(t *testing.T) {
+	media := &directingMedia{edits: [][]DirectorEdit{directedShots("a", [2]float64{1, 2}), directedShots("b", [2]float64{4, 5})}, quality: []int{60}}
+	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), directedRequest(), &failingAttempts{})
+	if err != nil || result.Best.Report.Quality != 60 || !result.Best.Accepted {
+		t.Fatalf("%v %+v", err, result.Best.Report)
+	}
+}
+
+func TestRevisionsLeaveTimeForTheOtherClips(t *testing.T) {
+	state := &runState{deadline: time.Now().Add(30 * time.Minute), slowestRound: 10 * time.Minute}
+	if !state.hasTimeFor(2) || state.hasTimeFor(3) {
+		t.Fatal("rounds must fit the remaining time with a margin")
+	}
+	if state.deadline = (time.Time{}); !state.hasTimeFor(100) {
+		t.Fatal("a run without a deadline is not limited")
+	}
+}
+
+func TestOneMistypedShotDoesNotCostTheEdit(t *testing.T) {
+	shot := func(id string, in, out float64) DirectorShot { return DirectorShot{SourceID: id, In: in, Out: out} }
+	edit := DirectorEdit{Shots: []DirectorShot{shot("a", 1, 2), shot("a", 4, 5), shot("b", 1, 2), shot("", 1, 2)}}
+	if plan, _, err := CompileDirectedEdit(edit, directedRequest(), nil); err != nil || len(plan.Blocks) != 3 {
+		t.Fatalf("%v %+v", err, plan.Blocks)
+	}
+	edit.Shots[2].In = 99
+	if _, _, err := CompileDirectedEdit(edit, directedRequest(), nil); err == nil {
+		t.Fatal("an edit of footage that does not exist was accepted")
+	}
+}
+
+func TestUncertainSpeechIsNeverCutAndNeedsAgreementForCaptions(t *testing.T) {
+	req := directedRequest()
+	a := &req.Assets[0]
+	a.TranscriptProposals = []TranscriptProposal{{ID: "doubt", In: 6, Out: 7.5, Words: []Word{{"iar", 6.2, 6.4}, {"aici", 6.5, 7}}, TimingVerified: true}}
+	edit := DirectorEdit{Shots: []DirectorShot{{SourceID: "a", In: 6.6, Out: 9}}}
+	plan, assets, err := CompileDirectedEdit(edit, req, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cut := indexCandidates(assets)[plan.Blocks[0].CandidateID]
+	if cut.In > 6.5 || cut.In < 6.4 || len(cut.Words) != 0 {
+		t.Fatalf("uncertain speech was split or captioned: %+v", cut)
+	}
+	edit.Heard = []string{"doubt"}
+	if plan, assets, err = CompileDirectedEdit(edit, req, nil); err != nil {
+		t.Fatal(err)
+	}
+	if heard := indexCandidates(assets)[plan.Blocks[0].CandidateID]; len(heard.Words) != 1 || heard.Text != "aici" || heard.ID == cut.ID {
+		t.Fatalf("confirmed speech lost its words: %+v", heard)
 	}
 }

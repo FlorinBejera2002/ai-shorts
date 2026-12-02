@@ -116,7 +116,25 @@ func (p *Processor) buildDirectorReel(ctx context.Context, dir, reel string, lab
 
 func (p *Processor) directorStills(ctx context.Context, dir string, labels directorLabels, total float64) ([]aiprovider.MediaPart, error) {
 	step := max(1, total/directorLongFrames)
-	parts, _, _, err := p.storySemanticFrames(ctx, dir, labels.sources, false, func(asset story.Asset) []int {
+	// Every source gets a still, so many short ones need a wider step, and more
+	// sources than stills are sampled evenly.
+	count := func() (frames int) {
+		for _, asset := range labels.sources {
+			frames += max(1, int(math.Ceil((asset.Duration-min(step, asset.Duration)/2)/step)))
+		}
+		return frames
+	}
+	for count() > directorLongFrames && step < total {
+		step *= 1.1
+	}
+	sources := labels.sources
+	if len(sources) > directorLongFrames {
+		sources = make([]story.Asset, directorLongFrames)
+		for i := range sources {
+			sources[i] = labels.sources[i*len(labels.sources)/directorLongFrames]
+		}
+	}
+	parts, _, _, err := p.storySemanticFrames(ctx, dir, sources, false, func(asset story.Asset) []int {
 		var frames []int
 		for at := min(step, asset.Duration) / 2; at < asset.Duration; at += step {
 			frames = append(frames, int(at*30))
@@ -129,6 +147,9 @@ func (p *Processor) directorStills(ctx context.Context, dir string, labels direc
 	for i := range parts {
 		label, _, _ := strings.Cut(parts[i].Label, "; candidate intervals")
 		parts[i].Label = labels.text(label)
+	}
+	if len(parts) > 0 {
+		parts[0].Label = fmt.Sprintf("The footage is too long to attach as video. These are still pictures about %.0f seconds apart, WITHOUT sound: you cannot watch or listen, so rely on the transcript for what is said and choose mostly spoken moments. Never assume what happens between two stills, and list no actions. ", step) + parts[0].Label
 	}
 	return parts, nil
 }

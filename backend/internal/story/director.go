@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -51,6 +52,9 @@ type DirectorEdit struct {
 	Summary  string         `json:"summary"`
 	Gaps     []string       `json:"gaps"`
 	Shots    []DirectorShot `json:"shots"`
+	// Heard lists transcript proposals whose exact words the director also
+	// heard. Two independent recognitions agreeing is enough for a caption.
+	Heard []string `json:"heard,omitempty"`
 }
 
 // DirectorNotes is what the director must respect beyond the request itself.
@@ -121,7 +125,22 @@ func CanDirect(options Options) bool {
 
 // SourceWords returns the verified words of a source once, in source order.
 func SourceWords(asset Asset) []Word {
+	return sourceWords(asset, func(TranscriptProposal) bool { return false })
+}
+
+// SpokenWords also includes words whose recognition is uncertain. They may not
+// become captions, but somebody says them, so no cut may fall inside them.
+func SpokenWords(asset Asset) []Word {
+	return sourceWords(asset, func(TranscriptProposal) bool { return true })
+}
+
+func sourceWords(asset Asset, include func(TranscriptProposal) bool) []Word {
 	var words []Word
+	for _, proposal := range asset.TranscriptProposals {
+		if include(proposal) {
+			words = append(words, proposal.Words...)
+		}
+	}
 	for _, candidate := range asset.Candidates {
 		if !DirectedCandidate(candidate) {
 			words = append(words, candidate.Words...)
@@ -175,6 +194,16 @@ func snapShot(words []Word, in, out, duration float64) (float64, float64, []Word
 		}
 	}
 	return max(0, in), min(duration, out), nil
+}
+
+func cutWords(words []Word, in, out float64) []Word {
+	var within []Word
+	for _, word := range words {
+		if word.Start >= in-.001 && word.End <= out+.001 {
+			within = append(within, word)
+		}
+	}
+	return within
 }
 
 func directedCandidate(asset Asset, in, out float64, words []Word, reason string) Candidate {
@@ -232,15 +261,17 @@ func CompileDirectedEdit(edit DirectorEdit, req Request, avoid []Interval) (Plan
 		}
 		return assets[i], true
 	}
-	shots := append([]DirectorShot(nil), edit.Shots...)
-	for _, shot := range shots {
+	// One mistyped shot must not cost the whole edit; many mean that the model
+	// did not describe this footage.
+	var shots []DirectorShot
+	for _, shot := range edit.Shots {
 		asset, ok := usable(shot.SourceID)
-		if !ok {
-			return Plan{}, nil, fmt.Errorf("the edit uses unavailable footage %q", shot.SourceID)
+		if ok && finite(shot.In) && finite(shot.Out) && shot.In >= 0 && shot.Out > shot.In && shot.In < asset.Duration {
+			shots = append(shots, shot)
 		}
-		if !finite(shot.In) || !finite(shot.Out) || shot.In < 0 || shot.Out <= shot.In || shot.In >= asset.Duration {
-			return Plan{}, nil, fmt.Errorf("the edit has an invalid window in source %q", shot.SourceID)
-		}
+	}
+	if invalid := len(edit.Shots) - len(shots); invalid*4 > len(edit.Shots) {
+		return Plan{}, nil, fmt.Errorf("%d of %d shots name footage or seconds that do not exist", invalid, len(edit.Shots))
 	}
 	if req.Options.PreserveOrder {
 		sort.SliceStable(shots, func(i, j int) bool {
@@ -259,15 +290,22 @@ func CompileDirectedEdit(edit DirectorEdit, req Request, avoid []Interval) (Plan
 	used := append([]Interval(nil), avoid...)
 	for _, shot := range shots {
 		asset, _ := usable(shot.SourceID)
-		var words []Word
+		var words, certain []Word
 		if !UsesMusicOnlyAudio(req.Options) {
-			words = SourceWords(asset)
+			words = SpokenWords(asset)
+			certain = sourceWords(asset, func(proposal TranscriptProposal) bool {
+				return proposal.TimingVerified && slices.Contains(edit.Heard, proposal.ID)
+			})
 		}
-		in, out, spoken := snapShot(words, shot.In, min(shot.Out, asset.Duration), asset.Duration)
+		in, out, _ := snapShot(words, shot.In, min(shot.Out, asset.Duration), asset.Duration)
+		spoken := cutWords(certain, in, out)
 		if out-in < minShotSeconds || repeatedSeconds(used, asset.ID, in, out) > max(maxRepeatedSeconds, .3*(out-in)) {
 			continue
 		}
 		candidate := directedCandidate(asset, in, out, spoken, shot.Reason)
+		if len(edit.Heard) > 0 && len(spoken) > len(cutWords(SourceWords(asset), in, out)) {
+			candidate.ID += "-heard" // The same cut without these words may exist.
+		}
 		if _, repeated := selectedBlock(plan, candidate.ID); repeated {
 			continue
 		}

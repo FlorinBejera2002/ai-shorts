@@ -2,7 +2,9 @@ package story
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 )
 
 // addClipOutputs renders the remaining clips of a multi-clip story after the
@@ -22,6 +24,7 @@ func (s *runState) addClipOutputs(ctx context.Context) error {
 		return nil
 	}
 	used := timelineCandidateIDs(best.Timeline)
+	s.directed = sourceIntervals(best.Timeline)
 	outputs := []ClipOutput{primaryClipOutput(*best)}
 	for index := 1; index < count; index++ {
 		clip, clipUsed, budgetCalls, err := s.renderExtraClip(ctx, index, best.Number, used)
@@ -65,7 +68,13 @@ func (s *runState) renderExtraClip(ctx context.Context, index, number int, used 
 	extra.req.Assets = withoutCandidates(s.req.Assets, used)
 	if director, ok := extra.director(); ok && s.result.Best.Plan.Directed {
 		clip, err := s.directExtraClip(ctx, extra, director, number)
-		return clip, nil, extra.budget.calls, err
+		var unavailable *directorError
+		if err == nil || ctx.Err() != nil || !errors.As(err, &unavailable) {
+			return clip, nil, extra.budget.calls, err
+		}
+		slog.Warn("Story director unavailable for another clip, using the transcript planner", "story_id", s.req.ID, "clip", index+1, "error", err)
+		extra.req.Assets = withoutIntervals(withoutCandidates(s.req.Assets, used), s.directed)
+		extra.checkpoints = catalogPreservingCheckpoints{Checkpoints: s.checkpoints, catalogs: fullCatalogs(s.req.Assets)}
 	}
 	plan, err := s.builder.plan(ctx, extra.req, extra.budget)
 	if err != nil {
@@ -96,6 +105,7 @@ func (s *runState) renderExtraClip(ctx context.Context, index, number int, used 
 	clip := primaryClipOutput(version)
 	clip.ID = clipOutputID(number, index)
 	clip.Index = index
+	s.directed = append(s.directed, sourceIntervals(version.Timeline)...)
 	return clip, timelineCandidateIDs(version.Timeline), extra.budget.calls, nil
 }
 

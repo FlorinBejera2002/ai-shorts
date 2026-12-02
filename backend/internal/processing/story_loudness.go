@@ -25,6 +25,10 @@ const (
 	// Longer sources keep plain volume changes: a mastered copy of the whole
 	// recording would cost more storage than it improves a few seconds.
 	shotMasterMaxSeconds = 900.0
+	// One render masters at most this much sound; later shots use plain volume.
+	renderMasterMaxSeconds = 1800.0
+	// Coarse steps let shots of one recording share a copy.
+	shotMasterStepDB = 3.0
 )
 
 // shotLevel is how one shot's sound enters the composition.
@@ -58,6 +62,7 @@ func (p *Processor) directedShotLevels(ctx context.Context, dir string, request 
 		clipHasSpeech = clipHasSpeech || len(entry.Words) > 0
 	}
 	levels := make(map[int]shotLevel, len(timeline))
+	copies, copiedSeconds := map[string]bool{}, 0.0
 	for i, entry := range timeline {
 		if entry.Audio == nil {
 			continue
@@ -82,7 +87,15 @@ func (p *Processor) directedShotLevels(ctx context.Context, dir string, request 
 			gain := shotGainDB(measured.Integrated, len(entry.Words) > 0, clipHasSpeech)
 			room := clipTruePeakLimit - measured.TruePeak
 			if gain > 0 && gain > math.Min(room, clipMaxBoostDB)+shotPeakToleranceDB && asset.Duration <= shotMasterMaxSeconds {
-				mastered, e := p.masteredShotAudio(ctx, dir, request.ID, key, file, gain)
+				step := math.Round(gain/shotMasterStepDB) * shotMasterStepDB
+				if copyID := fmt.Sprintf("%s/%.0f", key, step); !copies[copyID] {
+					if copiedSeconds+asset.Duration > renderMasterMaxSeconds {
+						levels[i] = plainShotLevel(key, gain, room)
+						continue
+					}
+					copies[copyID], copiedSeconds = true, copiedSeconds+asset.Duration
+				}
+				mastered, e := p.masteredShotAudio(ctx, dir, request.ID, key, file, step)
 				if ctx.Err() != nil {
 					return nil, ctx.Err()
 				}
@@ -92,12 +105,17 @@ func (p *Processor) directedShotLevels(ctx context.Context, dir string, request 
 				}
 				slog.Warn("Shot sound could not be mastered", "story_id", request.ID, "source_id", asset.ID, "error", e)
 			}
-			gain = math.Min(gain, math.Min(clipMaxBoostDB, math.Max(0, room)))
-			level.volume = math.Round(math.Pow(10, gain/20)*1000) / 1000
+			level = plainShotLevel(key, gain, room)
 		}
 		levels[i] = level
 	}
 	return levels, nil
+}
+
+// plainShotLevel changes the volume only as far as the shot's peaks allow.
+func plainShotLevel(key string, gain, room float64) shotLevel {
+	gain = math.Min(gain, math.Min(clipMaxBoostDB, math.Max(0, room)))
+	return shotLevel{key: key, volume: math.Round(math.Pow(10, gain/20)*1000) / 1000}
 }
 
 func (p *Processor) masteredShotAudio(ctx context.Context, dir, project, key, file string, gain float64) (string, error) {

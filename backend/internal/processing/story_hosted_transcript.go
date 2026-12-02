@@ -105,9 +105,13 @@ var hostedTranscriptionRetryDelays = []time.Duration{2 * time.Second, 8 * time.S
 
 func transcribeChunk(ctx context.Context, transcriber aiprovider.Transcriber, data []byte, language string) (aiprovider.Transcript, error) {
 	for attempt := 0; ; attempt++ {
+		started := time.Now()
 		callCtx, cancel := context.WithTimeout(ctx, hostedTranscriptionTimeout)
 		part, err := transcriber.Transcribe(callCtx, data, "mp3", language)
 		cancel()
+		if attempt == 0 && time.Since(started) > hostedTranscriptionTimeout/2 {
+			attempt++ // A provider that hangs gets one more chance, not two.
+		}
 		if err == nil || attempt == len(hostedTranscriptionRetryDelays) || !aiprovider.RetryableRequest(err) {
 			return part, err
 		}

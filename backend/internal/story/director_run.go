@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"reflect"
+	"time"
 )
 
 // goodQuality ends revisions early: another paid round rarely improves a clip
@@ -18,8 +19,25 @@ func (s *runState) director() (StoryDirector, bool) {
 	return director, ok && s.builder.ai != nil && CanDirect(s.req.Options)
 }
 
+// watching lets the director's own calls, including its retries and action
+// timing, count against both this run's budget and the durable one.
+func (s *runState) watching(ctx context.Context) context.Context {
+	return WithAIBudget(ctx, func(context.Context) error {
+		if err := s.budget.take(); err != nil {
+			return err
+		}
+		return ReserveAICall(ctx)
+	})
+}
+
+// hasTimeFor reports whether the run's deadline leaves room for more rounds of
+// directing, rendering and reviewing, judged by the slowest one so far.
+func (s *runState) hasTimeFor(rounds int) bool {
+	return s.deadline.IsZero() || time.Until(s.deadline) > time.Duration(rounds)*s.slowestRound*5/4
+}
+
 // runDirected produces the primary clip and its siblings. handled is false when
-// the director could not make a first edit, so the transcript planner runs.
+// the director could not make a first clip, so the transcript planner runs.
 func (s *runState) runDirected(ctx context.Context, director StoryDirector) (handled bool, err error) {
 	best, err := s.directClip(ctx, director, nil)
 	if err != nil {
@@ -29,6 +47,7 @@ func (s *runState) runDirected(ctx context.Context, director StoryDirector) (han
 		var unavailable *directorError
 		if errors.As(err, &unavailable) {
 			slog.Warn("Story director unavailable, using the transcript planner", "story_id", s.req.ID, "error", err)
+			s.req.Assets, _ = withoutDirectedCuts(s.req.Assets)
 			return false, nil
 		}
 		return true, err
@@ -41,7 +60,8 @@ func (s *runState) runDirected(ctx context.Context, director StoryDirector) (han
 	return true, nil
 }
 
-// directorError means no directed edit exists yet; nothing was rendered.
+// directorError means that no finished directed clip exists, so another way of
+// editing may still make one.
 type directorError struct{ cause error }
 
 func (e *directorError) Error() string { return "directed edit: " + e.cause.Error() }
@@ -53,22 +73,28 @@ func (s *runState) directClip(ctx context.Context, director StoryDirector, avoid
 	if err := s.checkpoints.Progress(ctx, "building_story", "Watching the footage and drafting different edits"); err != nil {
 		return Version{}, err
 	}
+	s.deadline, _ = ctx.Deadline()
+	started := time.Now()
 	version, err := s.firstDirectedEdit(ctx, director, avoid)
 	if err != nil {
 		return Version{}, err
 	}
-	// A restarted worker continues from this edit instead of paying for another.
+	// Saved before rendering, so that a Studio project always has its version.
 	version.Report = s.builder.preReview(ctx, s.req, version, s.budget)
 	if err = s.saveDirected(ctx, version); err != nil {
 		return Version{}, err
 	}
 	best, err := s.renderDirected(ctx, version)
 	if err != nil {
-		return Version{}, err
+		if ctx.Err() != nil {
+			return Version{}, ctx.Err()
+		}
+		return Version{}, &directorError{err}
 	}
 	if invalidRenderedFile(best) {
-		return Version{}, fmt.Errorf("rendered story failed file integrity checks; the previous version was retained")
+		return Version{}, &directorError{errors.New("the rendered file failed its integrity checks")}
 	}
+	s.slowestRound = max(s.slowestRound, time.Since(started))
 	best.Accepted = true
 	if err = s.saveDirected(ctx, best); err != nil {
 		return Version{}, err
@@ -77,10 +103,7 @@ func (s *runState) directClip(ctx context.Context, director StoryDirector, avoid
 }
 
 func (s *runState) firstDirectedEdit(ctx context.Context, director StoryDirector, avoid []Interval) (Version, error) {
-	if err := s.budget.take(); err != nil {
-		return Version{}, &directorError{err}
-	}
-	edits, err := director.DirectStory(ctx, s.req, DirectorNotes{Avoid: avoid})
+	edits, err := director.DirectStory(s.watching(ctx), s.req, DirectorNotes{Avoid: avoid})
 	if err != nil {
 		return Version{}, &directorError{err}
 	}
@@ -98,7 +121,8 @@ func (s *runState) firstDirectedEdit(ctx context.Context, director StoryDirector
 		return Version{}, &directorError{reasons}
 	}
 	chosen := 0
-	if len(drafts) > 1 && s.budget.take() == nil {
+	// The finished clip must still be reviewed after the drafts.
+	if len(drafts) > 1 && s.budget.calls+2 <= s.budget.max {
 		if err = s.checkpoints.Progress(ctx, "building_story", "Comparing the drafts"); err != nil {
 			return Version{}, err
 		}
@@ -106,7 +130,7 @@ func (s *runState) firstDirectedEdit(ctx context.Context, director StoryDirector
 		for i := range drafts {
 			versions[i] = drafts[i].version
 		}
-		choice, e := director.ChooseStoryDraft(ctx, s.req, versions)
+		choice, e := director.ChooseStoryDraft(s.watching(ctx), s.req, versions)
 		if ctx.Err() != nil {
 			return Version{}, ctx.Err()
 		}
@@ -175,24 +199,37 @@ func (s *runState) renderDirected(ctx context.Context, version Version) (Version
 }
 
 // reviseDirected returns the reviewer's notes to the director. A revision
-// replaces the clip only when the same reviewer finds it better.
+// replaces the clip only when the same reviewer finds it better. The clip is
+// already finished here: whatever goes wrong with a revision, it is kept.
 func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, best Version, avoid []Interval) (Version, error) {
 	rejected := ""
+	abandon := func(reason string, err error) (Version, error) {
+		if ctx.Err() != nil {
+			return best, ctx.Err()
+		}
+		slog.Warn("Story revision abandoned", "story_id", s.req.ID, "reason", reason, "error", err)
+		return best, nil
+	}
+	siblings := 0
+	if s.req.Base == nil {
+		siblings = max(0, ResolvedClipCount(s.req.Options, s.req.Assets)-1-s.req.StudioOutputIndex)
+	}
 	for cycle := 0; cycle < s.builder.limits.MaxRepairCycles; cycle++ {
 		findings := directorFindings(best.Report)
 		if len(findings) == 0 || (!hasBlocking(findings) && best.Report.Quality >= goodQuality) {
 			break
 		}
-		// One call revises and one reviews; never spend on half a round.
-		if s.budget.calls+2 > s.budget.max {
+		// One call revises, one times its actions and one reviews; never spend on
+		// half a round, nor the time that the other clips need.
+		if s.budget.calls+3 > s.budget.max || !s.hasTimeFor(1+siblings) {
 			break
 		}
+		started := time.Now()
 		if err := s.checkpoints.Progress(ctx, "improving", "Improving the edit after watching it"); err != nil {
-			return best, err
+			return abandon("progress", err)
 		}
-		_ = s.budget.take()
 		previous := best
-		edits, err := director.DirectStory(ctx, s.req, DirectorNotes{Avoid: avoid, Previous: &previous, Findings: findings, Rejected: rejected})
+		edits, err := director.DirectStory(s.watching(ctx), s.req, DirectorNotes{Avoid: avoid, Previous: &previous, Findings: findings, Rejected: rejected})
 		if ctx.Err() != nil {
 			return best, ctx.Err()
 		}
@@ -210,18 +247,19 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 		}
 		candidate, err := s.adoptDraft(ctx, draft, &best)
 		if err != nil {
-			return best, err
+			return abandon("source cuts", err)
 		}
 		operation := repairOperation{name: "recut", blockID: findings[0].BlockID}
 		if s.req.StudioOutputIndex == 0 {
 			if err = s.reserveAttempt(ctx, best, candidate, findings[0], operation); err != nil {
-				return best, err
+				return abandon("attempt", err)
 			}
 		}
 		candidate, err = s.renderDirected(ctx, candidate)
 		if ctx.Err() != nil {
 			return best, ctx.Err()
 		}
+		s.slowestRound = max(s.slowestRound, time.Since(started))
 		reason := "The revision could not be rendered."
 		accepted := false
 		if err == nil && !invalidRenderedFile(candidate) {
@@ -229,7 +267,7 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 		}
 		candidate.Accepted = accepted
 		if err = s.saveDirectedAttempt(ctx, candidate, s.attempt(best, candidate, findings[0], operation, accepted, reason)); err != nil {
-			return best, err
+			return abandon("version", err)
 		}
 		slog.Info("Story revision reviewed", "story_id", s.req.ID, "accepted", accepted, "quality_before", best.Report.Quality, "quality_after", candidate.Report.Quality, "reason", reason)
 		if accepted {
@@ -303,9 +341,7 @@ func (s *runState) directExtraClip(ctx context.Context, extra *runState, directo
 	// Earlier cuts stay in the catalog: avoidance works on source time instead.
 	extra.req.Assets = s.req.Assets
 	extra.checkpoints = s.checkpoints
-	if len(s.directed) == 0 {
-		s.directed = sourceIntervals(s.result.Best.Timeline)
-	}
+	extra.slowestRound = s.slowestRound
 	version, err := extra.directClip(ctx, director, s.directed)
 	if err != nil {
 		return ClipOutput{}, err
@@ -316,6 +352,21 @@ func (s *runState) directExtraClip(ctx context.Context, extra *runState, directo
 	clip := primaryClipOutput(version)
 	clip.ID, clip.Index = clipOutputID(number, index), index
 	return clip, nil
+}
+
+// withoutIntervals hides the phrases that other clips already show.
+func withoutIntervals(assets []Asset, used []Interval) []Asset {
+	filtered, _ := withoutDirectedCuts(assets)
+	for i := range filtered {
+		kept := filtered[i].Candidates[:0]
+		for _, candidate := range filtered[i].Candidates {
+			if repeatedSeconds(used, candidate.SourceID, candidate.In, candidate.Out) <= .3*(candidate.Out-candidate.In) {
+				kept = append(kept, candidate)
+			}
+		}
+		filtered[i].Candidates = kept
+	}
+	return filtered
 }
 
 func sourceIntervals(timeline []Entry) []Interval {
@@ -361,13 +412,13 @@ func (s *runState) redirect(ctx context.Context, director StoryDirector) error {
 	if err := s.checkpoints.Progress(ctx, "building_story", "Watching the footage for another version"); err != nil {
 		return err
 	}
-	if err := s.budget.take(); err != nil {
-		return err
-	}
 	wish := Issue{ID: "user-request", Type: "user_request", Severity: "major", End: timelineDuration(base.Timeline), Evidence: redirection(s.req.Action), Confidence: 1}
-	edits, err := director.DirectStory(ctx, s.req, DirectorNotes{Previous: &base, Findings: []Issue{wish}})
+	edits, err := director.DirectStory(s.watching(ctx), s.req, DirectorNotes{Previous: &base, Findings: []Issue{wish}})
 	if err != nil {
 		return err
+	}
+	if len(edits) == 0 {
+		return &NoChangeError{Message: "No different source-backed edit is available. Your previous video is retained."}
 	}
 	draft, err := s.compileDirected(edits[0], nil, &base)
 	if err != nil {

@@ -236,3 +236,60 @@ func TestActionLimitsAreReadFromCloseStills(t *testing.T) {
 		t.Fatalf("fallback limits: %+v", timed)
 	}
 }
+
+func TestActionsInsideActionsAndCutaways(t *testing.T) {
+	outer := outermostActions([]directorAction{{Source: "S1", Start: 4, End: 12}, {Source: "S1", Start: 6, End: 7}, {Source: "S2", Start: 6, End: 7}, {Source: "S1", Start: 4, End: 12}})
+	if len(outer) != 2 || outer[0].End != 12 || outer[1].Source != "S2" {
+		t.Fatalf("%+v", outer)
+	}
+	labels := newDirectorLabels([]story.Asset{{ID: "game", Duration: 20}})
+	cover := &story.DirectorCutaway{SourceID: "game", In: 15}
+	shots := keepActionsWhole([]story.DirectorShot{
+		{SourceID: "game", In: 4, Out: 6, Cutaway: cover},
+		{SourceID: "game", In: 6.5, Out: 9},
+		{SourceID: "game", In: 5.1, Out: 5.3},
+	}, outer[:1], labels)
+	if len(shots) != 1 || shots[0].In != 4 || shots[0].Out != 12 || shots[0].Cutaway != nil {
+		t.Fatalf("%+v", shots)
+	}
+	heard := []directorAction{{Source: "S1", Start: 4, End: 12, Heard: true}}
+	if shots = keepActionsWhole([]story.DirectorShot{{SourceID: "game", In: 4, Out: 6, Cutaway: cover}}, heard, labels); shots[0].Out != 12 || shots[0].Cutaway == nil {
+		t.Fatalf("a picture may cover what is only heard: %+v", shots)
+	}
+	long := withinLength([]story.DirectorShot{{Out: 8}, {Out: 3}, {Out: 7}, {Out: 4}}, 16)
+	if len(long) != 3 || long[0].Out != 8 || long[2].Out != 4 {
+		t.Fatalf("%+v", long)
+	}
+}
+
+func TestHeardActionsAreNotTimedFromPictures(t *testing.T) {
+	p, _, _ := storyTestProcessor(t)
+	labels := newDirectorLabels([]story.Asset{{ID: "joke", Duration: 30}})
+	edits := []story.DirectorEdit{{Shots: []story.DirectorShot{{SourceID: "joke", In: 10, Out: 14}}}}
+	director := &timingDirector{}
+	timed := p.timedActions(context.Background(), story.Request{ID: "directed"}, director, edits, []directorAction{{Source: "S1", Start: 10, End: 15, Heard: true}}, labels)
+	if len(timed) != 1 || math.Abs(timed[0].End-15.3) > .001 || len(director.stills) != 0 {
+		t.Fatalf("%+v %q", timed, director.stills)
+	}
+}
+
+func TestUncertainWordsCountOnlyWhenTheDirectorHearsTheSame(t *testing.T) {
+	asset := story.Asset{ID: "car", Duration: 30, TranscriptProposals: []story.TranscriptProposal{
+		{ID: "same", Words: []story.Word{{Text: "Iar", Start: 6.94, End: 7}, {Text: "aici", Start: 7.1, End: 7.4}}, TimingVerified: true},
+		{ID: "other", Words: []story.Word{{Text: "nu", Start: 12, End: 12.2}}, TimingVerified: true},
+		{ID: "untimed", Words: []story.Word{{Text: "da", Start: 20, End: 20.2}}},
+	}}
+	labels := newDirectorLabels([]story.Asset{asset})
+	heard := heardProposals([]directorDoubt{{"S1", 7, "iar, aici"}, {"S1", 12, "nu e"}, {"S1", 20, "da"}}, labels)
+	if len(heard) != 1 || heard[0] != "same" {
+		t.Fatalf("%v", heard)
+	}
+	entry := story.Entry{Audio: &story.Interval{SourceID: "car", In: 6, Out: 9}, OutputIn: 0}
+	if !storyCaptionsIncomplete(asset, []story.Entry{entry}) {
+		t.Fatal("missing captions were not reported")
+	}
+	entry.Words = []story.Word{{Text: "Iar", Start: .94, End: 1}, {Text: "aici", Start: 1.1, End: 1.4}}
+	if storyCaptionsIncomplete(asset, []story.Entry{entry}) {
+		t.Fatal("doubts outside the edit were reported")
+	}
+}
