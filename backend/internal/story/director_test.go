@@ -265,6 +265,26 @@ func TestFinishedClipSurvivesAFailedRevision(t *testing.T) {
 	}
 }
 
+type stalledRevision struct{ *directingMedia }
+
+func (m stalledRevision) DirectStory(ctx context.Context, request Request, notes DirectorNotes) ([]DirectorEdit, error) {
+	if notes.Previous != nil {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	return m.directingMedia.DirectStory(ctx, request, notes)
+}
+
+func TestAStalledRevisionLeavesTimeToDeliverTheFinishedClip(t *testing.T) {
+	media := stalledRevision{&directingMedia{edits: [][]DirectorEdit{directedShots("a", [2]float64{1, 2})}, quality: []int{60}}}
+	ctx, cancel := context.WithTimeout(context.Background(), deliveryReserve+time.Second)
+	defer cancel()
+	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(ctx, directedRequest(), &memoryCheckpoints{})
+	if err != nil || ctx.Err() != nil || result.Best.Report.Quality != 60 || !result.Best.Accepted {
+		t.Fatalf("%v %v %+v", err, ctx.Err(), result.Best.Report)
+	}
+}
+
 func TestRevisionsLeaveTimeForTheOtherClips(t *testing.T) {
 	state := &runState{deadline: time.Now().Add(30 * time.Minute), slowestRound: 10 * time.Minute}
 	if !state.hasTimeFor(2) || state.hasTimeFor(3) {

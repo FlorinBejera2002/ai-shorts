@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// deliveryReserve is the time a finished clip needs to be saved and delivered.
+const deliveryReserve = 2 * time.Minute
+
 // goodQuality ends revisions early: another paid round rarely improves a clip
 // the reviewer already rates this high and reports nothing blocking on.
 const goodQuality = 88
@@ -32,7 +35,16 @@ func (s *runState) watching(ctx context.Context) context.Context {
 // hasTimeFor reports whether the run's deadline leaves room for more rounds of
 // directing, rendering and reviewing, judged by the slowest one so far.
 func (s *runState) hasTimeFor(rounds int) bool {
-	return s.deadline.IsZero() || time.Until(s.deadline) > time.Duration(rounds)*s.slowestRound*5/4
+	return s.deadline.IsZero() || time.Until(s.deadline)-deliveryReserve > time.Duration(rounds)*s.slowestRound*5/4
+}
+
+// forRevision ends a revision that takes longer than expected while there is
+// still time for the other clips and for delivering the finished one.
+func (s *runState) forRevision(ctx context.Context, siblings int) (context.Context, context.CancelFunc) {
+	if s.deadline.IsZero() {
+		return context.WithCancel(ctx)
+	}
+	return context.WithDeadline(ctx, s.deadline.Add(-deliveryReserve-time.Duration(siblings)*s.slowestRound*5/4))
 }
 
 // runDirected produces the primary clip and its siblings. handled is false when
@@ -175,8 +187,7 @@ func (s *runState) compileDirected(edit DirectorEdit, avoid []Interval, parent *
 // adoptDraft makes a draft the run's next version and saves its source cuts.
 func (s *runState) adoptDraft(ctx context.Context, draft directedDraft, parent *Version) (Version, error) {
 	before := indexCandidates(s.req.Assets)
-	s.req.Assets = draft.assets
-	for _, asset := range s.req.Assets {
+	for _, asset := range draft.assets {
 		for _, candidate := range asset.Candidates {
 			if _, saved := before[candidate.ID]; !saved {
 				if err := s.checkpoints.SaveAsset(ctx, asset); err != nil {
@@ -186,6 +197,7 @@ func (s *runState) adoptDraft(ctx context.Context, draft directedDraft, parent *
 			}
 		}
 	}
+	s.req.Assets = draft.assets
 	return s.version(draft.version.Plan, parent, repairOperation{})
 }
 
@@ -229,7 +241,9 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 			return abandon("progress", err)
 		}
 		previous := best
-		edits, err := director.DirectStory(s.watching(ctx), s.req, DirectorNotes{Avoid: avoid, Previous: &previous, Findings: findings, Rejected: rejected})
+		round, done := s.forRevision(ctx, siblings)
+		defer done()
+		edits, err := director.DirectStory(s.watching(round), s.req, DirectorNotes{Avoid: avoid, Previous: &previous, Findings: findings, Rejected: rejected})
 		if ctx.Err() != nil {
 			return best, ctx.Err()
 		}
@@ -245,7 +259,7 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 		if sameCut(draft.version.Timeline, best.Timeline) {
 			break
 		}
-		candidate, err := s.adoptDraft(ctx, s.proofread(ctx, s.correctPicture(ctx, draft)), &best)
+		candidate, err := s.adoptDraft(ctx, s.proofread(round, s.correctPicture(round, draft)), &best)
 		if err != nil {
 			return abandon("source cuts", err)
 		}
@@ -255,7 +269,7 @@ func (s *runState) reviseDirected(ctx context.Context, director StoryDirector, b
 				return abandon("attempt", err)
 			}
 		}
-		candidate, err = s.renderDirected(ctx, candidate)
+		candidate, err = s.renderDirected(round, candidate)
 		if ctx.Err() != nil {
 			return best, ctx.Err()
 		}

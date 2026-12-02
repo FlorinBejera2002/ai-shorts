@@ -6,13 +6,20 @@ import { parseHTML } from "linkedom";
 const SHRINK = 10;
 /** Joins may show a little more of the source than its clip on the timeline. */
 const HANDLE_SECONDS = 1.5;
+/** A stuck tool must not hold up the export: the browser can blur instead. */
+const TOOL_TIMEOUT_MS = 180_000;
 const FILL_TAG = /<video\b[^>]*\bcanonical-fill\b[^>]*>/;
 const FILL_FILTER = /filter:\s*blur\(([\d.]+)px\) brightness\(([\d.]+)\);?/;
 
 type Run = (command: string[]) => Promise<{ ok: boolean; output: string }>;
 
-async function run(command: string[]) {
-  const child = Bun.spawn(command, { stdout: "pipe", stderr: "ignore" });
+export async function run(command: string[], timeout = TOOL_TIMEOUT_MS) {
+  const child = Bun.spawn(command, {
+    stdout: "pipe",
+    stderr: "ignore",
+    timeout,
+    killSignal: "SIGKILL",
+  });
   const output = await new Response(child.stdout).text();
   return { ok: (await child.exited) === 0, output };
 }
@@ -43,7 +50,10 @@ function playedWindow(hosts: Element[]) {
  * clips that are already blurred. The saved project keeps its editable styles;
  * a background that cannot be prepared is blurred by the browser as before.
  */
-export async function prepareBlurFills(projectDir: string, execute: Run = run): Promise<number> {
+export async function prepareBlurFills(
+  projectDir: string,
+  execute: Run = (command) => run(command),
+): Promise<number> {
   const index = parseHTML(await readFile(join(projectDir, "index.html"), "utf8")).document;
   const frame = index.querySelector("[data-composition-id][data-width][data-height]");
   const width = Number(frame?.getAttribute("data-width"));

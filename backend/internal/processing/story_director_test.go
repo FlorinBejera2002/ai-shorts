@@ -138,6 +138,10 @@ func TestFramingCropStaysInsideTheSourceWithTheOutputShape(t *testing.T) {
 	if len(frames) != 59 || frames[58].Width >= frames[0].Width {
 		t.Fatalf("push-in has %d steps", len(frames))
 	}
+	long := framingKeyframes(&story.Framing{FocusX: .5, FocusY: .5, Zoom: 1, EndZoom: 1.2}, source, 1080, 1920, 140)
+	if len(long) > 3000 || long[len(long)-1].Time < 139 {
+		t.Fatalf("a long push-in stops early: %d keyframes until %v", len(long), long[len(long)-1].Time)
+	}
 	if framingKeyframes(&story.Framing{Zoom: 1.2}, source, 1080, 1920, 2) != nil {
 		t.Fatal("a still framing needs no animation")
 	}

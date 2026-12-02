@@ -70,14 +70,15 @@ func (p *Processor) CheckStoryPicture(ctx context.Context, request story.Request
 		assets[asset.ID] = asset
 	}
 	var shots []int
-	identity := []any{"picture-3", width, height}
+	reasons := shotReasons(draft)
+	identity := []any{"picture-4", width, height}
 	for i, entry := range draft.Timeline {
 		source := assets[entry.Video.SourceID]
 		if entry.Video.Out <= entry.Video.In || source.ProxyKey == "" {
 			continue
 		}
 		shots = append(shots, i)
-		identity = append(identity, i, entry.Video, entry.Framing, source.ProxyKey, source.Picture)
+		identity = append(identity, i, entry.Video, entry.Framing, source.ProxyKey, source.Picture, reasons[entry.BlockID])
 	}
 	if len(shots) == 0 {
 		return nil, nil
@@ -121,6 +122,14 @@ func (p *Processor) CheckStoryPicture(ctx context.Context, request story.Request
 	return corrected, nil
 }
 
+func shotReasons(draft story.Version) map[string]string {
+	reasons := map[string]string{}
+	for _, block := range draft.Plan.Blocks {
+		reasons[block.ID] = block.Reason
+	}
+	return reasons
+}
+
 func cropsPicture(framing *story.Framing, source story.Asset, width, height int) bool {
 	if framing == nil {
 		return false
@@ -138,10 +147,7 @@ func (p *Processor) inspectPicture(ctx context.Context, dir string, draft story.
 	if !ok {
 		return pictureFindings{}, errors.New("the configured AI provider cannot look at framings")
 	}
-	reasons := map[string]string{}
-	for _, block := range draft.Plan.Blocks {
-		reasons[block.ID] = block.Reason
-	}
+	reasons := shotReasons(draft)
 	perShot := min(maxStillsPerShot, max(2, maxFramingStills/len(shots)))
 	var parts []aiprovider.MediaPart
 	var stillShot []int

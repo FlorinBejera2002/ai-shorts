@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { prepareBlurFills } from "./blur-fill";
+import { prepareBlurFills, run } from "./blur-fill";
 import { compileCanonicalComposition } from "./canonical-composition";
 import { canonicalFixture } from "./canonical-composition.test";
 
@@ -54,6 +54,10 @@ describe("prepared blurred backgrounds", () => {
       expect(await prepareBlurFills(directory, execute)).toBe(0);
       expect(await read(directory)).toBe(scene);
     }
+  });
+
+  test("do not wait for a stuck tool", async () => {
+    expect((await run(["sleep", "20"], 50)).ok).toBe(false);
   });
 
   test("recognise the backgrounds that the composition really writes", async () => {

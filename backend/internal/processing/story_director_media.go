@@ -301,9 +301,10 @@ func framingKeyframes(framing *story.Framing, source story.Asset, width, height 
 		return nil
 	}
 	count := min(3000, int(duration*30))
+	step := max(1./30, duration/3000)
 	frames := make([]studioCropFrame, 0, count)
 	for i := 1; i < count; i++ {
-		at := float64(i) / 30
+		at := float64(i) * step
 		if crop := framingCrop(framing, source, width, height, at/duration); crop != nil {
 			frames = append(frames, studioCropFrame{Time: studioRound(at), studioCrop: *crop})
 		}
