@@ -33,6 +33,8 @@ const (
 	unacceptableShare = .34
 	closeUpLoss       = .1
 	closeUpShare      = .2
+	fullScreenLoss    = .3
+	fullScreenShare   = .5
 	// The widest correction, as a share of the zoom the director chose.
 	maxWidening = .8
 	// Average brightness of a well exposed shot, and the correction's limits:
@@ -284,10 +286,13 @@ func framingAround(framing story.Framing, boxes []subjectBox, spoken bool, sourc
 	attempt := framing
 	for {
 		placed := placeFraming(attempt, boxes, source, width, height)
-		// Giving up a close-up still fills the screen, so it needs less of a reason.
+		// Giving up a close-up still fills the screen, so it needs less of a reason;
+		// giving up the full screen needs more.
 		loss, often := unacceptableLoss, unacceptableShare
 		if max(attempt.Zoom, attempt.EndZoom) > 1 {
 			loss, often = closeUpLoss, closeUpShare
+		} else if attempt.Zoom == 1 {
+			loss, often = fullScreenLoss, fullScreenShare
 		}
 		if _, share := subjectLoss(placed, boxes, loss, source, width, height); share < often {
 			return placed, placed != framing
