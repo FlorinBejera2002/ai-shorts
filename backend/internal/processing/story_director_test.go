@@ -324,3 +324,18 @@ func TestSoundlessClipGetsASilentTrack(t *testing.T) {
 		t.Fatal("soundless footage was not recognised")
 	}
 }
+
+func TestPartialFramingShowsMoreThanAFullCrop(t *testing.T) {
+	wide := story.Asset{Width: 1920, Height: 1080}
+	square := framingCrop(&story.Framing{FocusX: .3, FocusY: .5, Zoom: .5625}, wide, 1080, 1920, 0)
+	if square == nil || math.Abs(square.Width-1080) > 1 || math.Abs(square.Height-1080) > 1 || math.Abs(square.X-36) > 1 {
+		t.Fatalf("%+v", square)
+	}
+	if framingFills(&story.Framing{Zoom: .5625}) || !framingFills(&story.Framing{Zoom: 1}) {
+		t.Fatal("a partial framing needs its blurred background")
+	}
+	tall := story.Asset{Width: 1080, Height: 1920}
+	if whole := framingCrop(&story.Framing{FocusX: .5, FocusY: .5, Zoom: .6}, tall, 1080, 1920, 0); whole == nil || whole.Width != 1080 || whole.Height != 1920 {
+		t.Fatalf("%+v", whole)
+	}
+}

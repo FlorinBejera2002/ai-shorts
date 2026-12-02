@@ -90,7 +90,10 @@ func (p *Processor) RenderStory(ctx context.Context, request story.Request, vers
 			}
 		}
 		if crop := framingCrop(entry.Framing, source, plan.Width, plan.Height, 0); crop != nil {
-			scene.Crop, scene.Fit = crop, "cover"
+			scene.Crop = crop
+			if framingFills(entry.Framing) {
+				scene.Fit = "cover"
+			}
 			scene.CropKeyframes = framingKeyframes(entry.Framing, source, plan.Width, plan.Height, scene.Duration)
 		}
 		if entry.Transition == "fade" && i > 0 {

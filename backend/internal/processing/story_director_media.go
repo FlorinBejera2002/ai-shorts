@@ -210,10 +210,16 @@ func (p *Processor) renderDraft(ctx context.Context, dir, file string, timeline 
 			return err
 		}
 		source := assets[entry.Video.SourceID]
-		picture := fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", width, height, width, height)
+		fitted := fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", width, height, width, height)
+		picture := fitted
 		if crop := framingCrop(entry.Framing, source, width, height, 0); crop != nil {
 			w, h := float64(source.Width), float64(source.Height)
-			picture = fmt.Sprintf("crop=iw*%.5f:ih*%.5f:iw*%.5f:ih*%.5f,scale=%d:%d", crop.Width/w, crop.Height/h, crop.X/w, crop.Y/h, width, height)
+			picture = fmt.Sprintf("crop=iw*%.5f:ih*%.5f:iw*%.5f:ih*%.5f,", crop.Width/w, crop.Height/h, crop.X/w, crop.Y/h)
+			if framingFills(entry.Framing) {
+				picture += fmt.Sprintf("scale=%d:%d", width, height)
+			} else {
+				picture += fitted
+			}
 		}
 		fmt.Fprintf(&graph, "[%d:v:0]%s,setsar=1,fps=%d,tpad=stop_mode=clone:stop_duration=1,trim=duration=%s,setpts=PTS-STARTPTS[v%d];", video, picture, draftFPS, length, i)
 		if entry.Audio != nil && assets[entry.Audio.SourceID].HasAudio {
@@ -250,7 +256,10 @@ func framingCrop(framing *story.Framing, source story.Asset, width, height int, 
 		return nil
 	}
 	w, h, ratio := float64(source.Width), float64(source.Height), float64(width)/float64(height)
-	zoom := max(1, framing.Zoom)
+	zoom := framing.Zoom
+	if zoom <= 0 {
+		zoom = 1
+	}
 	if framing.EndZoom > 0 {
 		// Ease both ends so the movement never starts or stops with a jerk.
 		zoom += (framing.EndZoom - zoom) * (1 - math.Cos(math.Pi*progress)) / 2
@@ -261,12 +270,20 @@ func framingCrop(framing *story.Framing, source story.Asset, width, height int, 
 	} else {
 		cropH = w / ratio
 	}
-	cropW, cropH = cropW/zoom, cropH/zoom
+	cropW, cropH = min(w, cropW/zoom), min(h, cropH/zoom)
+	if cropW >= w-1 && cropH >= h-1 && math.Abs(w/h/ratio-1) > .02 {
+		return nil
+	}
 	// A face sits a little above the middle of a well framed shot.
 	x := min(w-cropW, max(0, framing.FocusX*w-cropW/2))
 	y := min(h-cropH, max(0, framing.FocusY*h-cropH*.45))
 	round := func(v float64) float64 { return math.Floor(v*1000) / 1000 }
 	return &studioCrop{X: round(x), Y: round(y), Width: round(cropW), Height: round(cropH)}
+}
+
+// framingFills reports whether a framing covers the whole output.
+func framingFills(framing *story.Framing) bool {
+	return framing == nil || framing.Zoom <= 0 || framing.Zoom >= 1
 }
 
 // framingKeyframes animates a push-in frame by frame: Studio applies crop

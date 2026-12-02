@@ -22,6 +22,7 @@ const (
 	leadInSeconds      = .10
 	tailSeconds        = .16
 	maxFramingZoom     = 1.6
+	minFramingZoom     = .5
 	maxRepeatedSeconds = .35
 	jumpCutZoom        = 1.15
 )
@@ -78,8 +79,9 @@ type StoryDirector interface {
 }
 
 // Framing is a crop of the source picture to the output shape. Focus is the
-// point of interest in 0..1 of the source frame; zoom 1 is the widest crop and
-// EndZoom, when set, is approached slowly during the shot.
+// point of interest in 0..1 of the source frame; zoom 1 is the widest crop that
+// fills the output and EndZoom, when set, is approached slowly during the shot.
+// Below 1 a larger part of the source is shown, with a blurred copy around it.
 type Framing struct {
 	FocusX  float64 `json:"focus_x"`
 	FocusY  float64 `json:"focus_y"`
@@ -99,7 +101,13 @@ func normalizedFraming(framing *Framing) *Framing {
 	}
 	result := Framing{
 		FocusX: clamp(framing.FocusX, 0, 1, .5), FocusY: clamp(framing.FocusY, 0, 1, .5),
-		Zoom: clamp(framing.Zoom, 1, maxFramingZoom, 1),
+		Zoom: clamp(framing.Zoom, minFramingZoom, maxFramingZoom, 1),
+	}
+	if result.Zoom > .9 {
+		result.Zoom = max(1, result.Zoom) // Thin bands look like a mistake.
+	}
+	if result.Zoom < 1 {
+		return &result // A moving edge beside the blurred copy would distract.
 	}
 	if end := clamp(framing.EndZoom, 1, maxFramingZoom, result.Zoom); math.Abs(end-result.Zoom) >= .02 {
 		result.EndZoom = end
@@ -331,7 +339,7 @@ func varyJumpCuts(blocks []Block, candidates map[string]Candidate) {
 		left, right := blocks[i-1], &blocks[i]
 		a, b := candidates[left.CandidateID], candidates[right.CandidateID]
 		if a.SourceID != b.SourceID || len(a.Words) == 0 || len(b.Words) == 0 || left.BRollID != "" || right.BRollID != "" ||
-			left.Framing == nil || right.Framing == nil || math.Abs(b.In-a.Out) > 20 {
+			left.Framing == nil || right.Framing == nil || left.Framing.Zoom < 1 || right.Framing.Zoom < 1 || math.Abs(b.In-a.Out) > 20 {
 			continue
 		}
 		before := max(left.Framing.Zoom, left.Framing.EndZoom)
