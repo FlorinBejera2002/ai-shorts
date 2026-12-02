@@ -113,11 +113,14 @@ func (s *S3Storage) Exists(ctx context.Context, key string) (bool, error) {
 	if !validKey(key) {
 		return false, ErrInvalidKey
 	}
-	_, e := s.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
-	var api smithy.APIError
-	if errors.As(e, &api) && (api.ErrorCode() == "NotFound" || api.ErrorCode() == "NoSuchKey") {
+	head, e := s.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
+	if s3Missing(e) {
 		return false, nil
 	}
+	if e != nil {
+		return false, e
+	}
+	_, _, e = s.resolveHead(ctx, key, head)
 	return e == nil, e
 }
 func (s *S3Storage) Size(ctx context.Context, key string) (int64, error) {
@@ -125,6 +128,10 @@ func (s *S3Storage) Size(ctx context.Context, key string) (int64, error) {
 		return 0, ErrInvalidKey
 	}
 	result, err := s.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
+	if err != nil {
+		return 0, err
+	}
+	_, result, err = s.resolveHead(ctx, key, result)
 	if err != nil {
 		return 0, err
 	}
@@ -137,8 +144,24 @@ func (s *S3Storage) Delete(ctx context.Context, key string) error {
 	if !validKey(key) {
 		return ErrInvalidKey
 	}
-	_, e := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
-	return e
+	head, err := s.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
+	if s3Missing(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	r, err := referenceFromHead(key, head)
+	if err != nil {
+		return err
+	}
+	if _, err = s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)}); err != nil {
+		return err
+	}
+	if r != nil {
+		_, err = s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(r.Key)})
+	}
+	return err
 }
 func (s *S3Storage) DeletePrefix(ctx context.Context, prefix string) (int, error) {
 	prefix = strings.TrimSuffix(prefix, "/")
@@ -155,7 +178,7 @@ func (s *S3Storage) DeletePrefix(ctx context.Context, prefix string) (int, error
 		}
 		objects := make([]types.ObjectIdentifier, 0, len(result.Contents))
 		for _, v := range result.Contents {
-			if v.Key == nil || !strings.HasPrefix(*v.Key, prefix) || !validKey(*v.Key) {
+			if v.Key == nil || !strings.HasPrefix(*v.Key, prefix) || !validObjectKey(*v.Key) {
 				return count, ErrInvalidKey
 			}
 			objects = append(objects, types.ObjectIdentifier{Key: v.Key})
@@ -168,7 +191,11 @@ func (s *S3Storage) DeletePrefix(ctx context.Context, prefix string) (int, error
 			if len(deleted.Errors) > 0 {
 				return count, errors.New("storage failed to delete some objects")
 			}
-			count += len(objects)
+			for _, object := range objects {
+				if !internalMediaKey(*object.Key) {
+					count++
+				}
+			}
 		}
 		if !aws.ToBool(result.IsTruncated) {
 			return count, nil
@@ -183,7 +210,15 @@ func (s *S3Storage) SignedURL(ctx context.Context, key string, ttl time.Duration
 	if !validKey(key) {
 		return "", ErrInvalidKey
 	}
-	result, e := s.presign.PresignGetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)}, func(o *s3.PresignOptions) { o.Expires = ttl })
+	head, e := s.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
+	if e != nil {
+		return "", e
+	}
+	resolved, _, e := s.resolveHead(ctx, key, head)
+	if e != nil {
+		return "", e
+	}
+	result, e := s.presign.PresignGetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(resolved)}, func(o *s3.PresignOptions) { o.Expires = ttl })
 	if e != nil {
 		return "", e
 	}

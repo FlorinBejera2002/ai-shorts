@@ -106,6 +106,68 @@ func TestActualBytesAndCancellation(t *testing.T) {
 	}
 }
 
+func TestDownloadUsesPrivateTemporaryDirectory(t *testing.T) {
+	metadata := `{"id":"aqz-KE-bpKQ","duration":30,"height":2160}`
+	cfg := fakeDownloader(t, metadata, `
+[ "$TMPDIR" != "$PWD" ] && [ "$HOME" = "$PWD" ] || exit 21
+[ "$(dirname "$TMPDIR")" = "$(dirname "$PWD")" ] || exit 23
+[ "$(stat -c %a "$TMPDIR")" = 700 ] || exit 22
+mkdir "$TMPDIR/extracted-libraries"
+printf library > "$TMPDIR/extracted-libraries/lib.so"
+printf media > source.mp4`)
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "video.mp4")
+	// An ambient override must not choose the downloader's extraction directory.
+	t.Setenv("TMPDIR", "/untrusted-parent-temp")
+	if err := Download(context.Background(), cfg, "https://youtu.be/aqz-KE-bpKQ", dest); err != nil {
+		t.Fatal(err)
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil || len(files) != 1 || files[0].Name() != "video.mp4" {
+		t.Fatalf("temporary extraction files retained: %v, %v", files, err)
+	}
+}
+
+func TestRuntimeExtractionDoesNotConsumeMediaLimit(t *testing.T) {
+	cfg := fakeDownloader(t, `{"id":"aqz-KE-bpKQ","duration":30,"height":2160}`, `
+truncate -s 20 "$TMPDIR/runtime-library.so"
+truncate -s 9999999990 source.f401.mp4.part
+printf media > source.mp4`)
+	dir := t.TempDir()
+	if err := Download(context.Background(), cfg, "https://youtu.be/aqz-KE-bpKQ", filepath.Join(dir, "video.mp4")); err != nil {
+		t.Fatalf("runtime files reduced the 10 GB media limit: %v", err)
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil || len(files) != 1 || files[0].Name() != "video.mp4" {
+		t.Fatalf("temporary media or extraction files retained: %v, %v", files, err)
+	}
+}
+
+// Run in the worker image with its read-only root and noexec /tmp. Unlike the
+// shell fixture, this exercises the bundled downloader's library extraction.
+func TestBundledDownloaderRuntime(t *testing.T) {
+	if os.Getenv("SNEEPCUT_TEST_YTDLP_RUNTIME") != "1" {
+		t.Skip("set SNEEPCUT_TEST_YTDLP_RUNTIME=1 inside the worker image")
+	}
+	dir, err := os.MkdirTemp(os.Getenv("PROCESSING_TEMP_DIR"), "youtube-runtime-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	executable := os.Getenv("YT_DLP_PATH")
+	if executable == "" {
+		executable = "yt-dlp"
+	}
+	output, err := run(context.Background(), executable, []string{"--version"}, dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(string(output)) == "" {
+		t.Fatal("bundled downloader returned no version")
+	}
+	t.Logf("Bundled downloader started: %s", strings.TrimSpace(string(output)))
+}
+
 func TestUnknownSizeDownloadCannotExceedTenGB(t *testing.T) {
 	cfg := fakeDownloader(t, `{"id":"aqz-KE-bpKQ","duration":30,"height":2160}`, "truncate -s 10000000001 source.mp4")
 	dest := filepath.Join(t.TempDir(), "video.mp4")

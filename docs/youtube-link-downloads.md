@@ -33,6 +33,14 @@ or cancellation. A container/host crash can leave scratch directories; inspect
 and remove only inactive `sneep-process-*` / `clip-studio-*` directories before
 reclaiming that space.
 
+Each downloader subprocess sets `TMPDIR` to a separate private directory beside
+the job's download staging. The standalone executable extracts shared libraries
+there, so production can keep `/tmp` mounted `noexec`. Extraction files share the
+job's cleanup lifecycle and do not consume its 10 GB media-size allowance.
+YouTube can independently reject a server's IP with a sign-in/bot challenge;
+successful runtime checks do not certify that a public video is downloadable
+from that server. No cookies or authentication bypass are enabled.
+
 S3 saves above 128 MiB use bounded-memory multipart uploads. Completion is a
 conditional create, and failed multipart sessions are aborted. This requires an
 unversioned S3-compatible bucket supporting conditional multipart completion.
@@ -60,5 +68,9 @@ clip export resolution continues to follow the existing aspect-ratio settings.
   window timing. `TestPublicYouTubeDownload` is an opt-in real-network lane:
   set `SNEEPCUT_TEST_YOUTUBE_URL` to a video you may download, with the worker's
   pinned tools available. Its downloaded fixture is discarded automatically.
+- `TestBundledDownloaderRuntime` exercises the exact subprocess environment
+  against the installed executable. Run the compiled Go test in the worker
+  image with `SNEEPCUT_TEST_YTDLP_RUNTIME=1`, its read-only root, `noexec` `/tmp`
+  and a writable `PROCESSING_TEMP_DIR` to catch library-extraction regressions.
 
 Production deployment and storage migration remain separate operations.

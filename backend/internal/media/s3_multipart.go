@@ -2,9 +2,7 @@ package media
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
-	"io"
 	"os"
 	"time"
 
@@ -25,13 +23,24 @@ type s3MultipartAPI interface {
 }
 
 // Stream seekable sections instead of buffering a multi-GB video in memory.
-// The final conditional create preserves Save's no-overwrite contract.
+// Only a small conditional PUT publishes the logical key. Some providers ignore
+// destination conditions on multipart completion, so it only touches a unique
+// private payload key, never the existing logical object.
 func (s *S3Storage) saveMultipart(ctx context.Context, file *os.File, size int64, key, contentType string, partSize int64) error {
+	r := newMediaReference(key, size)
+	if err := s.uploadMultipart(ctx, file, size, r.Key, contentType, partSize, r.WriteID); err != nil {
+		// No reference PUT has been attempted, so this payload cannot be live.
+		s.removeUnpublishedPayload(ctx, r.Key)
+		return err
+	}
+	return s.publishReference(ctx, key, r)
+}
+
+func (s *S3Storage) uploadMultipart(ctx context.Context, file *os.File, size int64, key, contentType string, partSize int64, writeID string) error {
 	client, ok := s.client.(s3MultipartAPI)
 	if !ok {
 		return errors.New("storage does not support large media uploads")
 	}
-	writeID := rand.Text()
 	created, err := client.CreateMultipartUpload(ctx, &s3.CreateMultipartUploadInput{Bucket: aws.String(s.bucket), Key: aws.String(key), ContentType: aws.String(contentType), Metadata: map[string]string{"sneepcut-write-id": writeID}})
 	if err != nil {
 		return err
@@ -48,18 +57,9 @@ func (s *S3Storage) saveMultipart(ctx context.Context, file *os.File, size int64
 		defer cancel()
 		_, _ = client.AbortMultipartUpload(cleanup, &s3.AbortMultipartUploadInput{Bucket: aws.String(s.bucket), Key: aws.String(key), UploadId: created.UploadId})
 	}()
-	parts := []types.CompletedPart{}
-	for offset, number := int64(0), int32(1); offset < size; number++ {
-		length := min(partSize, size-offset)
-		part, e := client.UploadPart(ctx, &s3.UploadPartInput{Bucket: aws.String(s.bucket), Key: aws.String(key), UploadId: created.UploadId, PartNumber: aws.Int32(number), ContentLength: aws.Int64(length), Body: io.NewSectionReader(file, offset, length)})
-		if e != nil {
-			return e
-		}
-		if part == nil || aws.ToString(part.ETag) == "" {
-			return errors.New("storage returned no multipart part ETag")
-		}
-		parts = append(parts, types.CompletedPart{PartNumber: aws.Int32(number), ETag: part.ETag})
-		offset += length
+	parts, err := s.uploadParts(ctx, client, file, size, key, created.UploadId, partSize)
+	if err != nil {
+		return err
 	}
 	_, err = client.CompleteMultipartUpload(ctx, &s3.CompleteMultipartUploadInput{Bucket: aws.String(s.bucket), Key: aws.String(key), UploadId: created.UploadId, IfNoneMatch: aws.String("*"), MultipartUpload: &types.CompletedMultipartUpload{Parts: parts}})
 	if err == nil {
