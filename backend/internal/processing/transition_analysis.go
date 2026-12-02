@@ -78,11 +78,21 @@ func cameraMotion(a, b []byte) float64 {
 	return 0
 }
 
-func (p *Processor) analyzeNaturalCuts(ctx context.Context, source string, in RenderInput, info probeInfo) ([]Segment, []BoundaryDecision, error) {
+// analyzeNaturalCuts also returns the clip's words with the edge words timed
+// to the refined edges, which captions must use.
+func (p *Processor) analyzeNaturalCuts(ctx context.Context, source string, in RenderInput, info probeInfo) ([]Segment, []BoundaryDecision, []Word, error) {
 	segments, decisions := PlanNaturalCuts(in.Segments, in.Transcript, info.Duration)
+	if info.Audio && len(in.Transcript.Words) > 0 {
+		segments, in.Transcript.Words = p.refineEdgesByAudio(ctx, source, segments, in.Transcript.Words, info.Duration)
+		for i := range decisions {
+			d := &decisions[i]
+			d.Outgoing, d.Incoming = segments[i].End, segments[i+1].Start
+			d.SpeechSafe = speechSafe(d.Outgoing, in.Transcript.Words) && speechSafe(d.Incoming, in.Transcript.Words)
+		}
+	}
 	for i := range decisions {
 		if err := ctx.Err(); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		d := &decisions[i]
 		if len(in.PreviousDecisions) == len(decisions) && in.PreviousDecisions[i].Score >= .9 {
@@ -148,5 +158,5 @@ func (p *Processor) analyzeNaturalCuts(ctx context.Context, source string, in Re
 			d.Reason = "Existing speech-safe boundary coincides with motion"
 		}
 	}
-	return segments, decisions, ctx.Err()
+	return segments, decisions, in.Transcript.Words, ctx.Err()
 }

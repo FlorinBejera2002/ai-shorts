@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"sneepcut/backend-go/internal/aiprovider"
 	"sneepcut/backend-go/internal/story"
 )
 
@@ -158,6 +159,11 @@ func (p *Processor) Analyze(ctx context.Context, project string, asset story.Ass
 		if errors.Is(err, errSpeechDetectionUnavailable) {
 			asset.Warnings = appendStoryWarning(asset.Warnings, storyMissingVADWarning)
 		} else if err != nil && !errors.Is(err, errNoSpeech) {
+			// Keep the provider's safe category, such as a spending limit, so the
+			// person sees why it failed instead of a retry hint that cannot help.
+			if safe := aiprovider.SafeFailure(err); safe != nil {
+				return asset, fmt.Errorf("aligned transcription is unavailable: %w", safe)
+			}
 			return asset, errors.New("aligned transcription is unavailable; retry after the speech engine is ready")
 		}
 	}

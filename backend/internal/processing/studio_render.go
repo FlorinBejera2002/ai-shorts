@@ -58,12 +58,13 @@ func (p *Processor) render(ctx context.Context, in RenderInput) (Clip, error) {
 			return clip, errors.New("clip interval is outside its original source")
 		}
 	}
-	audioKey := in.SourceKey
+	audioKey, audioFile := in.SourceKey, source
 	if audiocleanup.Enabled(in.AudioCleanup) && info.Audio {
-		_, prepared, e := p.prepareRenderAudio(ctx, dir, source, in, info.Duration)
+		cleaned, prepared, e := p.prepareRenderAudio(ctx, dir, source, in, info.Duration)
 		if e != nil {
 			return clip, e
 		}
+		audioFile = cleaned
 		in.PreparedAudio = prepared
 		audioKey = prepared.Key
 		clip.Metadata["audio_cleanup"] = prepared
@@ -77,7 +78,7 @@ func (p *Processor) render(ctx context.Context, in RenderInput) (Clip, error) {
 	if in.NaturalTransitions {
 		recipe := in
 		recipe.Reuse, recipe.PreviousDecisions = nil, nil
-		in.Segments, decisions, err = p.analyzeNaturalCuts(ctx, source, in, info)
+		in.Segments, decisions, in.Transcript.Words, err = p.analyzeNaturalCuts(ctx, source, in, info)
 		if err != nil {
 			return clip, err
 		}
@@ -152,6 +153,7 @@ func (p *Processor) render(ctx context.Context, in RenderInput) (Clip, error) {
 		overlaps = transitionOverlaps(in.Segments, in.TransitionDuration)
 	}
 	elapsed := 0.0
+	sourceAudioIDs := make(map[string]struct{})
 	for i, s := range in.Segments {
 		duration := s.End - s.Start
 		sourceIn := s.Start
@@ -173,6 +175,7 @@ func (p *Processor) render(ctx context.Context, in RenderInput) (Clip, error) {
 		}
 		plan.Scenes = append(plan.Scenes, scene)
 		if audioID != "" {
+			sourceAudioIDs[audioID] = struct{}{}
 			audio := studioAudio{ID: fmt.Sprintf("audio-%d", i+1), AssetID: audioID, Start: scene.Start, Duration: duration, SourceIn: sourceIn, Volume: 1, SceneID: scene.ID}
 			if i > 0 && overlaps[i-1] > 0 {
 				audio.Envelope = append(audio.Envelope, studioPoint{0, 0}, studioPoint{overlaps[i-1], 1})
@@ -186,6 +189,17 @@ func (p *Processor) render(ctx context.Context, in RenderInput) (Clip, error) {
 		elapsed += duration
 		if i < len(overlaps) {
 			elapsed -= overlaps[i]
+		}
+	}
+	if len(sourceAudioIDs) > 0 {
+		// A failed measurement leaves the original level; it never fails the clip.
+		if loudness, e := p.measureClipLoudness(ctx, audioFile, in.Segments); e == nil {
+			for sourceAudioID := range sourceAudioIDs {
+				applyClipLoudness(&plan, sourceAudioID, loudness.GainDB)
+			}
+			clip.Metadata["loudness"] = loudness
+		} else if ctx.Err() != nil {
+			return clip, ctx.Err()
 		}
 	}
 	if in.NaturalTransitions {

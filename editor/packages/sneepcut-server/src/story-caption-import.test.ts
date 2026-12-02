@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { storyCaptionMarkup } from "./story-caption-import";
+import { captionCueCharacters, storyCaptionMarkup } from "./story-caption-import";
 
 const dimensions = { width: 1080, height: 1920 };
 function version(mode = "all", preset = "classic") {
@@ -135,4 +135,47 @@ test("the independent active word switch also works in the single-word preset", 
   expect(storyCaptionMarkup(fixture, dimensions).html).not.toContain(
     'class="story-caption-word story-caption-active"',
   );
+});
+
+function spoken(text: string, preset = "classic") {
+  let at = 0;
+  const words = text.split(" ").map((word) => {
+    const timed = { text: word, start: at, end: at + 0.25 };
+    at += 0.3;
+    return timed;
+  });
+  return {
+    render_options: { caption_mode: "all", caption_style: { font_id: "builtin:inter", preset } },
+    output: { captions: true },
+    timeline: [{ audio: { source_id: "source" }, words }],
+  };
+}
+function captionTexts(markup: { html: string }): string[] {
+  return [...markup.html.matchAll(/data-caption-text>(.*?)<\/span><\/div>/g)].map((match) =>
+    match[1]!.replace(/<[^>]+>/g, "").trim(),
+  );
+}
+
+test("a caption never holds the end of one sentence and the start of the next", () => {
+  const markup = storyCaptionMarkup(spoken("Asta e tot. Acum începem altceva"), dimensions);
+  expect(captionTexts(markup)).toEqual(["Asta e tot.", "Acum începem altceva"]);
+});
+
+test("a caption fills at most two lines at its real size", () => {
+  const sentence =
+    "cuvinte multe fara pauza care continua mult peste doua randuri pe ecranul unui telefon vertical";
+  for (const preset of ["classic", "headline"]) {
+    const texts = captionTexts(storyCaptionMarkup(spoken(sentence, preset), dimensions));
+    expect(texts.join(" ")).toBe(sentence);
+    expect(texts.length).toBeGreaterThan(1);
+    const limit = preset === "headline" ? 40 : 58;
+    for (const text of texts) expect(text.length).toBeLessThanOrEqual(limit);
+  }
+});
+
+test("cue width follows font size, letter spacing and a readable floor", () => {
+  expect(captionCueCharacters(950.4, 54)).toBe(58);
+  expect(captionCueCharacters(950.4, 54, 0.12)).toBe(48);
+  expect(captionCueCharacters(100, 54)).toBe(14);
+  expect(captionCueCharacters(5000, 20)).toBe(76);
 });

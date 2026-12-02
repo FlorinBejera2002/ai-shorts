@@ -161,6 +161,33 @@ const lastRelativeTime = new WeakMap<HTMLMediaElement, number>();
 
 const strictDriftSamples = new WeakMap<HTMLMediaElement, number>();
 
+// A playing video is never seeked for small drift (a seek resets its decoder).
+// It instead converges on the transport clock through a bounded playback-rate
+// correction, so a late decoder start cannot leave the picture permanently
+// behind the audio-driven clock. Hysteresis avoids rate flutter at the edge.
+const VIDEO_LIP_SYNC_ENGAGE_SECONDS = 0.045;
+const VIDEO_LIP_SYNC_SETTLED_SECONDS = 0.015;
+const VIDEO_MAX_RATE_CORRECTION = 0.1;
+const videoRateCorrecting = new WeakSet<HTMLMediaElement>();
+
+/**
+ * Rate multiplier that steers a playing video toward the transport clock.
+ * `offset` is desired source time minus the element's time (positive = the
+ * picture is behind). Returns 1 when no correction applies.
+ */
+export function playingVideoRateCorrection(el: HTMLMediaElement, offset: number): number {
+  const drift = Math.abs(offset);
+  const engaged = videoRateCorrecting.has(el)
+    ? drift > VIDEO_LIP_SYNC_SETTLED_SECONDS
+    : drift > VIDEO_LIP_SYNC_ENGAGE_SECONDS;
+  if (!engaged) {
+    videoRateCorrecting.delete(el);
+    return 1;
+  }
+  videoRateCorrecting.add(el);
+  return 1 + Math.max(-VIDEO_MAX_RATE_CORRECTION, Math.min(VIDEO_MAX_RATE_CORRECTION, offset));
+}
+
 // Elements that had a seek past their buffered range (common with streaming
 // MP3 where preload="metadata" only fetches the first few seconds). After
 // setting preload="auto" and calling load(), we mark the element so subsequent
@@ -214,6 +241,7 @@ export function evictMediaSyncState(el: HTMLMediaElement): void {
   strictDriftSamples.delete(el);
   seekLoadRetried.delete(el);
   lastRuntimeAppliedVolume.delete(el);
+  videoRateCorrecting.delete(el);
 }
 
 /** Test-only seam: whether any per-source sync state is still tracked for `el`. */
@@ -422,13 +450,6 @@ export function syncRuntimeMedia(params: {
       // (no-op when already "auto") and catches elements whose preload
       // was overridden after init.ts set it.
       if (el.preload !== "auto") el.preload = "auto";
-      try {
-        // Per-element rate × global transport rate
-        el.playbackRate = clip.playbackRate * params.playbackRate;
-      } catch (err) {
-        // ignore unsupported playbackRate
-        swallow("runtime.media.site1", err);
-      }
       // Drift correction — three tiers:
       //
       // 1. Hard sync (0.5s): first tick, timeline jumps (scrub), catastrophic
@@ -486,6 +507,20 @@ export function syncRuntimeMedia(params: {
       // and force sync for playing videos; only hard sync (>0.5s) warrants
       // the decoder-reset cost.
       const isPlayingVideo = el.tagName === "VIDEO" && !el.paused;
+      // Per-element rate × global transport rate, steered for a playing video
+      // whose picture drifted from the clock below the hard-sync threshold.
+      let rateCorrection = 1;
+      if (isPlayingVideo && !hardSync && !isFrozenVideo && !isHeldVideoTail) {
+        rateCorrection = playingVideoRateCorrection(el, offset);
+      } else {
+        videoRateCorrecting.delete(el);
+      }
+      try {
+        el.playbackRate = clip.playbackRate * params.playbackRate * rateCorrection;
+      } catch (err) {
+        // ignore unsupported playbackRate
+        swallow("runtime.media.site1", err);
+      }
       // Only apply strict sync when offset has stabilized (not growing).
       // During initial buffering, offset grows ~16ms/tick as the timeline
       // advances while media stays at 0. Accumulated drift from pause/play

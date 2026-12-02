@@ -16,7 +16,8 @@ import {
 import { type FeedbackImage, readFeedbackImage } from './feedback-image-file'
 import { FeedbackImages } from './feedback-images'
 import { FeedbackPills } from './feedback-pills'
-import { FeedbackSubmit, useMissingFeedbackHint } from './feedback-submit'
+import { FeedbackSubmit } from './feedback-submit'
+import { useMissingFeedbackHint } from './use-missing-feedback-hint'
 import styles from './feedback.module.css'
 
 const ART: Record<FeedbackKind, string> = {

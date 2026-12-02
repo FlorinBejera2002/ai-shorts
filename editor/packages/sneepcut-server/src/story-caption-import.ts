@@ -57,6 +57,38 @@ function readWord(value: unknown): CaptionWord | null {
   return { text: word.text.trim(), start: word.start, end: word.end };
 }
 
+/** A pause this long between words starts a new caption. */
+const CAPTION_PAUSE_SECONDS = 0.5;
+/** A caption that stays on screen longer than this is split. */
+const CAPTION_CUE_SECONDS = 4.5;
+/** Most characters a caption holds, before measuring its lines. */
+const CAPTION_MAX_CHARACTERS = 76;
+/** Fewest characters a caption holds, so tiny frames still read words, not syllables. */
+const CAPTION_MIN_CHARACTERS = 14;
+/** Lines a caption may fill. A third line covers the speaker. */
+const CAPTION_MAX_LINES = 2;
+/** A bold caption glyph is about this wide, as a share of its font size. */
+const CAPTION_GLYPH_WIDTH = 0.6;
+
+/** The characters that fit in two lines of a caption at its real size and width. */
+export function captionCueCharacters(
+  lineWidth: number,
+  fontSize: number,
+  letterSpacing = 0,
+): number {
+  if (!(lineWidth > 0) || !(fontSize > 0)) return CAPTION_MAX_CHARACTERS;
+  const perLine = Math.floor(lineWidth / (fontSize * (CAPTION_GLYPH_WIDTH + letterSpacing)));
+  return Math.max(
+    CAPTION_MIN_CHARACTERS,
+    Math.min(CAPTION_MAX_CHARACTERS, perLine * CAPTION_MAX_LINES),
+  );
+}
+
+/** A word that ends a sentence closes its caption, so one caption never holds two sentences. */
+function endsSentence(text: string): boolean {
+  return /[.!?…]["'”»)]*$/u.test(text.trim());
+}
+
 function captionPhrases(assets: unknown): CaptionPhrase[] {
   return (Array.isArray(assets) ? assets : []).flatMap((raw) => {
     const asset = record(raw);
@@ -120,6 +152,17 @@ export function storyCaptionMarkup(
       ? output.captioned_candidate_ids.filter((id): id is string => typeof id === "string")
       : [],
   );
+  const style = record(options.caption_style);
+  const position = record(style.position);
+  const preset = typeof style.preset === "string" ? style.preset : "classic";
+  const shortEdge = Math.min(dimensions.width, dimensions.height);
+  const size =
+    shortEdge *
+    number(style.size, 0.05, 0.02, 0.16) *
+    (preset === "headline" ? 1.45 : preset === "stacked" ? 1.08 : 1);
+  const maxWidth = number(style.max_width, 0.88, 0.2, 0.96);
+  const letterSpacing = number(style.letter_spacing, 0, -0.05, 0.3);
+  const cueCharacters = captionCueCharacters(dimensions.width * maxWidth, size, letterSpacing);
   const groups: CaptionWord[][] = [];
   const phrases = mode === "selective" ? captionPhrases(sourceAssets) : [];
   const seen = new Set<string>();
@@ -147,10 +190,11 @@ export function storyCaptionMarkup(
       const previous = group.at(-1);
       if (
         previous &&
-        (word.start - previous.end > 0.5 ||
+        (word.start - previous.end > CAPTION_PAUSE_SECONDS ||
           word.start < previous.start ||
-          word.end - group[0]!.start > 4.5 ||
-          [...group.map((part) => part.text), word.text].join(" ").length > 76)
+          word.end - group[0]!.start > CAPTION_CUE_SECONDS ||
+          endsSentence(previous.text) ||
+          [...group.map((part) => part.text), word.text].join(" ").length > cueCharacters)
       )
         flush();
       group.push(word);
@@ -158,14 +202,6 @@ export function storyCaptionMarkup(
   }
   flush();
   if (!groups.length) return { html: "", css: "" };
-  const style = record(options.caption_style);
-  const position = record(style.position);
-  const preset = typeof style.preset === "string" ? style.preset : "classic";
-  const shortEdge = Math.min(dimensions.width, dimensions.height);
-  const size =
-    shortEdge *
-    number(style.size, 0.05, 0.02, 0.16) *
-    (preset === "headline" ? 1.45 : preset === "stacked" ? 1.08 : 1);
   const weight = number(style.weight, 700, 100, 900);
   const fontId =
     typeof style.font_id === "string" &&
@@ -213,7 +249,7 @@ export function storyCaptionMarkup(
   const align = ["left", "center", "right"].includes(String(style.align)) ? style.align : "center";
   const path = "assets/caption-font.ttf";
   const css = `@font-face{font-family:SneepCaption;src:url("${path}");font-weight:${weight};font-display:block}
-.story-caption.clip{position:absolute;inset:auto;left:${number(position.x, 0.5, 0.05, 0.95) * 100}%;top:${number(position.y, options.subtitle_position === "top" ? 0.16 : options.subtitle_position === "center" ? 0.5 : 0.84, 0.05, 0.95) * 100}%;transform:translate(-50%,-50%);width:max-content;max-width:${number(style.max_width, 0.88, 0.2, 0.96) * 100}%;height:auto;z-index:3;text-align:${align};font-family:SneepCaption;font-weight:${weight};font-size:${size}px;line-height:${number(style.line_spacing, 1.15, 1, 1.8)};letter-spacing:${number(style.letter_spacing, 0, -0.05, 0.3)}em;word-spacing:${number(style.word_spacing, 0, 0, 1)}em;color:${textColor};-webkit-text-stroke:${outline}px ${outlineColor};paint-order:stroke fill;text-shadow:${shadow}px ${shadow}px ${shadow}px ${outlineColor};overflow-wrap:anywhere}
+.story-caption.clip{position:absolute;inset:auto;left:${number(position.x, 0.5, 0.05, 0.95) * 100}%;top:${number(position.y, options.subtitle_position === "top" ? 0.16 : options.subtitle_position === "center" ? 0.5 : 0.84, 0.05, 0.95) * 100}%;transform:translate(-50%,-50%);width:max-content;max-width:${maxWidth * 100}%;height:auto;z-index:3;text-align:${align};font-family:SneepCaption;font-weight:${weight};font-size:${size}px;line-height:${number(style.line_spacing, 1.15, 1, 1.8)};letter-spacing:${letterSpacing}em;word-spacing:${number(style.word_spacing, 0, 0, 1)}em;color:${textColor};-webkit-text-stroke:${outline}px ${outlineColor};paint-order:stroke fill;text-shadow:${shadow}px ${shadow}px ${shadow}px ${outlineColor};overflow-wrap:anywhere}
 .story-caption-text{display:inline-block;transform-origin:center;background:${background};padding:0 .14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .story-caption-word{display:inline-block;transform-origin:center}
 .story-caption-active{${preset === "active-background" ? `background:${highlight};padding:0 .14em;margin:0 -.14em;border-radius:.12em;box-decoration-break:clone;-webkit-box-decoration-break:clone` : `color:${highlight}`}}

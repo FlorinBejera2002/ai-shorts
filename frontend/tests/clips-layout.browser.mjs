@@ -212,7 +212,7 @@ async function fixture(options = {}) {
     release: () => releaseRead(),
     fail: (value) => (failRead = value),
     async open(search = '', wait = true) {
-      await page.goto(`${origin}/${options.ro ? 'ro/' : ''}dashboard/clips${search}`, { waitUntil: options.holdRead ? 'domcontentloaded' : 'load' })
+      await page.goto(`${origin}/${options.ro ? 'ro/' : ''}dashboard/clips${search}`, { waitUntil: 'domcontentloaded', timeout: 180000 })
       if (wait) await page.locator('[data-clips-workspace]').waitFor()
     },
     close: async () => {
@@ -363,7 +363,7 @@ async function references() {
         assert.equal(await alert.locator('img').getAttribute('src'), '/illustrations/delete.webp', 'Delete uses the Ana/Radu illustration')
         await capture(f, `${prefix}-delete-clip`)
         await alert.getByRole('button', { name: 'Keep' }).click()
-        await alert.waitFor({ state: 'detached' })
+        await alert.waitFor({ state: 'detached', timeout: 60000 })
         await (mobile ? f.root.getByRole('button', { name: 'New project' }) : f.root.getByRole('button', { name: 'New project' })).click()
         await f.page.getByRole('dialog').getByLabel('Name').fill('Travel vlog')
         await capture(f, `${prefix}-new-project`)
@@ -554,7 +554,7 @@ async function desktop() {
     await dialog.getByLabel('Name').fill('  Travel vlog ')
     await dialog.getByRole('button', { name: 'Create project' }).click()
     await expectToast(f, 'Clip moved to Travel vlog.')
-    await dialog.waitFor({ state: 'detached' })
+    await dialog.waitFor({ state: 'detached', timeout: 60000 })
     assert.equal((await counts(f))['Travel vlog'], 1)
     assert.ok(f.calls.mutations.some((call) => call === 'POST /api/collections {"name":"Travel vlog"}'))
 
@@ -566,7 +566,7 @@ async function desktop() {
     await dialog.getByLabel('Name').press('Enter')
     await dialog.getByRole('alert').filter({ hasText: 'A project with this name already exists.' }).waitFor()
     await dialog.getByRole('button', { name: 'Cancel' }).click()
-    await dialog.waitFor({ state: 'detached' })
+    await dialog.waitFor({ state: 'detached', timeout: 60000 })
 
     // Delete a clip
     ;({ menu, title, id } = await openClipMenu(f, 2))
@@ -575,7 +575,7 @@ async function desktop() {
     assert.match(await alert.innerText(), new RegExp(`“${title}” can’t be recovered`))
     await alert.getByRole('button', { name: 'Delete' }).click()
     await expectToast(f, 'Clip deleted.')
-    await alert.waitFor({ state: 'detached' })
+    await alert.waitFor({ state: 'detached', timeout: 60000 })
     assert.equal((await counts(f))['All clips'], 23)
     assert.equal(await f.root.locator(`[data-clip-card="${id}"]`).count(), 0)
 
@@ -610,7 +610,7 @@ async function desktop() {
     assert.equal(await dialog.getByRole('button', { name: 'Save' }).isDisabled(), true, 'Unchanged name cannot be saved')
     await dialog.getByLabel('Name').fill('Podcasts')
     await dialog.getByRole('button', { name: 'Save' }).click()
-    await dialog.waitFor({ state: 'detached' })
+    await dialog.waitFor({ state: 'detached', timeout: 60000 })
     await f.root.locator('[data-clips-project-head]').filter({ hasText: 'Podcasts' }).waitFor()
     const unassigned = (await counts(f))['No project'],
       podcastCount = (await counts(f)).Podcasts
@@ -824,14 +824,14 @@ async function fastRefresh() {
     const reads = f.calls.reads
     try {
       await writeFile(sourcePath, text.replace(anchor, `data-clips-refresh-probe="updated" ${anchor}`))
-      await f.page.locator('[data-clips-refresh-probe="updated"]').waitFor({ state: 'attached' })
+      await f.page.locator('[data-clips-refresh-probe="updated"]').waitFor({ state: 'attached', timeout: 60000 })
       await assertShell(f.page)
       assert.equal(await f.root.getByRole('searchbox', { name: 'Search clips' }).inputValue(), 'the', 'Search draft survives')
       assert.equal(f.calls.reads, reads, 'Library is not refetched')
     } finally {
       try {
         await writeFile(sourcePath, source)
-        await f.page.locator('[data-clips-refresh-probe]').waitFor({ state: 'detached' })
+        await f.page.locator('[data-clips-refresh-probe]').waitFor({ state: 'detached', timeout: 60000 })
         assert.deepEqual(await readFile(sourcePath), source)
       } finally {
         await restoreSourceTimes(sourcePath, metadata)

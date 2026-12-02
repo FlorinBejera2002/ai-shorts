@@ -15,8 +15,13 @@ func TestNaturalCutsPreserveWordsAndInput(t *testing.T) {
 	input := []Segment{{0, 2.2}, {4.2, 7}}
 	transcript := Transcript{Words: []Word{{"end.", 2, 2.4}, {"Hello", 4, 4.5}}}
 	segments, decisions := PlanNaturalCuts(input, transcript, 7)
-	if !reflect.DeepEqual(segments, []Segment{{0, 2.4}, {4, 7}}) {
-		t.Fatalf("speech cut: %#v", segments)
+	// Whole words are kept, each internal cut gets a tail and lead-in inside
+	// its pause, and the clip opens and closes just around its speech.
+	want := []Segment{{1.88, 2.62}, {3.88, 5.45}}
+	for i := range want {
+		if math.Abs(segments[i].Start-want[i].Start) > 1e-9 || math.Abs(segments[i].End-want[i].End) > 1e-9 {
+			t.Fatalf("speech cut: %#v", segments)
+		}
 	}
 	if input[0].End != 2.2 || input[1].Start != 4.2 {
 		t.Fatal("mutated selected segments")
@@ -25,7 +30,7 @@ func TestNaturalCutsPreserveWordsAndInput(t *testing.T) {
 		t.Fatalf("decision: %#v", decisions)
 	}
 	words := RemapWords(transcript.Words, segments, "cut", 0)
-	if len(words) != 2 || math.Abs(words[0].End-2.4) > .00001 || math.Abs(words[1].Start-2.4) > .00001 {
+	if len(words) != 2 || math.Abs(words[0].End-.52) > .00001 || math.Abs(words[1].Start-.86) > .00001 {
 		t.Fatalf("captions drift: %#v", words)
 	}
 }

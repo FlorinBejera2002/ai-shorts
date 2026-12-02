@@ -125,19 +125,45 @@ describe("SneepCut isolated editor host", () => {
     ).toBe(200);
     expect((await app.request("/sneepcut/me", { headers: { Cookie: third } })).status).toBe(401);
   });
-  it("keeps a renewed session's old cookie valid briefly for in-flight requests", async () => {
+  it("extends the same-account cookie through the renewed lifetime for in-flight requests", async () => {
     const app = application();
     const previous = await cookie(app);
+    now += 870000;
     const renewed = await app.request("/sneepcut/session", {
       method: "POST",
       headers: { ...memberHeaders, Cookie: previous },
     });
     const current = renewed.headers.get("set-cookie")?.split(";")[0] ?? "";
-    expect(current).not.toBe(previous);
+    expect(current).toBe(previous);
     expect((await app.request("/sneepcut/me", { headers: { Cookie: previous } })).status).toBe(200);
     now += 60001;
-    expect((await app.request("/sneepcut/me", { headers: { Cookie: previous } })).status).toBe(401);
+    expect((await app.request("/sneepcut/me", { headers: { Cookie: previous } })).status).toBe(200);
     expect((await app.request("/sneepcut/me", { headers: { Cookie: current } })).status).toBe(200);
+    now += 840000;
+    expect((await app.request("/sneepcut/me", { headers: { Cookie: current } })).status).toBe(401);
+  });
+  it("rotates the cookie when an expired session or another app origin establishes a session", async () => {
+    const app = application("http://localhost", ["https://www.sneepcut.test"]);
+    const original = await cookie(app);
+    const changedOrigin = await app.request("/sneepcut/session", {
+      method: "POST",
+      headers: { ...memberHeaders, Cookie: original, Origin: "https://www.sneepcut.test" },
+    });
+    const changed = changedOrigin.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect(changed).not.toBe(original);
+    expect((await app.request("/sneepcut/me", { headers: { Cookie: original } })).status).toBe(401);
+    expect(
+      (await (await app.request("/sneepcut/session-info", { headers: { Cookie: changed } })).json()).appOrigin,
+    ).toBe("https://www.sneepcut.test");
+    now += 900001;
+    const expired = await app.request("/sneepcut/session", {
+      method: "POST",
+      headers: { ...memberHeaders, Cookie: changed, Origin: "https://www.sneepcut.test" },
+    });
+    const replacement = expired.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect(replacement).not.toBe(changed);
+    expect((await app.request("/sneepcut/me", { headers: { Cookie: changed } })).status).toBe(401);
+    expect((await app.request("/sneepcut/me", { headers: { Cookie: replacement } })).status).toBe(200);
   });
   it("ends the previous session at once when another account signs in", async () => {
     const app = application();

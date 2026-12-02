@@ -16,7 +16,15 @@ function cssRatio(aspectRatio: string) {
 }
 
 /** Plays a clip in place; Studio opens only from the Edit action. `clip` null means closed. */
-export function ClipPreviewDialog({ clip, mobile, onClose }: { clip: LibraryClip | null; mobile: boolean; onClose: () => void }) {
+export function ClipPreviewDialog({
+  clip,
+  mobile,
+  onClose
+}: {
+  clip: LibraryClip | null
+  mobile: boolean
+  onClose: () => void
+}) {
   const t = useTranslations('clipsLibrary')
   return (
     <ReferenceOverlay open={clip !== null} wide described={false} mobile={mobile} onClose={onClose}>
@@ -26,7 +34,10 @@ export function ClipPreviewDialog({ clip, mobile, onClose }: { clip: LibraryClip
             <OverlayTitle mobile={mobile}>{clip.title}</OverlayTitle>
             {!mobile && <CloseButton onClick={onClose} />}
           </div>
-          <div className={styles.previewStage} style={{ '--clip-ratio': cssRatio(clip.aspectRatio) } as CSSProperties}>
+          <div
+            className={styles.previewStage}
+            style={{ '--clip-ratio': cssRatio(clip.aspectRatio) } as CSSProperties}
+          >
             {clip.fileUrl ? (
               <video
                 key={clip.id}

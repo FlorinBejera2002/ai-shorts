@@ -1318,6 +1318,63 @@ describe("syncRuntimeMedia", () => {
     expect(clip.el.playbackRate).toBe(1); // 0.5 × 2 = 1
   });
 
+  describe("playing video lip sync", () => {
+    // Regression: a playing video was only resynced past 0.5s drift, so a late
+    // decoder start left the picture permanently behind the audio clock.
+    function playingVideo(rate = 1, globalRate = 1) {
+      const clip = createMockClip({ start: 0, end: 60, playbackRate: rate });
+      Object.defineProperty(clip.el, "paused", { value: false, writable: true });
+      // First active tick aligns the element; later ticks steer it.
+      clip.el.currentTime = 5 * rate;
+      syncRuntimeMedia({ clips: [clip], timeSeconds: 5, playing: true, playbackRate: globalRate });
+      const tick = (timeSeconds: number, lag: number) => {
+        clip.el.currentTime = timeSeconds * rate - lag;
+        syncRuntimeMedia({ clips: [clip], timeSeconds, playing: true, playbackRate: globalRate });
+      };
+      return { clip, tick };
+    }
+
+    it("speeds up a playing video stuck behind the clock without seeking", () => {
+      const { clip, tick } = playingVideo();
+      tick(5.05, 0.3);
+
+      expect(clip.el.currentTime).toBeCloseTo(4.75);
+      expect(clip.el.playbackRate).toBeCloseTo(1.1);
+    });
+
+    it("slows down a playing video that runs ahead of the clock", () => {
+      const { clip, tick } = playingVideo();
+      tick(5.05, -0.08);
+
+      expect(clip.el.playbackRate).toBeCloseTo(0.92);
+    });
+
+    it("releases the correction once the picture is back in sync", () => {
+      const { clip, tick } = playingVideo();
+      tick(5.05, 0.1);
+      expect(clip.el.playbackRate).toBeCloseTo(1.1);
+      // Below the engage threshold but above the release threshold: keep steering.
+      tick(5.1, 0.03);
+      expect(clip.el.playbackRate).toBeCloseTo(1.03);
+      tick(5.15, 0.01);
+      expect(clip.el.playbackRate).toBe(1);
+    });
+
+    it("does not steer a video within the lip-sync tolerance", () => {
+      const { clip, tick } = playingVideo();
+      tick(5.05, 0.03);
+
+      expect(clip.el.playbackRate).toBe(1);
+    });
+
+    it("applies the correction on top of the per-element and global rates", () => {
+      const { clip, tick } = playingVideo(0.5, 2);
+      tick(5.05, 0.1);
+
+      expect(clip.el.playbackRate).toBeCloseTo(1.1);
+    });
+  });
+
   it("computes relTime with per-element playback rate", () => {
     const clip = createMockClip({ start: 0, end: 20, playbackRate: 0.5, mediaStart: 0 });
     Object.defineProperty(clip.el, "currentTime", { value: 0, writable: true });

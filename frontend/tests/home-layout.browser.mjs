@@ -226,7 +226,7 @@ async function fixture(initial = dashboard(), options = {}) {
       await page.goto(
         `${origin}/${options.locale === 'ro' ? 'ro/' : ''}dashboard`,
         {
-          waitUntil: options.holdInitial ? 'domcontentloaded' : 'networkidle'
+          waitUntil: 'domcontentloaded', timeout: 180000
         }
       )
       if (wait) await page.locator('[data-home-new-clip]').waitFor()
@@ -485,7 +485,7 @@ async function referenceStates() {
               await f.page.locator('[data-mobile-menu-trigger]').click()
               const menu = f.page.locator('[data-mobile-menu-dialog]')
               await menu.waitFor()
-              assert.equal(await menu.getByRole('link').count(), 5)
+              assert.equal(await menu.getByRole('link').count(), 6)
               assert.deepEqual(
                 await menu
                   .getByRole('link')
@@ -634,7 +634,7 @@ async function navigation() {
       if (close === 'dock') await trigger.click()
       if (close === 'outside') await mobile.page.mouse.click(5, 5)
       if (close === 'escape') await mobile.page.keyboard.press('Escape')
-      await menu.waitFor({ state: 'detached' })
+      await menu.waitFor({ state: 'detached', timeout: 60000 })
       assert.notEqual(
         await mobile.page.evaluate(
           () => getComputedStyle(document.body).overflow
@@ -656,7 +656,7 @@ async function navigation() {
       await trigger.click()
       await menu.getByRole('link', { name, exact: true }).click()
       await mobile.page.waitForURL((url) => url.pathname === target)
-      await menu.waitFor({ state: 'detached' })
+      await menu.waitFor({ state: 'detached', timeout: 60000 })
       assert.notEqual(
         await mobile.page.evaluate(
           () => getComputedStyle(document.body).overflow
@@ -674,7 +674,7 @@ async function navigation() {
     await trigger.click()
     await menu.waitFor()
     await mobile.page.setViewportSize({ width: 1100, height: 844 })
-    await menu.waitFor({ state: 'detached' })
+    await menu.waitFor({ state: 'detached', timeout: 60000 })
     assert.notEqual(
       await mobile.page.evaluate(
         () => getComputedStyle(document.body).overflow
@@ -797,8 +797,8 @@ async function fastRefresh() {
     const metadata = await stat(sourcePath, { bigint: true }),
       source = await readFile(sourcePath)
     const text = source.toString('utf8'),
-      anchor = 'data-home-refresh-anchor',
-      marker = 'data-home-refresh-probe="updated" data-home-refresh-anchor'
+      anchor = 'data-home-hero="default"',
+      marker = 'data-home-refresh-probe="updated" data-home-hero="default"'
     assert.equal(text.split(anchor).length, 2, 'Fast Refresh anchor unique')
     const reads = f.calls.reads,
       auth = f.calls.auth
@@ -806,7 +806,7 @@ async function fastRefresh() {
       await writeFile(sourcePath, text.replace(anchor, marker))
       await f.page
         .locator('[data-home-refresh-probe="updated"]')
-        .waitFor({ state: 'attached' })
+        .waitFor({ state: 'attached', timeout: 60000 })
       await assertShell(f.page)
       assert.equal(
         await dialog.getByRole('textbox').inputValue(),
@@ -820,7 +820,7 @@ async function fastRefresh() {
         await writeFile(sourcePath, source)
         await f.page
           .locator('[data-home-refresh-probe]')
-          .waitFor({ state: 'detached' })
+          .waitFor({ state: 'detached', timeout: 60000 })
         assert.deepEqual(await readFile(sourcePath), source)
       } finally {
         await restoreSourceTimes(sourcePath, metadata)

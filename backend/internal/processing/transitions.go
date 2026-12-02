@@ -59,6 +59,7 @@ func sentenceEnd(at float64, words []Word) bool {
 // caller can refine safe boundaries with sampled motion and framing signals.
 func PlanNaturalCuts(segments []Segment, transcript Transcript, duration float64) ([]Segment, []BoundaryDecision) {
 	result := append([]Segment(nil), segments...)
+	fitClipEdges(result, transcript.Words, duration)
 	decisions := make([]BoundaryDecision, 0, max(0, len(result)-1))
 	for i := 0; i+1 < len(result); i++ {
 		left, right := &result[i], &result[i+1]
@@ -79,6 +80,10 @@ func PlanNaturalCuts(segments []Segment, transcript Transcript, duration float64
 			startLimit = left.End
 		}
 		right.Start = safeBoundary(right.Start, startLimit, false, transcript.Words)
+		if right.Start >= left.End {
+			left.End = joinTail(left.End, right.Start, transcript.Words, duration)
+			right.Start = joinLeadIn(right.Start, left.End, transcript.Words)
+		}
 		safe := speechSafe(left.End, transcript.Words) && speechSafe(right.Start, transcript.Words)
 		score := .65
 		if safe {

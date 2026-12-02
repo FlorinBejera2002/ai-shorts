@@ -152,7 +152,6 @@ export function createApp(options: EditorAppOptions) {
   });
   app.post("/sneepcut/session", async (c) => {
     if (!c.req.header("Authorization")) return c.json({ error: "Bearer required" }, 401);
-    sessions.retire(getCookie(c, SESSION_COOKIE), c.get("user").id);
     const requester = c.req.header("Origin") ?? "";
     const sessionAppOrigin = appOrigins.has(requester)
       ? requester
@@ -160,7 +159,12 @@ export function createApp(options: EditorAppOptions) {
     setCookie(
       c,
       SESSION_COOKIE,
-      sessions.create(c.get("user"), c.req.header("Authorization") ?? "", sessionAppOrigin),
+      sessions.renew(
+        getCookie(c, SESSION_COOKIE),
+        c.get("user"),
+        c.req.header("Authorization") ?? "",
+        sessionAppOrigin,
+      ),
       { httpOnly: true, secure, sameSite: "Strict", path: "/", maxAge: SESSION_SECONDS },
     );
     return c.json({ user: c.get("user"), expiresIn: SESSION_SECONDS });
