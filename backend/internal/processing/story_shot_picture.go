@@ -278,7 +278,7 @@ func framingAround(framing story.Framing, boxes []subjectBox, spoken bool, sourc
 		return framing, false
 	}
 	widest := max(.5, framing.Zoom*maxWidening)
-	if widest > .9 || spoken && framing.Zoom >= 1 {
+	if widest > .8 || spoken && framing.Zoom >= 1 {
 		widest = 1 // Bands around a talking head distract more than a lost gesture.
 	}
 	attempt := framing
@@ -299,8 +299,8 @@ func framingAround(framing story.Framing, boxes []subjectBox, spoken bool, sourc
 			return placed, placed != framing
 		case attempt.Zoom > 1:
 			attempt.Zoom = max(1, attempt.Zoom-.1)
-		case attempt.Zoom > .9:
-			attempt.Zoom = .9
+		case attempt.Zoom > .8:
+			attempt.Zoom = .8
 		default:
 			attempt.Zoom = max(widest, math.Round((attempt.Zoom-.05)*100)/100)
 		}

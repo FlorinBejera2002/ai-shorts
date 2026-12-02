@@ -103,7 +103,7 @@ func normalizedFraming(framing *Framing) *Framing {
 		FocusX: clamp(framing.FocusX, 0, 1, .5), FocusY: clamp(framing.FocusY, 0, 1, .5),
 		Zoom: clamp(framing.Zoom, minFramingZoom, maxFramingZoom, 1),
 	}
-	if result.Zoom > .9 {
+	if result.Zoom > .8 {
 		result.Zoom = max(1, result.Zoom) // Thin bands look like a mistake.
 	}
 	if result.Zoom < 1 {
