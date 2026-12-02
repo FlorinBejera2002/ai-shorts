@@ -123,7 +123,10 @@ func run(ctx context.Context, executable string, args []string, dir string, watc
 	defer cancel()
 	cmd := exec.CommandContext(ctx, executable, args...)
 	cmd.Dir = dir
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "XDG_CACHE_HOME=" + dir, "LANG=C.UTF-8", "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"}
+	// The standalone downloader unpacks shared libraries before starting Python.
+	// Production's /tmp is noexec; use the private, disk-backed job directory
+	// for extraction as well as downloaded bytes, and remove both on exit.
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "TMPDIR=" + dir, "XDG_CACHE_HOME=" + dir, "LANG=C.UTF-8", "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"}
 	cmd.WaitDelay = 3 * time.Second
 	containProcess(cmd)
 	out := &cappedBuffer{limit: 8 << 20}
