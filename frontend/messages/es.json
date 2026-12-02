@@ -489,7 +489,7 @@
       "shortcuts": {
         "writeScript": "Escribe un guion",
         "youtubeAccount": "Desde mi cuenta de YouTube",
-        "myClips": "Mis clips"
+        "uploadVideo": "Sube un video"
       },
       "firstIllustrationAlt": "Ana con una claqueta y Radu con un carrete de película junto a una estantería de fotogramas vacíos",
       "errorIllustrationAlt": "Ana y Radu intentando volver a poner en marcha un proyector",
@@ -515,7 +515,7 @@
         "video": "Video creado",
         "minutes": "min",
         "lastSevenDays": "Últimos 7 días",
-        "weekClips": "{count, plural, one {# clip} other {# clips}}",
+        "weekUnit": "{count, plural, one {clip} other {clips}}",
         "chartLabel": "{count, plural, one {# clip creado} other {# clips creados}} en los últimos 7 días"
       },
       "scheduled": {
@@ -2782,6 +2782,7 @@
     "actions": "Acciones para {title}",
     "clipActions": "Acciones del clip",
     "openAction": "Abrir",
+    "edit": "Editar",
     "publish": "Publicar",
     "download": "Descargar",
     "moveToProject": "Mover a proyecto",
@@ -2910,6 +2911,9 @@
     "sendAnother": "Enviar otro mensaje",
     "sendFailed": "No pudimos enviarlo. Inténtalo de nuevo.",
     "tooLong": "El mensaje es demasiado largo.",
+    "missingFields": "Completa {fields}.",
+    "missingCategory": "de qué se trata",
+    "missingMessage": "el mensaje",
     "reportsTitle": "Tus mensajes",
     "reportsEmpty": "Aún no hay mensajes",
     "loadFailed": "No pudimos cargar tus mensajes.",

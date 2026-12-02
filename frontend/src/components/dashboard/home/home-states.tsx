@@ -13,27 +13,31 @@ export function HomeLoading() {
   const t = useTranslations('dashboard.home')
   return (
     <div role="status" aria-busy="true" aria-label={t('loading')} data-home-initial="loading" style={{ display: 'contents' }}>
-      <div className={styles.row}>
-        <div className={`${styles.card} ${styles.hero}`} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 16 }}>
-          <Bone w="40%" h={32} />
-          <Bone w="100%" h={56} r={999} />
-        </div>
-        <div className={`${styles.card} ${styles.work} ${styles.side}`}>
-          <Bone w="50%" h={18} />
-          <Bone w="100%" h={54} />
-          <Bone w="100%" h={54} />
+      <div className={`${styles.card} ${styles.hero}`}>
+        <Bone w="40%" h={32} />
+        <div className={styles.startTiles}>
+          {['upload', 'youtube', 'script'].map((key) => <Bone key={key} w="100%" h={68} r={18} />)}
         </div>
       </div>
-      <div className={`${styles.card} ${styles.stats}`}>
-        <Bone w="100%" h={60} />
-      </div>
-      <div className={styles.clips}>
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className={styles.clip}>
-            <Bone w="100%" h={164} r={16} />
-            <Bone w="80%" h={14} />
+      <div className={styles.trio}>
+        {['work', 'scheduled', 'stats'].map((key) => (
+          <div key={key} className={`${styles.card} ${styles.panel}`}>
+            <Bone w="50%" h={18} />
+            <Bone w="100%" h={52} />
+            <Bone w="100%" h={52} />
           </div>
         ))}
+      </div>
+      <div className={`${styles.card} ${styles.recent}`}>
+        <Bone w="30%" h={18} />
+        <div className={styles.clips}>
+          {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => (
+            <div key={key} className={styles.clip}>
+              <Bone w="100%" h={220} r={16} />
+              <Bone w="80%" h={14} />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )

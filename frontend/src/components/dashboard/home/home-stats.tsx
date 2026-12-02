@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { lastSevenDays } from './home-activity'
 import styles from './home.module.css'
 
-const BAR_HEIGHT = 46
+const BAR_HEIGHT = 64
 
 interface HomeStatsProps {
   clipCount: number
@@ -15,7 +15,7 @@ interface HomeStatsProps {
   activity: ActivityDay[]
 }
 
-/** One strip: clips, projects, minutes of video and the last seven days. */
+/** "Ultimele 7 zile": the week's clip total and bars, with the all-time totals underneath. */
 export function HomeStats({ clipCount, jobCount, durationMinutes, activity }: HomeStatsProps) {
   const t = useTranslations('dashboard.home.stats')
   const locale = useLocale()
@@ -36,42 +36,31 @@ export function HomeStats({ clipCount, jobCount, durationMinutes, activity }: Ho
   ]
 
   return (
-    <section className={`${styles.card} ${styles.stats}`} aria-label={t('label')} data-home-stats="">
-      <div className={styles.metrics}>
-        {metrics.map((metric, index) => (
-          <Metric key={metric.id} {...metric} value={number.format(metric.value)} divider={index > 0} />
+    <section className={`${styles.card} ${styles.panel}`} aria-labelledby="home-stats-title" data-home-stats="">
+      <h2 id="home-stats-title" className={styles.sectionTitle}>{t('lastSevenDays')}</h2>
+      <span className={styles.weekTotal}>
+        <strong>{number.format(weekTotal)}</strong>
+        <span>{t('weekUnit', { count: weekTotal })}</span>
+      </span>
+      <div className={styles.bars} role="img" aria-label={t('chartLabel', { count: weekTotal })}>
+        {days.map((day) => (
+          <span key={day.date.toISOString()} className={styles.bar} data-today={day.today ? '' : undefined}>
+            <span className={styles.barFill} style={{ height: Math.max(6, Math.round((day.clips / max) * BAR_HEIGHT)) }} />
+            <span className={styles.barLabel}>{weekday.format(day.date)}</span>
+          </span>
         ))}
       </div>
-      <span className={styles.statDivider} aria-hidden="true" data-desktop-only="" />
-      <div className={styles.week}>
-        <span className={styles.weekCopy}>
-          <span className={styles.metricLabel}>{t('lastSevenDays')}</span>
-          <strong>{t('weekClips', { count: weekTotal })}</strong>
-        </span>
-        <div className={styles.bars} role="img" aria-label={t('chartLabel', { count: weekTotal })}>
-          {days.map((day) => (
-            <span key={day.date.toISOString()} className={styles.bar} data-today={day.today ? '' : undefined}>
-              <span className={styles.barFill} style={{ height: Math.max(4, Math.round((day.clips / max) * BAR_HEIGHT)) }} />
-              <span className={styles.barLabel}>{weekday.format(day.date)}</span>
+      <div className={styles.metrics} aria-label={t('label')}>
+        {metrics.map(({ id, label, value, unit }) => (
+          <span key={id} className={styles.metric} data-home-stat={id}>
+            <span className={styles.metricLabel}>{label}</span>
+            <span className={styles.metricValue}>
+              <strong>{number.format(value)}</strong>
+              {unit && <span>{unit}</span>}
             </span>
-          ))}
-        </div>
+          </span>
+        ))}
       </div>
     </section>
-  )
-}
-
-function Metric({ id, label, value, unit, divider }: { id: string; label: string; value: string; unit?: string; divider: boolean }) {
-  return (
-    <>
-      {divider && <span className={styles.statDivider} aria-hidden="true" />}
-      <span className={styles.metric} data-home-stat={id}>
-        <span className={styles.metricLabel}>{label}</span>
-        <span className={styles.metricValue}>
-          <strong>{value}</strong>
-          {unit && <span>{unit}</span>}
-        </span>
-      </span>
-    </>
   )
 }

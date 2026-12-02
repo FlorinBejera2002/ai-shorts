@@ -74,7 +74,7 @@ export function HomeWorkCard() {
   const running = items.filter((item) => item.kind === 'running').length
 
   return (
-    <section className={`${styles.card} ${styles.work} ${styles.side}`} aria-labelledby="home-work-title" data-home-work-card="">
+    <section className={`${styles.card} ${styles.panel}`} aria-labelledby="home-work-title" data-home-work-card="">
       <div className={styles.cardHead}>
         <h2 id="home-work-title" className={styles.sectionTitle}>{t('title')}</h2>
         {items.length > 0 && (

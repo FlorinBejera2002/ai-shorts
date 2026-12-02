@@ -489,7 +489,7 @@
       "shortcuts": {
         "writeScript": "Write a script",
         "youtubeAccount": "From my YouTube account",
-        "myClips": "My clips"
+        "uploadVideo": "Upload a video"
       },
       "firstIllustrationAlt": "Ana with a clapperboard and Radu with a film reel next to a shelf of empty frames",
       "errorIllustrationAlt": "Ana and Radu trying to get a projector working again",
@@ -515,7 +515,7 @@
         "video": "Video created",
         "minutes": "min",
         "lastSevenDays": "Last 7 days",
-        "weekClips": "{count, plural, one {# clip} other {# clips}}",
+        "weekUnit": "{count, plural, one {clip} other {clips}}",
         "chartLabel": "{count, plural, one {# clip created} other {# clips created}} in the last 7 days"
       },
       "scheduled": {
@@ -2782,6 +2782,7 @@
     "actions": "Actions for {title}",
     "clipActions": "Clip actions",
     "openAction": "Open",
+    "edit": "Edit",
     "publish": "Publish",
     "download": "Download",
     "moveToProject": "Move to project",
@@ -2910,6 +2911,9 @@
     "sendAnother": "Send another message",
     "sendFailed": "We could not send it. Try again.",
     "tooLong": "The message is too long.",
+    "missingFields": "Fill in {fields}.",
+    "missingCategory": "what it is about",
+    "missingMessage": "the message",
     "reportsTitle": "Your messages",
     "reportsEmpty": "No messages yet",
     "loadFailed": "We could not load your messages.",

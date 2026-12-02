@@ -16,6 +16,7 @@ import {
 import { type FeedbackImage, readFeedbackImage } from './feedback-image-file'
 import { FeedbackImages } from './feedback-images'
 import { FeedbackPills } from './feedback-pills'
+import { FeedbackSubmit, useMissingFeedbackHint } from './feedback-submit'
 import styles from './feedback.module.css'
 
 const ART: Record<FeedbackKind, string> = {
@@ -37,7 +38,8 @@ export function FeedbackForm({ onSent }: { onSent: () => void }) {
   const [error, setError] = useState<ErrorKey | null>(null)
 
   const tooLong = message.length > FEEDBACK_MESSAGE_LIMIT
-  const ready = category !== '' && message.trim() !== '' && !tooLong && !sending
+  const missingHint = useMissingFeedbackHint(category === '', message.trim() === '')
+  const ready = missingHint === null && !tooLong && !sending
 
   async function addImages(files: File[]) {
     if (files.length === 0) return
@@ -67,7 +69,7 @@ export function FeedbackForm({ onSent }: { onSent: () => void }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!ready) return
+    if (!ready || category === '') return
     setSending(true)
     setError(null)
     try {
@@ -146,9 +148,7 @@ export function FeedbackForm({ onSent }: { onSent: () => void }) {
           {tooLong ? t('tooLong') : t(error ?? 'sendFailed')}
         </p>
       )}
-      <button type="submit" className={`${ui.button} ${ui.primary} ${ui.focus} ${styles.submit}`} disabled={!ready}>
-        {sending ? t('sending') : t('send')}
-      </button>
+      <FeedbackSubmit missingHint={missingHint} ready={ready} sending={sending} />
     </form>
   )
 }

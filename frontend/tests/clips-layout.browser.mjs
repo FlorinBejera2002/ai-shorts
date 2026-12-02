@@ -524,7 +524,13 @@ async function desktop() {
     await assertShell(f.page)
     await f.page.goBack()
     await cards(f).first().waitFor()
-    await cards(f).first().getByRole('link', { name: `Open ${title}` }).click()
+    // A card click previews the clip in place; only Edit opens Studio.
+    await cards(f).first().getByRole('button', { name: `Open ${title}` }).click()
+    const preview = f.page.getByRole('dialog', { name: title })
+    await preview.waitFor()
+    assert.equal(await preview.locator('video').getAttribute('src'), `https://media.example.invalid/${id}.mp4`)
+    assert.equal(new URL(f.page.url()).pathname, '/dashboard/clips')
+    await preview.getByRole('link', { name: 'Edit' }).click()
     await f.page.waitForURL((url) => url.pathname === `/dashboard/clips/${id}`)
     await f.page.goBack()
     await cards(f).first().waitFor()
@@ -576,7 +582,7 @@ async function desktop() {
     // Drag a clip onto a project in the rail
     const dragged = cards(f).nth(3)
     const draggedId = await dragged.getAttribute('data-clip-card')
-    const from = await dragged.locator('a').first().boundingBox()
+    const from = await dragged.locator('[data-clip-preview-open]').boundingBox()
     const target = await scopeLink(f, 'Interviews').boundingBox()
     const before = (await counts(f)).Interviews
     const url = f.page.url()
@@ -742,7 +748,7 @@ async function phone() {
     const before = (await counts(f)).Podcast
     await f.page.evaluate(
       async ({ dragId, x, y }) => {
-        const card = document.querySelector(`[data-clip-card="${dragId}"] a`)
+        const card = document.querySelector(`[data-clip-card="${dragId}"] [data-clip-preview-open]`)
         const box = card.getBoundingClientRect()
         const at = (type, cx, cy, target = card) =>
           target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', isPrimary: true, button: 0, clientX: cx, clientY: cy }))

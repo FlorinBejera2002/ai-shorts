@@ -42,10 +42,10 @@ export function HomeRecentClips({ clips }: { clips: FullClip[] }) {
   const t = useTranslations('dashboard.home.recent')
   if (!clips.length) return null
   return (
-    <section className={styles.recent} aria-labelledby="home-recent-title" data-home-recent="">
-      <div className={styles.recentHead}>
-        <h2 id="home-recent-title">{t('title')}</h2>
-        <Link href="/dashboard/clips" className={styles.inlineLink}>
+    <section className={`${styles.card} ${styles.recent}`} aria-labelledby="home-recent-title" data-home-recent="">
+      <div className={styles.cardHead}>
+        <h2 id="home-recent-title" className={styles.sectionTitle}>{t('title')}</h2>
+        <Link href="/dashboard/clips" className={styles.inlineLink} data-home-open-library="">
           {t('viewAll')}
           <ChevronRight aria-hidden="true" />
         </Link>

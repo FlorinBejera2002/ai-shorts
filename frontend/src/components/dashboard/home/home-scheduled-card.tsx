@@ -34,7 +34,7 @@ export function HomeScheduledCard() {
   }
 
   return (
-    <section className={`${styles.card} ${styles.scheduled} ${styles.side}`} aria-labelledby="home-scheduled-title" data-home-scheduled="">
+    <section className={`${styles.card} ${styles.panel}`} aria-labelledby="home-scheduled-title" data-home-scheduled="">
       <div className={styles.cardHead}>
         <h2 id="home-scheduled-title" className={styles.sectionTitle}>{t('title')}</h2>
         <Link href="/dashboard/publish" className={styles.inlineLink}>

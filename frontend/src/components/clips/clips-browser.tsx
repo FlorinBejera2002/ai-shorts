@@ -34,6 +34,7 @@ export type BrowserProps = {
   projectCommands: ProjectCommands
   onPointerDown: Parameters<typeof ClipTile>[0]['onPointerDown']
   onOpenSheet: (clip: LibraryClip) => void
+  onPreview: (clip: LibraryClip) => void
   onProjectMenu: (projectId: string) => void
 }
 
@@ -132,6 +133,7 @@ function ClipsResults({ selection, ...props }: BrowserProps & { selection: Retur
             dragging={props.draggingId === clip.id}
             onPointerDown={props.onPointerDown}
             onOpenSheet={props.onOpenSheet}
+            onPreview={props.onPreview}
           />
         ))}
       </div>

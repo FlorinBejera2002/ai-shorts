@@ -489,7 +489,7 @@
       "shortcuts": {
         "writeScript": "Scrie un scenariu",
         "youtubeAccount": "Din contul YouTube",
-        "myClips": "Clipurile mele"
+        "uploadVideo": "Încarcă un video"
       },
       "firstIllustrationAlt": "Ana cu o claqueta și Radu cu o rolă de film lângă un raft cu rame goale",
       "errorIllustrationAlt": "Ana și Radu încearcă să repună în funcțiune un proiector",
@@ -515,7 +515,7 @@
         "video": "Video creat",
         "minutes": "min",
         "lastSevenDays": "Ultimele 7 zile",
-        "weekClips": "{count, plural, one {# clip} few {# clipuri} other {# de clipuri}}",
+        "weekUnit": "{count, plural, one {clip} few {clipuri} other {de clipuri}}",
         "chartLabel": "{count, plural, one {# clip creat} few {# clipuri create} other {# de clipuri create}} în ultimele 7 zile"
       },
       "scheduled": {
@@ -2782,6 +2782,7 @@
     "actions": "Acțiuni pentru {title}",
     "clipActions": "Acțiuni clip",
     "openAction": "Deschide",
+    "edit": "Editează",
     "publish": "Publică",
     "download": "Descarcă",
     "moveToProject": "Mută în proiect",
@@ -2910,6 +2911,9 @@
     "sendAnother": "Trimite alt mesaj",
     "sendFailed": "Nu am putut trimite. Încearcă din nou.",
     "tooLong": "Mesajul e prea lung.",
+    "missingFields": "Completează {fields}.",
+    "missingCategory": "despre ce e vorba",
+    "missingMessage": "mesajul",
     "reportsTitle": "Mesajele tale",
     "reportsEmpty": "Niciun mesaj încă",
     "loadFailed": "Nu am putut încărca mesajele.",

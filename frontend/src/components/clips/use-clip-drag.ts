@@ -106,7 +106,8 @@ export function useClipDrag(onDrop: (clip: LibraryClip, projectId: string) => vo
     (clip: LibraryClip, event: ReactPointerEvent) => {
       const target = event.target as Element
       // Portaled menus bubble React events through the card; only the card itself starts a drag.
-      if (event.button !== 0 || !event.currentTarget.contains(target) || target.closest('button')) return
+      // Control buttons (star, ⋮) never drag; the preview thumbnail still does.
+      if (event.button !== 0 || !event.currentTarget.contains(target) || target.closest('button:not([data-clip-preview-open])')) return
       const touch = event.pointerType !== 'mouse'
       pending.current = { clip, x: event.clientX, y: event.clientY, touch }
       if (touch) {

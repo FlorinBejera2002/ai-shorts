@@ -36,9 +36,19 @@
   gap: 20px;
 }
 
-.side {
-  flex: 0 0 360px;
-  min-width: 0;
+/* Work, scheduled and the week: three equal cards under the hero. */
+.trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
 }
 
 .sectionTitle {
@@ -150,13 +160,72 @@
 .hero {
   display: flex;
   flex: 1 1 auto;
-  align-items: center;
-  gap: 28px;
+  flex-direction: column;
+  gap: 22px;
   padding: 28px 32px;
 }
 
 .heroFirst {
+  flex-direction: row;
+  align-items: center;
+  gap: 28px;
   padding: 36px 40px;
+}
+
+.heroTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.startTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.startTile {
+  display: flex;
+  min-width: 0;
+  min-height: 68px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--publish-border);
+  color: var(--publish-text);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 150ms;
+}
+
+.startTile:hover {
+  background: var(--publish-hover);
+}
+
+.startTileLabel {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iconTile {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--publish-border);
+}
+
+.iconTile svg {
+  width: 19px;
+  height: 19px;
 }
 
 .heroCopy {
@@ -266,47 +335,11 @@
   font-weight: 600;
 }
 
-.shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.shortcut {
-  display: inline-flex;
-  height: 36px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 14px 0 10px;
-  border-radius: var(--publish-pill-radius);
-  background: var(--publish-inset);
-  color: var(--publish-text);
-  font-size: 13px;
-  font-weight: 600;
-  transition: background 150ms;
-}
-
-.shortcut:hover {
-  background: var(--publish-hover);
-}
-
-.shortcut svg {
-  width: 15px;
-  height: 15px;
-}
-
 /* ---------- work in progress ---------- */
-.work {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-}
-
 .workList {
   display: flex;
   flex-direction: column;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -316,11 +349,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
-}
-
-.workItem + .workItem {
-  border-top: 1px solid var(--publish-border);
 }
 
 .workThumb {
@@ -430,28 +458,81 @@
   color: var(--publish-success);
 }
 
-/* ---------- stats strip ---------- */
-.stats {
+/* ---------- last seven days ---------- */
+.weekTotal {
   display: flex;
-  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.weekTotal strong {
+  font-family: 'Sora Variable', Sora, sans-serif;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekTotal span {
+  color: var(--publish-muted-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.bars {
+  display: grid;
+  height: 84px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+}
+
+.bar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding: 20px 24px;
+  gap: 6px;
+}
+
+.barFill {
+  width: 100%;
+  max-width: 22px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--publish-border-strong);
+}
+
+.bar[data-today] .barFill {
+  background: var(--home-primary);
+  box-shadow: none;
+}
+
+.barLabel {
+  color: var(--publish-muted-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
 }
 
 .metric {
   display: flex;
   min-width: 0;
-  flex: 1 1 0;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   color: var(--publish-text);
 }
 
 .metricLabel {
   overflow: hidden;
   color: var(--publish-muted-text);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -460,87 +541,24 @@
 .metricValue {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: 3px;
 }
 
 .metricValue strong {
   font-family: 'Sora Variable', Sora, sans-serif;
-  font-size: 28px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .metricValue span {
   color: var(--publish-muted-text);
-  font-size: 13px;
-}
-
-.statDivider {
-  width: 1px;
-  align-self: stretch;
-  background: var(--publish-border);
-}
-
-.week {
-  display: flex;
-  flex: 1.3 1 0;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.weekCopy {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.weekCopy strong {
-  font-size: 15px;
-}
-
-.bars {
-  display: flex;
-  height: 62px;
-  align-items: flex-end;
-  gap: 6px;
-}
-
-.bar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.barFill {
-  width: 16px;
-  min-height: 4px;
-  border-radius: 5px;
-  background: var(--publish-secondary);
-}
-
-.bar[data-today] .barFill {
-  background: var(--publish-text);
-}
-
-.barLabel {
-  color: var(--publish-muted-text);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 12px;
 }
 
 /* ---------- scheduled posts ---------- */
-.scheduled {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px;
-}
-
 .post {
   display: flex;
   align-items: center;
@@ -549,8 +567,8 @@
 }
 
 .postLogo {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   flex: none;
 }
 
@@ -573,26 +591,14 @@
 .recent {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.recentHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.recentHead h2 {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  gap: 16px;
+  padding: 22px 24px 24px;
 }
 
 .clips {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .clip {
@@ -600,17 +606,15 @@
   min-width: 0;
   flex-direction: column;
   gap: 8px;
-  padding: 6px;
-  border-radius: var(--publish-card-radius);
-  background: var(--publish-surface);
-  box-shadow: var(--publish-card-shadow);
+  border-radius: 16px;
   color: var(--publish-text);
 }
 
 .clipPoster {
   position: relative;
   display: grid;
-  height: 164px;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
   place-items: center;
   overflow: hidden;
   border-radius: 16px;
@@ -671,7 +675,7 @@
   min-width: 0;
   flex-direction: column;
   gap: 3px;
-  padding: 0 4px 4px;
+  padding: 0 2px;
 }
 
 .clipMeta strong {
@@ -842,6 +846,34 @@
   object-fit: contain;
 }
 
+/* ---------- tablet ---------- */
+@media (max-width: 1279px) {
+  .startTileLabel {
+    line-height: 1.3;
+    white-space: normal;
+  }
+
+  .startTile .chevron {
+    display: none;
+  }
+
+  .trio {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trio > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .clips {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .clips > :nth-child(n + 5) {
+    display: none;
+  }
+}
+
 /* ---------- phone ---------- */
 @media (max-width: 1023px) {
   .home {
@@ -854,10 +886,6 @@
     gap: 16px;
   }
 
-  .side {
-    flex: none;
-  }
-
   .card {
     border-radius: 20px;
   }
@@ -868,6 +896,28 @@
     align-items: stretch;
     gap: 16px;
     padding: 20px 18px;
+  }
+
+  .heroTop .primaryButton {
+    width: 100%;
+  }
+
+  .startTiles {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .startTile {
+    min-height: 60px;
+  }
+
+  .startTile .chevron {
+    display: block;
+  }
+
+  .trio {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
 
   .greeting h1,
@@ -900,7 +950,9 @@
   }
 
   .composerActions > * {
+    min-width: 0;
     flex: 1 1 0;
+    padding: 0 12px;
   }
 
   .composerActions > :last-child {
@@ -912,36 +964,11 @@
     padding-left: 12px;
   }
 
-  .work,
-  .scheduled,
+  .panel,
+  .recent,
   .startList,
   .firstSteps {
     padding: 16px;
-  }
-
-  .stats {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-    padding: 16px;
-  }
-
-  .metrics {
-    display: flex;
-    gap: 12px;
-  }
-
-  .stats > .statDivider {
-    display: none;
-  }
-
-  .week {
-    padding-top: 14px;
-    border-top: 1px solid var(--publish-border);
-  }
-
-  .barFill {
-    width: 18px;
   }
 
   .clips {
@@ -957,28 +984,17 @@
     display: none;
   }
 
+  .clips > :nth-child(n + 5) {
+    display: flex;
+  }
+
   .clip {
-    flex: 0 0 150px;
+    flex: 0 0 140px;
     scroll-snap-align: start;
-  }
-
-  .clipPoster {
-    height: 210px;
-  }
-
-  .recentHead h2 {
-    font-size: 18px;
   }
 
   .state {
     min-height: 460px;
-  }
-}
-
-@media (max-width: 1023px) {
-  .composerActions > * {
-    min-width: 0;
-    padding: 0 12px;
   }
 }
 
@@ -989,17 +1005,11 @@
   }
 }
 
-@media (min-width: 1024px) {
-  .metrics {
-    display: contents;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .primaryButton,
   .ghostButton,
   .secondaryButton,
-  .shortcut,
+  .startTile,
   .startOption,
   .step {
     transition: none;

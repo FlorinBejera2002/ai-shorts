@@ -693,10 +693,9 @@ async function navigation() {
 async function destinations() {
   const expected = {
     overview: [
-      ['Upload', '/dashboard/create?mode=upload'],
+      ['Upload a video', '/dashboard/create?mode=upload'],
       ['Write a script', '/dashboard/script-generator'],
       ['From my YouTube account', '/dashboard/create?mode=youtube&source=library'],
-      ['My clips', '/dashboard/clips'],
       ['View', '/dashboard/clips'],
       ['Calendar', '/dashboard/publish'],
       ['Morning routine teaser', '/dashboard/publish/00000000-0000-4000-8000-000000001201/edit'],

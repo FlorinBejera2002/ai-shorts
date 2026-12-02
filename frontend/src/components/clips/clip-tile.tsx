@@ -1,6 +1,5 @@
 'use client'
 
-import { Link } from '@/i18n/navigation'
 import { formatClipAge, formatClipLength } from '@/lib/clip-time'
 import type { LibraryClip } from '@/lib/clips-library'
 import { EllipsisVertical, Film, Star } from 'lucide-react'
@@ -17,10 +16,11 @@ type ClipTileProps = {
   dragging: boolean
   onPointerDown: (clip: LibraryClip, event: PointerEvent) => void
   onOpenSheet: (clip: LibraryClip) => void
+  onPreview: (clip: LibraryClip) => void
 }
 
 /** Portrait clip card: preview with CC/duration badges, title, project · age and the ⋮ menu. */
-export function ClipTile({ clip, projectName, commands, mobile, dragging, onPointerDown, onOpenSheet }: ClipTileProps) {
+export function ClipTile({ clip, projectName, commands, mobile, dragging, onPointerDown, onOpenSheet, onPreview }: ClipTileProps) {
   const t = useTranslations('clipsLibrary')
   const locale = useLocale()
   const [broken, setBroken] = useState(false)
@@ -51,11 +51,14 @@ export function ClipTile({ clip, projectName, commands, mobile, dragging, onPoin
         >
           <Star aria-hidden="true" fill={clip.favorite ? 'currentColor' : 'none'} strokeWidth={2} />
         </button>
-        <Link
-          href={`/dashboard/clips/${encodeURIComponent(clip.id)}`}
+        <button
+          type="button"
           className={`${styles.thumb} ${styles.focus}`}
           aria-label={t('open', { title: clip.title })}
+          aria-haspopup="dialog"
           draggable={false}
+          onClick={() => onPreview(clip)}
+          data-clip-preview-open=""
         >
           {clip.thumbnailUrl && !broken ? (
             <img src={clip.thumbnailUrl} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBroken(true)} />
@@ -71,7 +74,7 @@ export function ClipTile({ clip, projectName, commands, mobile, dragging, onPoin
             </span>
           )}
           <span className={styles.duration}>{formatClipLength(clip.duration)}</span>
-        </Link>
+        </button>
       </div>
       <div className={styles.clipBody}>
         <span className={styles.clipCopy}>

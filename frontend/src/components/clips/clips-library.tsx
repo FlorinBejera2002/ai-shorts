@@ -6,6 +6,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import type { ClipsLibrary, LibraryClip } from '@/lib/clips-library'
 import { useState } from 'react'
 import { ClipActionsSheet } from './clip-actions'
+import { ClipPreviewDialog } from './clip-preview-dialog'
 import { ClipsBrowser, type BrowserProps } from './clips-browser'
 import { DeleteClipDialog, DeleteProjectDialog, ProjectNameDialog } from './clips-dialogs'
 import { ClipDragGhost } from './clips-feedback'
@@ -31,6 +32,7 @@ export function ClipsLibraryPage() {
   const { drag, ghostRef, start } = useClipDrag((clip, projectId) => void commands.move(clip, projectId))
   const [sheetClip, setSheetClip] = useState<LibraryClip | null>(null)
   const [sheetProjectId, setSheetProjectId] = useState<string | null>(null)
+  const [previewClip, setPreviewClip] = useState<LibraryClip | null>(null)
   const targetName = drag?.targetId ? (library?.collections.find((project) => project.id === drag.targetId)?.name ?? null) : null
 
   const browser: Omit<BrowserProps, 'library'> = {
@@ -45,6 +47,7 @@ export function ClipsLibraryPage() {
     projectCommands: commands.projectCommands,
     onPointerDown: start,
     onOpenSheet: setSheetClip,
+    onPreview: setPreviewClip,
     onProjectMenu: setSheetProjectId
   }
 
@@ -59,6 +62,7 @@ export function ClipsLibraryPage() {
         commands={commands.projectCommands}
         onClose={() => setSheetProjectId(null)}
       />
+      <ClipPreviewDialog clip={previewClip} mobile={mobile} onClose={() => setPreviewClip(null)} />
       <ClipsDialogs mobile={mobile} dialogs={commands.dialogs} />
     </div>
   )

@@ -35,18 +35,16 @@ export function HomeDashboard() {
         </>
       ) : (
         <>
-          <div className={styles.row}>
-            <HomeHero />
+          <HomeHero />
+          <div className={styles.trio}>
             <HomeWorkCard />
-          </div>
-          <div className={styles.row}>
+            <HomeScheduledCard />
             <HomeStats
               clipCount={data.metrics.clipCount}
               jobCount={data.metrics.jobCount}
               durationMinutes={data.metrics.durationMinutes}
               activity={data.metrics.activity ?? []}
             />
-            <HomeScheduledCard />
           </div>
           <HomeRecentClips clips={data.recentClips} />
         </>
