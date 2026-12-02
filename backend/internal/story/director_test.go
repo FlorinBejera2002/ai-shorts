@@ -332,6 +332,35 @@ func TestWrongCaptionsAreCorrectedWhereTwoAccountsAgree(t *testing.T) {
 	}
 }
 
+func TestRecognisedSpeechSurvivesListenersWhoHearNothing(t *testing.T) {
+	media := &listeningMedia{accounts: []map[int]string{{0: ""}, {0: ""}}}
+	media.edits = [][]DirectorEdit{directedShots("a", [2]float64{1, 3})}
+	req := directedRequest()
+	req.Options.CaptionMode = "all"
+	plan, assets, err := CompileDirectedEdit(media.edits[0][0], req, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := indexCandidates(assets)[plan.Blocks[0].CandidateID].Text
+	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), req, &memoryCheckpoints{})
+	if err != nil || want == "" || joinWords(result.Best.Timeline[0].Words) != want {
+		t.Fatalf("%v want %q got %+v", err, want, result.Best.Timeline[0].Words)
+	}
+}
+
+func TestSpeechWrittenWithoutSpacesKeepsItsTimes(t *testing.T) {
+	recognised := []Word{{"我们", 0, 1}, {"明天", .99, 2}, {"去", 2, 3}}
+	if words, fits := timeSpeech([]string{"我们明天去。"}, recognised, Asset{}, 0, 3); !fits || len(words) != 3 || words[1].Start != .99 {
+		t.Fatalf("%v %+v", fits, words)
+	}
+	if _, fits := timeSpeech([]string{"我们今天去"}, recognised, Asset{}, 0, 3); fits {
+		t.Fatal("a whole sentence became one word")
+	}
+	if words, fits := timeSpeech([]string{"a", "b"}, []Word{{"a", 0, 1}, {"b", .99, 2}}, Asset{}, 0, 3); !fits || words[1].Start != 1 {
+		t.Fatalf("overlap: %+v", words)
+	}
+}
+
 func TestAgreedSpeech(t *testing.T) {
 	recognised := []Word{{"Ce?", 1, 1.2}, {"Sardine", 1.3, 1.8}, {"în", 1.9, 2}, {"Dacă", 4, 4.2}, {"te", 4.25, 4.3}, {"uiți", 4.35, 4.7}}
 	for name, test := range map[string]struct {

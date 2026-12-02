@@ -33,6 +33,13 @@ func (s *runState) proofread(ctx context.Context, draft directedDraft) directedD
 	if !ok || EffectiveCaptionMode(s.req.Options) == "off" || UsesMusicOnlyAudio(s.req.Options) {
 		return draft
 	}
+	// Two listeners and the final review; a clip nobody reviewed is worse than an
+	// uncorrected word.
+	if s.budget.calls+3 > s.budget.max {
+		return draft
+	}
+	// Cuts that an earlier version already uses keep its words.
+	settled := indexCandidates(s.req.Assets)
 	candidates, assets := map[string]*Candidate{}, map[string]Asset{}
 	for i := range draft.assets {
 		assets[draft.assets[i].ID] = draft.assets[i]
@@ -43,7 +50,10 @@ func (s *runState) proofread(ctx context.Context, draft directedDraft) directedD
 	var shots []int
 	for i, entry := range draft.version.Timeline {
 		candidate := candidates[entry.CandidateID]
-		if candidate == nil || entry.Audio == nil || candidate.Proofread {
+		if candidate == nil || entry.Audio == nil {
+			continue
+		}
+		if _, used := settled[candidate.ID]; used {
 			continue
 		}
 		asset := assets[candidate.SourceID]
@@ -71,7 +81,9 @@ func (s *runState) proofread(ctx context.Context, draft directedDraft) directedD
 			}
 		}
 		text, agreed := agreedSpeech(recognised, heard)
-		if !agreed {
+		// Listeners may miss a quiet line; their silence does not outweigh words
+		// that were recognised with confidence.
+		if !agreed || len(text) == 0 && len(candidate.Words) > 0 {
 			continue
 		}
 		words, fits := timeSpeech(text, recognised, asset, candidate.In, candidate.Out)
@@ -216,6 +228,14 @@ func timeSpeech(text []string, recognised []Word, asset Asset, in, out float64) 
 	for i, word := range recognised {
 		original[i] = word.Text
 	}
+	if len(text) != len(recognised) {
+		if spokenForm(strings.Join(text, "")) == spokenForm(strings.Join(original, "")) {
+			return recognised, true // The same words, only divided differently.
+		}
+		if strings.ContainsFunc(strings.Join(text, ""), writtenWithoutSpaces) {
+			return nil, false // Without spaces there are no words to align.
+		}
+	}
 	words := make([]Word, 0, len(text))
 	nextText, nextWord, from := 0, 0, in
 	place := func(untilText, untilWord int, until float64) bool {
@@ -249,10 +269,15 @@ func timeSpeech(text []string, recognised []Word, asset Asset, in, out float64) 
 		if !place(pair[0], pair[1], anchor.Start) {
 			return nil, false
 		}
-		words = append(words, Word{Text: text[pair[0]], Start: anchor.Start, End: anchor.End})
-		nextText, nextWord, from = pair[0]+1, pair[1]+1, anchor.End
+		start := max(from, anchor.Start) // Recognised words may overlap slightly.
+		words = append(words, Word{Text: text[pair[0]], Start: start, End: max(start+.001, anchor.End)})
+		nextText, nextWord, from = pair[0]+1, pair[1]+1, words[len(words)-1].End
 	}
 	return words, place(len(text), len(recognised), out)
+}
+
+func writtenWithoutSpaces(r rune) bool {
+	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Thai, unicode.Lao, unicode.Khmer, unicode.Myanmar)
 }
 
 // voiceBounds narrows a gap to the measured voice inside it.
