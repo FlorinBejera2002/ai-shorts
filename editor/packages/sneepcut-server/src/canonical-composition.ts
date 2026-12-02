@@ -565,7 +565,7 @@ function timing(start: number, duration: number, track: number) {
 /**
  * A fitted picture (the whole source or a cropped part of it) whose shape differs
  * from the frame, e.g. 16:9 or a square in 9:16, gets a blurred, frame-filling copy
- * of the source behind it instead of black bars.
+ * of itself behind it instead of black bars.
  */
 function needsBlurFill(
   scene: CanonicalScene,
@@ -588,10 +588,25 @@ function cropWindowStyle(
   const height = Math.min(100, 100 / ratio);
   return `position:absolute;overflow:hidden;width:${width}%;height:${height}%;left:${(100 - width) / 2}%;top:${(100 - height) / 2}%`;
 }
+/** The middle of a cropped picture that covers the whole frame behind it. */
+function fillWindow(
+  crop: CanonicalCrop,
+  plan: Pick<CanonicalCompositionPlan, "width" | "height">,
+): CanonicalCrop {
+  const ratio = plan.width / plan.height;
+  const width = Math.min(crop.width, crop.height * ratio);
+  const height = width / ratio;
+  return {
+    x: crop.x + (crop.width - width) / 2,
+    y: crop.y + (crop.height - height) / 2,
+    width,
+    height,
+  };
+}
 function blurFillStyle(frameWidth: number) {
   const radius = Math.max(8, Math.round(frameWidth * 0.04));
   // The scale pushes the soft blur edge outside the frame so no dark rim shows.
-  return `object-fit:cover;filter:blur(${radius}px) brightness(0.8);transform:scale(1.12)`;
+  return `filter:blur(${radius}px) brightness(0.8);transform:scale(1.12)`;
 }
 function document(
   title: string,
@@ -737,8 +752,13 @@ export function compileCanonicalComposition(
       )
       .join("");
     const fillId = `${root}-fill`;
+    const fillCrop = scene.crop && fillWindow(scene.crop, plan);
+    const fillFit = fillCrop ? cropStyle(fillCrop) : "object-fit:cover";
+    const fillArea = fillCrop
+      ? ` data-fill-crop="${[fillCrop.x / asset.width!, fillCrop.y / asset.height!, fillCrop.width / asset.width!, fillCrop.height / asset.height!].map((value) => value.toFixed(5)).join(" ")}"`
+      : "";
     const fill = needsBlurFill(scene, asset, plan)
-      ? `<video id="${fillId}" class="clip canonical-video canonical-fill" data-label="Background" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false" ${media(scene.asset_id)} style="${blurFillStyle(plan.width)}" aria-hidden="true" muted playsinline preload="metadata"></video>`
+      ? `<video id="${fillId}" class="clip canonical-video canonical-fill" data-label="Background" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false"${fillArea} ${media(scene.asset_id)} style="${fillFit};${blurFillStyle(plan.width)}" aria-hidden="true" muted playsinline preload="metadata"></video>`
       : "";
     const picture = `<video id="${videoId}" class="clip canonical-video source-video" data-canonical-scene="${scene.id}" data-canonical-asset="${scene.asset_id}" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false" ${media(scene.asset_id)} style="${style}" muted playsinline preload="metadata"></video>`;
     const framed =

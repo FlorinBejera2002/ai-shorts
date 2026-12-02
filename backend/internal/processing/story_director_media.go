@@ -42,9 +42,9 @@ func (p *Processor) directorMedia(ctx context.Context, request story.Request, la
 	if total > directorReelMaxSeconds {
 		return p.directorStills(ctx, dir, labels, total)
 	}
-	identity := []any{"director-reel-1"}
+	identity := []any{"director-reel-2"}
 	for _, asset := range labels.sources {
-		identity = append(identity, asset.ID, asset.ProxyKey)
+		identity = append(identity, asset.ID, asset.ProxyKey, asset.Picture)
 	}
 	key := "work/" + request.ID + "/director/" + storyDigest(identity) + ".mp4"
 	reel := filepath.Join(dir, "reel.mp4")
@@ -84,7 +84,7 @@ func (p *Processor) buildDirectorReel(ctx context.Context, dir, reel string, lab
 			return err
 		}
 		part := filepath.Join(dir, fmt.Sprintf("part-%d.mp4", i))
-		picture := fmt.Sprintf("scale=%[1]d:%[1]d:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=%[1]d:%[1]d:(ow-iw)/2:(oh-ih)/2,fps=5,setsar=1", directorReelSide)
+		picture := pictureFilter(asset) + fmt.Sprintf("scale=%[1]d:%[1]d:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=%[1]d:%[1]d:(ow-iw)/2:(oh-ih)/2,fps=5,setsar=1", directorReelSide)
 		clock := fmt.Sprintf(",drawtext=textfile=%s:fontsize=26:fontcolor=yellow:box=1:boxcolor=black@0.7:boxborderw=5:x=6:y=6", filepath.Base(text))
 		args := func(filter string) []string {
 			args := []string{"-i", source}
@@ -213,8 +213,7 @@ func (p *Processor) renderDraft(ctx context.Context, dir, file string, timeline 
 		fitted := fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", width, height, width, height)
 		picture := fitted
 		if crop := framingCrop(entry.Framing, source, width, height, 0); crop != nil {
-			w, h := float64(source.Width), float64(source.Height)
-			picture = fmt.Sprintf("crop=iw*%.5f:ih*%.5f:iw*%.5f:ih*%.5f,", crop.Width/w, crop.Height/h, crop.X/w, crop.Y/h)
+			picture = cropFilter(*crop, source)
 			if framingFills(entry.Framing) {
 				picture += fmt.Sprintf("scale=%d:%d", width, height)
 			} else {
@@ -250,12 +249,21 @@ func (p *Processor) renderDraft(ctx context.Context, dir, file string, timeline 
 }
 
 // framingCrop is the source rectangle shown for a framing at a point of its
-// push-in (progress 0..1). Nil keeps the complete picture.
+// push-in (progress 0..1). Framings count from the visible picture, without
+// recorded black bars. Nil keeps the complete recording.
 func framingCrop(framing *story.Framing, source story.Asset, width, height int, progress float64) *studioCrop {
-	if framing == nil || source.Width <= 0 || source.Height <= 0 || width <= 0 || height <= 0 {
+	if source.Width <= 0 || source.Height <= 0 || width <= 0 || height <= 0 {
 		return nil
 	}
-	w, h, ratio := float64(source.Width), float64(source.Height), float64(width)/float64(height)
+	picture := source.VisiblePicture()
+	var complete *studioCrop
+	if source.Picture != nil {
+		complete = &studioCrop{X: picture.X, Y: picture.Y, Width: picture.Width, Height: picture.Height}
+	}
+	if framing == nil {
+		return complete
+	}
+	w, h, ratio := picture.Width, picture.Height, float64(width)/float64(height)
 	zoom := framing.Zoom
 	if zoom <= 0 {
 		zoom = 1
@@ -272,18 +280,18 @@ func framingCrop(framing *story.Framing, source story.Asset, width, height int, 
 	}
 	cropW, cropH = min(w, cropW/zoom), min(h, cropH/zoom)
 	if cropW >= w-1 && cropH >= h-1 && math.Abs(w/h/ratio-1) > .02 {
-		return nil
+		return complete
 	}
 	// A face sits a little above the middle of a well framed shot.
 	x := min(w-cropW, max(0, framing.FocusX*w-cropW/2))
 	y := min(h-cropH, max(0, framing.FocusY*h-cropH*.45))
 	round := func(v float64) float64 { return math.Floor(v*1000) / 1000 }
-	return &studioCrop{X: round(x), Y: round(y), Width: round(cropW), Height: round(cropH)}
+	return &studioCrop{X: round(picture.X + x), Y: round(picture.Y + y), Width: round(cropW), Height: round(cropH)}
 }
 
 // framingFills reports whether a framing covers the whole output.
 func framingFills(framing *story.Framing) bool {
-	return framing == nil || framing.Zoom <= 0 || framing.Zoom >= 1
+	return framing != nil && (framing.Zoom <= 0 || framing.Zoom >= 1)
 }
 
 // framingKeyframes animates a push-in frame by frame: Studio applies crop

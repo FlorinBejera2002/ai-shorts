@@ -60,13 +60,22 @@ describe("prepared blurred backgrounds", () => {
     const plan = canonicalFixture();
     plan.width = 180;
     plan.height = 320;
-    delete plan.scenes[0]!.crop;
+    plan.scenes[0]!.crop = { x: 0, y: 40, width: 640, height: 280 };
     plan.scenes[0]!.fit = "contain";
     const paths = new Map(plan.assets.map(({ id }) => [id, `assets/${id}.mp4`]));
     const output = compileCanonicalComposition(plan, paths);
     const directory = await project(output.files.get("source-scene-1.html")!);
     await writeFile(join(directory, "index.html"), output.html);
-    expect(await prepareBlurFills(directory, async () => ({ ok: true, output: "bt709" }))).toBe(1);
-    expect(await read(directory)).toContain('src="assets/blur-source-scene-1.mp4"');
+    const commands: string[][] = [];
+    const prepared = await prepareBlurFills(directory, async (command) => {
+      commands.push(command);
+      return { ok: true, output: "bt709" };
+    });
+    expect(prepared).toBe(1);
+    // The background repeats the middle of the shown part, never the bars around it.
+    expect(commands[1]!.join(" ")).toContain("crop=iw*0.24609:ih*0.77778:iw*0.37695:ih*0.11111,");
+    const html = await read(directory);
+    expect(html).toContain('src="assets/blur-source-scene-1.mp4"');
+    expect(html).toContain('style="object-fit:cover;transform:scale(1.12)"');
   });
 });

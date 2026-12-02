@@ -89,7 +89,7 @@ func (p *Processor) RenderStory(ctx context.Context, request story.Request, vers
 				scene.Fit = "cover"
 			}
 		}
-		if crop := framingCrop(entry.Framing, source, plan.Width, plan.Height, 0); crop != nil {
+		if crop := framingCrop(entry.Framing, source, plan.Width, plan.Height, 0); crop != nil && (entry.Framing != nil || scene.Crop == nil) {
 			scene.Crop = crop
 			if framingFills(entry.Framing) {
 				scene.Fit = "cover"

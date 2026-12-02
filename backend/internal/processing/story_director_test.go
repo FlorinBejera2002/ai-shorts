@@ -339,3 +339,73 @@ func TestPartialFramingShowsMoreThanAFullCrop(t *testing.T) {
 		t.Fatalf("%+v", whole)
 	}
 }
+
+func TestRecordedBlackBarsAreCutOff(t *testing.T) {
+	p, _, dir := storyTestProcessor(t)
+	ctx := context.Background()
+	asset := directorTestSource(t, p, dir, "bars", 0, false, "640x360", "")
+	if picture := analysedPicture(t, p, dir, asset); picture != nil {
+		t.Fatalf("a full picture was cut: %+v", picture)
+	}
+	file := filepath.Join(dir, "barred.mp4")
+	if err := p.ffmpeg(ctx, dir, "-i", filepath.Join(dir, "bars.mp4"), "-vf", "pad=640:480:0:60", "-c:v", "libx264", "-pix_fmt", "yuv420p", file); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.storage.Save(ctx, file, "sources/directed/barred.mp4", "video/mp4"); err != nil {
+		t.Fatal(err)
+	}
+	barred, err := p.Inspect(ctx, "sources/directed/barred.mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	barred.ID = "barred"
+	if _, err = p.prepareStoryProxy(ctx, dir, "directed", &barred, story.DefaultOptions()); err != nil {
+		t.Fatal(err)
+	}
+	barred.Picture = analysedPicture(t, p, dir, barred)
+	if barred.Picture == nil || math.Abs(barred.Picture.Y-62) > 3 || math.Abs(barred.Picture.Height-356) > 6 || barred.Picture.Width != 640 {
+		t.Fatalf("%+v", barred.Picture)
+	}
+	inside := func(crop *studioCrop) bool {
+		return crop != nil && crop.Y >= barred.Picture.Y-.01 && crop.Y+crop.Height <= barred.Picture.Y+barred.Picture.Height+.01
+	}
+	for _, framing := range []*story.Framing{nil, {FocusX: .5, FocusY: 0, Zoom: 1}, {FocusX: 1, FocusY: 1, Zoom: .6}, {FocusX: .5, FocusY: 1, Zoom: 1.3}} {
+		if crop := framingCrop(framing, barred, 1080, 1920, 0); !inside(crop) {
+			t.Fatalf("%+v shows the bars: %+v", framing, crop)
+		}
+	}
+	if framingFills(nil) {
+		t.Fatal("a complete picture does not fill a vertical clip")
+	}
+}
+
+func analysedPicture(t *testing.T, p *Processor, dir string, asset story.Asset) *story.Picture {
+	t.Helper()
+	proxy, err := p.storyMaterialize(context.Background(), dir, asset.ProxyKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := p.probe(context.Background(), proxy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p.storyPicture(context.Background(), dir, proxy, info, asset)
+}
+
+func TestDarkFootageIsNotMistakenForBlackBars(t *testing.T) {
+	for name, test := range map[string]struct {
+		boxes []pictureBox
+		ok    bool
+	}{
+		"bars and one black frame's worth of detail": {[]pictureBox{{0, 60, 640, 420}, {0, 60, 640, 420}, {200, 90, 400, 300}}, true},
+		"narrow edge on one side":                    {[]pictureBox{{0, 0, 638, 476}}, true},
+		"night sky above a street":                   {[]pictureBox{{0, 200, 640, 480}, {0, 200, 640, 480}}, false},
+		"somebody walking on a dark stage":           {[]pictureBox{{100, 100, 300, 400}, {200, 90, 400, 400}, {340, 100, 540, 390}}, false},
+		"whole picture":                              {[]pictureBox{{0, 0, 640, 480}}, false},
+		"nothing but black":                          {nil, false},
+	} {
+		if _, ok := steadyPicture(test.boxes, 640, 480); ok != test.ok {
+			t.Errorf("%s: %v", name, ok)
+		}
+	}
+}

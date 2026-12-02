@@ -95,6 +95,7 @@ type Asset struct {
 	Duration                float64                  `json:"duration"`
 	Width                   int                      `json:"width"`
 	Height                  int                      `json:"height"`
+	Picture                 *Picture                 `json:"picture,omitempty"`
 	HasAudio                bool                     `json:"has_audio"`
 	VideoCodec              string                   `json:"video_codec,omitempty"`
 	AudioCodec              string                   `json:"audio_codec,omitempty"`
@@ -112,6 +113,23 @@ type Asset struct {
 	TranscriptProposals     []TranscriptProposal     `json:"transcript_proposals,omitempty"`
 	TranscriptReviews       []TranscriptReview       `json:"transcript_reviews,omitempty"`
 	Warnings                []string                 `json:"warnings,omitempty"`
+}
+
+// Picture is the part of a recording, in its own pixels, that shows something;
+// the rest is black bars that were recorded into the file.
+type Picture struct {
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// VisiblePicture is the whole recording unless it carries black bars.
+func (a Asset) VisiblePicture() Picture {
+	if a.Picture != nil && a.Picture.Width > 0 && a.Picture.Height > 0 {
+		return *a.Picture
+	}
+	return Picture{Width: float64(a.Width), Height: float64(a.Height)}
 }
 
 type Word struct {

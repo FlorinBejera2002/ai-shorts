@@ -85,6 +85,9 @@ export async function prepareBlurFills(projectDir: string, execute: Run = run): 
     const small = `assets/blur-${name.replace(".html", ".mp4")}`;
     const [w, h] = [even(width), even(height)];
     const level = Number(filter[2]);
+    const area = attribute(tag, "data-fill-crop")?.split(" ").map(Number);
+    if (area && (area.length !== 4 || !area.every(Number.isFinite))) continue;
+    const crop = area ? `crop=iw*${area[2]}:ih*${area[3]}:iw*${area[0]}:ih*${area[1]},` : "";
     const result = await execute([
       "/usr/bin/ffmpeg",
       "-nostdin",
@@ -99,7 +102,7 @@ export async function prepareBlurFills(projectDir: string, execute: Run = run): 
       String(duration),
       "-an",
       "-vf",
-      `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=area,crop=${w}:${h},gblur=sigma=${Number(filter[1]) / SHRINK},colorlevels=romax=${level}:gomax=${level}:bomax=${level},format=yuv420p`,
+      `${crop}scale=${w}:${h}:force_original_aspect_ratio=increase:flags=area,crop=${w}:${h},gblur=sigma=${Number(filter[1]) / SHRINK},colorlevels=romax=${level}:gomax=${level}:bomax=${level},format=yuv420p`,
       "-c:v",
       "libx264",
       "-preset",
@@ -110,6 +113,7 @@ export async function prepareBlurFills(projectDir: string, execute: Run = run): 
     ]);
     if (!result.ok) continue;
     let replaced = tag.replace(FILL_FILTER, "");
+    if (area) replaced = withAttribute(replaced, "style", "object-fit:cover;transform:scale(1.12)");
     for (const [key, value] of Object.entries({
       src: small,
       "data-start": played.from,

@@ -26,7 +26,9 @@ func (p *Processor) storyStableCrop(ctx context.Context, dir, file string, inter
 		return ""
 	}
 	ratio := float64(w) / float64(h)
-	cropW, cropH := asset.Width, asset.Height
+	picture := asset.VisiblePicture()
+	pictureX, pictureY, pictureW, pictureH := int(picture.X), int(picture.Y), int(picture.Width), int(picture.Height)
+	cropW, cropH := pictureW, pictureH
 	if float64(cropW)/float64(cropH) > ratio {
 		cropW = int(float64(cropH)*ratio) / 2 * 2
 	} else {
@@ -81,8 +83,8 @@ func (p *Processor) storyStableCrop(ctx context.Context, dir, file string, inter
 		return ""
 	}
 	sort.Float64s(centers)
-	x := max(0, min(asset.Width-cropW, int(centers[len(centers)/2])-cropW/2)) / 2 * 2
-	y := (asset.Height - cropH) / 2 / 2 * 2
+	x := max(pictureX, min(pictureX+pictureW-cropW, int(centers[len(centers)/2])-cropW/2)) / 2 * 2
+	y := (pictureY + (pictureH-cropH)/2) / 2 * 2
 	if left < float64(x) || right > float64(x+cropW) || top < float64(y) || bottom > float64(y+cropH) {
 		return ""
 	}
