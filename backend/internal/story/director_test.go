@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -299,11 +300,62 @@ func TestUncertainSpeechIsNeverCutAndNeedsAgreementForCaptions(t *testing.T) {
 	if cut.In > 6.5 || cut.In < 6.4 || len(cut.Words) != 0 {
 		t.Fatalf("uncertain speech was split or captioned: %+v", cut)
 	}
-	edit.Heard = []string{"doubt"}
-	if plan, assets, err = CompileDirectedEdit(edit, req, nil); err != nil {
+}
+
+type listeningMedia struct {
+	directingMedia
+	accounts []map[int]string
+}
+
+func (m *listeningMedia) ListenToStory(ctx context.Context, _ Request, _ Version, _ []int) ([]map[int]string, error) {
+	return m.accounts, ReserveAICall(ctx)
+}
+
+func TestWrongCaptionsAreCorrectedWhereTwoAccountsAgree(t *testing.T) {
+	media := &listeningMedia{accounts: []map[int]string{{0: "Salut la toată lumea!"}, {0: "salut la toată lumea"}}}
+	media.edits = [][]DirectorEdit{directedShots("a", [2]float64{1, 3})}
+	req := directedRequest()
+	req.Options.CaptionMode = "all"
+	req.Assets[0].VoiceIntervals = []Interval{{"a", .9, 2.4}}
+	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), req, &memoryCheckpoints{})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if heard := indexCandidates(assets)[plan.Blocks[0].CandidateID]; len(heard.Words) != 1 || heard.Text != "aici" || heard.ID == cut.ID {
-		t.Fatalf("confirmed speech lost its words: %+v", heard)
+	words := result.Best.Timeline[0].Words
+	if joinWords(words) != "Salut la toată lumea!" || result.AICalls < 2 {
+		t.Fatalf("%+v calls=%d", words, result.AICalls)
+	}
+	for i, word := range words {
+		if word.End <= word.Start || i > 0 && word.Start < words[i-1].End-1e-9 {
+			t.Fatalf("words overlap: %+v", words)
+		}
+	}
+}
+
+func TestAgreedSpeech(t *testing.T) {
+	recognised := []Word{{"Ce?", 1, 1.2}, {"Sardine", 1.3, 1.8}, {"în", 1.9, 2}, {"Dacă", 4, 4.2}, {"te", 4.25, 4.3}, {"uiți", 4.35, 4.7}}
+	for name, test := range map[string]struct {
+		heard []string
+		want  string
+		ok    bool
+	}{
+		"listeners agree":            {[]string{"Sardine în sos de tomate și dacă te uiți", "Sardine în sos de tomate, și dacă te uiți."}, "Sardine în sos de tomate și dacă te uiți", true},
+		"one confirms recognition":   {[]string{"ce sardine în dacă te uiți", "altceva cu totul"}, "ce sardine în dacă te uiți", true},
+		"nobody agrees":              {[]string{"unu doi trei", "patru cinci șase"}, "", false},
+		"both hear silence":          {[]string{"", ""}, "", true},
+		"a single different account": {[]string{"cu totul altceva"}, "", false},
+	} {
+		text, ok := agreedSpeech(recognised, test.heard)
+		if ok != test.ok || strings.Join(text, " ") != test.want {
+			t.Errorf("%s: %q %v", name, text, ok)
+		}
+	}
+	asset := Asset{ID: "a", Duration: 10, VoiceIntervals: []Interval{{"a", 1, 3.6}, {"a", 3.9, 5}}}
+	words, fits := timeSpeech(spokenTokens("Sardine în sos de tomate și dacă te uiți"), recognised, asset, .9, 5)
+	if !fits || len(words) != 9 || words[0].Start != 1.3 || words[2].Start != 2 || words[5].End > 4 || words[6].Start != 4 {
+		t.Fatalf("%+v", words)
+	}
+	if _, fits = timeSpeech(spokenTokens("Sardine în Dacă unu doi trei patru te uiți"), recognised, asset, .9, 5); fits {
+		t.Fatal("words were squeezed into a gap nobody could say them in")
 	}
 }

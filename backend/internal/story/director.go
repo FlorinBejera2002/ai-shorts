@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"slices"
 	"sort"
 	"strings"
 )
@@ -52,9 +51,6 @@ type DirectorEdit struct {
 	Summary  string         `json:"summary"`
 	Gaps     []string       `json:"gaps"`
 	Shots    []DirectorShot `json:"shots"`
-	// Heard lists transcript proposals whose exact words the director also
-	// heard. Two independent recognitions agreeing is enough for a caption.
-	Heard []string `json:"heard,omitempty"`
 }
 
 // DirectorNotes is what the director must respect beyond the request itself.
@@ -125,22 +121,20 @@ func CanDirect(options Options) bool {
 
 // SourceWords returns the verified words of a source once, in source order.
 func SourceWords(asset Asset) []Word {
-	return sourceWords(asset, func(TranscriptProposal) bool { return false })
+	return orderedWords(asset, nil)
 }
 
 // SpokenWords also includes words whose recognition is uncertain. They may not
 // become captions, but somebody says them, so no cut may fall inside them.
 func SpokenWords(asset Asset) []Word {
-	return sourceWords(asset, func(TranscriptProposal) bool { return true })
+	var uncertain []Word
+	for _, proposal := range asset.TranscriptProposals {
+		uncertain = append(uncertain, proposal.Words...)
+	}
+	return orderedWords(asset, uncertain)
 }
 
-func sourceWords(asset Asset, include func(TranscriptProposal) bool) []Word {
-	var words []Word
-	for _, proposal := range asset.TranscriptProposals {
-		if include(proposal) {
-			words = append(words, proposal.Words...)
-		}
-	}
+func orderedWords(asset Asset, words []Word) []Word {
 	for _, candidate := range asset.Candidates {
 		if !DirectedCandidate(candidate) {
 			words = append(words, candidate.Words...)
@@ -292,10 +286,7 @@ func CompileDirectedEdit(edit DirectorEdit, req Request, avoid []Interval) (Plan
 		asset, _ := usable(shot.SourceID)
 		var words, certain []Word
 		if !UsesMusicOnlyAudio(req.Options) {
-			words = SpokenWords(asset)
-			certain = sourceWords(asset, func(proposal TranscriptProposal) bool {
-				return proposal.TimingVerified && slices.Contains(edit.Heard, proposal.ID)
-			})
+			words, certain = SpokenWords(asset), SourceWords(asset)
 		}
 		in, out, _ := snapShot(words, shot.In, min(shot.Out, asset.Duration), asset.Duration)
 		spoken := cutWords(certain, in, out)
@@ -303,9 +294,6 @@ func CompileDirectedEdit(edit DirectorEdit, req Request, avoid []Interval) (Plan
 			continue
 		}
 		candidate := directedCandidate(asset, in, out, spoken, shot.Reason)
-		if len(edit.Heard) > 0 && len(spoken) > len(cutWords(SourceWords(asset), in, out)) {
-			candidate.ID += "-heard" // The same cut without these words may exist.
-		}
 		if _, repeated := selectedBlock(plan, candidate.ID); repeated {
 			continue
 		}

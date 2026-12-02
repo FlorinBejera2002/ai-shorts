@@ -140,12 +140,16 @@ func (p *Processor) storyCaptions(ctx context.Context, dir string, request story
 // storyCaptionsIncomplete reports whether an edit plays uncertain speech of this
 // source without its words. Doubts outside the edit do not matter to it.
 func storyCaptionsIncomplete(asset story.Asset, timeline []story.Entry) bool {
-	if len(asset.TranscriptProposals) == 0 {
-		return true // The source has doubts that are not tied to a phrase.
+	proofread := map[string]bool{}
+	for _, candidate := range asset.Candidates {
+		proofread[candidate.ID] = candidate.Proofread
 	}
 	for _, entry := range timeline {
-		if entry.Audio == nil || entry.Audio.SourceID != asset.ID {
+		if entry.Audio == nil || entry.Audio.SourceID != asset.ID || proofread[entry.CandidateID] {
 			continue
+		}
+		if len(asset.TranscriptProposals) == 0 {
+			return true // The source has doubts that are not tied to a phrase.
 		}
 		shift := entry.OutputIn - entry.Audio.In
 		for _, proposal := range asset.TranscriptProposals {

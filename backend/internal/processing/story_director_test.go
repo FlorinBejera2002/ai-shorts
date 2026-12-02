@@ -273,23 +273,37 @@ func TestHeardActionsAreNotTimedFromPictures(t *testing.T) {
 	}
 }
 
-func TestUncertainWordsCountOnlyWhenTheDirectorHearsTheSame(t *testing.T) {
-	asset := story.Asset{ID: "car", Duration: 30, TranscriptProposals: []story.TranscriptProposal{
-		{ID: "same", Words: []story.Word{{Text: "Iar", Start: 6.94, End: 7}, {Text: "aici", Start: 7.1, End: 7.4}}, TimingVerified: true},
-		{ID: "other", Words: []story.Word{{Text: "nu", Start: 12, End: 12.2}}, TimingVerified: true},
-		{ID: "untimed", Words: []story.Word{{Text: "da", Start: 20, End: 20.2}}},
-	}}
-	labels := newDirectorLabels([]story.Asset{asset})
-	heard := heardProposals([]directorDoubt{{"S1", 7, "iar, aici"}, {"S1", 12, "nu e"}, {"S1", 20, "da"}}, labels)
-	if len(heard) != 1 || heard[0] != "same" {
-		t.Fatalf("%v", heard)
+type hearingReviewer struct{ reply string }
+
+func (r hearingReviewer) ReviewMedia(context.Context, string, []aiprovider.MediaPart) (string, error) {
+	return r.reply, nil
+}
+
+func (r hearingReviewer) Generate(context.Context, string) (string, error) { return "", nil }
+
+func TestListenersReportOnlyTheShotsTheyWereAskedAbout(t *testing.T) {
+	p, _, dir := storyTestProcessor(t)
+	asset := directorTestSource(t, p, dir, "talk", 0, true, "320x180", "0.1")
+	p.ai = hearingReviewer{`{"shots":[{"shot":1,"text":" Bună  ziua "},{"shot":2,"text":"x"}]}`}
+	draft := story.Version{Timeline: []story.Entry{{Video: story.Interval{SourceID: "talk", In: 0, Out: 1}, Audio: &story.Interval{SourceID: "talk", In: 0, Out: 1}, OutputOut: 1}}}
+	accounts, err := p.ListenToStory(context.Background(), story.Request{ID: "directed", Options: story.DefaultOptions(), Assets: []story.Asset{asset}}, draft, []int{0})
+	if err != nil || len(accounts) != 2 || len(accounts[0]) != 1 || accounts[0][0] != "Bună ziua" {
+		t.Fatalf("%v %+v", err, accounts)
 	}
-	entry := story.Entry{Audio: &story.Interval{SourceID: "car", In: 6, Out: 9}, OutputIn: 0}
-	if !storyCaptionsIncomplete(asset, []story.Entry{entry}) {
-		t.Fatal("missing captions were not reported")
+}
+
+func TestCaptionWarningsConcernOnlyTheEdit(t *testing.T) {
+	asset := story.Asset{ID: "car", Candidates: []story.Candidate{{ID: "cut"}}, TranscriptProposals: []story.TranscriptProposal{{Words: []story.Word{{Text: "Iar", Start: 6.9, End: 7}}}}}
+	timeline := []story.Entry{{CandidateID: "cut", Audio: &story.Interval{SourceID: "car", In: 6, Out: 9}}}
+	if !storyCaptionsIncomplete(asset, timeline) {
+		t.Fatal("a missing caption was not reported")
 	}
-	entry.Words = []story.Word{{Text: "Iar", Start: .94, End: 1}, {Text: "aici", Start: 1.1, End: 1.4}}
-	if storyCaptionsIncomplete(asset, []story.Entry{entry}) {
-		t.Fatal("doubts outside the edit were reported")
+	asset.Candidates[0].Proofread = true
+	if storyCaptionsIncomplete(asset, timeline) {
+		t.Fatal("proofread speech was reported")
+	}
+	asset.Candidates[0].Proofread, timeline[0].Audio.In = false, 8
+	if storyCaptionsIncomplete(asset, timeline) {
+		t.Fatal("a doubt outside the edit was reported")
 	}
 }

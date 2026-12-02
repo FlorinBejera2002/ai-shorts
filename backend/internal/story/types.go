@@ -138,6 +138,8 @@ type Candidate struct {
 	VisualScore  float64       `json:"visual_score"`
 	Confidence   float64       `json:"confidence"`
 	Reason       string        `json:"reason"`
+	// Proofread words were settled by listening to the cut, not by recognition alone.
+	Proofread bool `json:"proofread,omitempty"`
 }
 
 type Block struct {
