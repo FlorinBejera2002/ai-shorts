@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"sneepcut/backend-go/internal/aiprovider"
 	"sneepcut/backend-go/internal/story"
@@ -82,4 +83,35 @@ type nativeRouting struct{ taskProvider }
 
 func (n *nativeRouting) NativeModels(context.Context) (map[aiprovider.Task]string, error) {
 	return map[aiprovider.Task]string{}, nil
+}
+
+type flakyTranscriber struct {
+	fixedTranscriber
+	failures []error
+}
+
+func (f *flakyTranscriber) Transcribe(context.Context, []byte, string, string) (aiprovider.Transcript, error) {
+	f.calls++
+	if f.calls <= len(f.failures) {
+		return aiprovider.Transcript{}, f.failures[f.calls-1]
+	}
+	return aiprovider.Transcript{Language: "ro"}, nil
+}
+
+func TestTranscriptionSurvivesABriefOutageOnly(t *testing.T) {
+	delays := hostedTranscriptionRetryDelays
+	hostedTranscriptionRetryDelays = []time.Duration{0, 0}
+	t.Cleanup(func() { hostedTranscriptionRetryDelays = delays })
+	brief := &flakyTranscriber{failures: []error{aiprovider.ErrUnavailable}}
+	if part, err := transcribeChunk(context.Background(), brief, nil, "ro"); err != nil || part.Language != "ro" || brief.calls != 2 {
+		t.Fatalf("%v after %d calls", err, brief.calls)
+	}
+	long := &flakyTranscriber{failures: []error{aiprovider.ErrUnavailable, aiprovider.ErrUnavailable, aiprovider.ErrUnavailable}}
+	if _, err := transcribeChunk(context.Background(), long, nil, "ro"); !errors.Is(err, aiprovider.ErrUnavailable) || long.calls != 3 {
+		t.Fatalf("%v after %d calls", err, long.calls)
+	}
+	credit := &flakyTranscriber{failures: []error{&aiprovider.RequestError{StatusCode: 402}}}
+	if _, err := transcribeChunk(context.Background(), credit, nil, "ro"); err == nil || credit.calls != 1 {
+		t.Fatalf("a permanent failure was repeated: %d calls", credit.calls)
+	}
 }

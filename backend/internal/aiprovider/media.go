@@ -34,7 +34,22 @@ const MaxReviewBytes = 12 << 20
 // Providers send headers at once and the answer only when the model finishes;
 // a multi-source story needs well over 90 s, and an editor thinking through
 // ten minutes of footage several minutes.
-const MediaReviewTimeout = 360 * time.Second
+const MediaReviewTimeout = 480 * time.Second
+
+// ErrMediaTimeout means the model was still thinking when its time ran out.
+var ErrMediaTimeout = errors.New("media reviewer did not finish its response in time")
+
+type briefThinkingKey struct{}
+
+// WithBriefThinking asks a reasoning model for a faster answer.
+func WithBriefThinking(ctx context.Context) context.Context {
+	return context.WithValue(ctx, briefThinkingKey{}, true)
+}
+
+func BriefThinking(ctx context.Context) bool {
+	brief, _ := ctx.Value(briefThinkingKey{}).(bool)
+	return brief
+}
 
 func ValidateMedia(parts []MediaPart) error {
 	if len(parts) == 0 || len(parts) > 512 {
@@ -82,6 +97,10 @@ func MediaJSON(ctx context.Context, client *http.Client, endpoint string, header
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
+		var timeout interface{ Timeout() bool }
+		if errors.As(err, &timeout) && timeout.Timeout() {
+			return nil, ErrMediaTimeout
+		}
 		return nil, ErrUnavailable
 	}
 	defer response.Body.Close()
@@ -90,7 +109,10 @@ func MediaJSON(ctx context.Context, client *http.Client, endpoint string, header
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, (2<<20)+1))
 	if err != nil {
-		return nil, errors.New("media reviewer did not finish its response in time")
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, ErrMediaTimeout
 	}
 	if len(data) > 2<<20 {
 		return nil, errors.New("media reviewer returned an invalid response")

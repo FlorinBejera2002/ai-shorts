@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"sneepcut/backend-go/internal/aiprovider"
 	"sneepcut/backend-go/internal/story"
 )
 
@@ -153,5 +154,28 @@ func TestDirectorReplyUsesOnlyKnownFootage(t *testing.T) {
 	}
 	if _, err = parseDirectorReply("no", labels); err == nil {
 		t.Fatal("prose accepted as an edit")
+	}
+}
+
+type slowDirector struct{ brief []bool }
+
+func (d *slowDirector) ReviewMedia(ctx context.Context, _ string, _ []aiprovider.MediaPart) (string, error) {
+	d.brief = append(d.brief, aiprovider.BriefThinking(ctx))
+	if len(d.brief) == 1 {
+		return "", aiprovider.ErrMediaTimeout
+	}
+	return `{"edits":[{"shots":[{"source":"S1","in":0,"out":1}]}]}`, nil
+}
+
+func (d *slowDirector) Generate(context.Context, string) (string, error) { return "", nil }
+
+func TestDirectorThatRunsOutOfTimeLooksAgainBriefly(t *testing.T) {
+	p, _, dir := storyTestProcessor(t)
+	asset := directorTestSource(t, p, dir, "slow", 0, false, "320x180", "")
+	director := &slowDirector{}
+	p.ai = director
+	edits, err := p.DirectStory(context.Background(), story.Request{ID: "directed", Options: story.DefaultOptions(), Assets: []story.Asset{asset}}, story.DirectorNotes{})
+	if err != nil || len(edits) != 1 || len(director.brief) != 2 || director.brief[0] || !director.brief[1] {
+		t.Fatalf("%v %+v %+v", err, edits, director.brief)
 	}
 }

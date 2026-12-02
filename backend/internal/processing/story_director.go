@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"unicode/utf8"
 
@@ -23,7 +24,7 @@ DECIDE WHAT KIND OF FOOTAGE THIS IS and edit it accordingly:
 - Interview or conversation: build each exchange as question then best answer; keep reactions; never join words of different people or different questions into a statement nobody made.
 - Product, work process or before/after: show the result or the most striking detail first when order allows, then the process in distinct steps, then a clean full view. Alternate wide, medium and detail shots. Cut on movement.
 - Vlog, trip, family, sport or event without continuous speech: tell a small story with a beginning, a build and an ending. Choose peaks of action and real reactions, vary places, people and shot sizes, keep the line people actually say when it is warm or funny. Action needs its preparation and its result: never cut before the hit, jump, catch or laugh has landed.
-PACING: the first two seconds must already show something worth watching. Shots without speech usually last 1.2 to 3.5 seconds, longer only while something is developing. Spoken shots last as long as the thought. Vary the rhythm; let one or two moments breathe. The last shot must feel like an ending (a conclusion, a smile, a wide view), never an interrupted sentence or movement.
+PACING: the first two seconds must already show something worth watching. Shots without speech usually last 1.2 to 3.5 seconds, longer only while something is developing. Spoken shots last as long as the thought, but a pause longer than about 0.6 seconds inside speech is dead air: end the shot in the pause and continue with a new shot of the same source after it, even inside one sentence, unless the picture shows something worth waiting for. One unchanged picture rarely holds attention for more than 5 seconds, so split longer speech at a short pause and change framing or use a cutaway. Vary the rhythm; let one or two moments breathe. The last shot must feel like an ending (a conclusion, a smile, a wide view), never an interrupted sentence or movement.
 SOUND: what people hear decides whether an edit feels professional. Start and end spoken shots at sentence boundaries. Avoid windows with handling noise, wind bursts or half words from somebody off camera. A cut in the middle of audible speech is forbidden.
 FRAMING: focus_x and focus_y are the subject's centre in the source picture (0,0 is top left, 1,1 is bottom right; for a face use the point between the eyes). zoom 1 is the widest crop filling the output format; use up to 1.3, and end_zoom slightly above zoom for a slow push-in on one or two key moments only. framing null shows the complete picture; when its shape differs from the output, the rest is filled with a blurred copy, so a landscape shot shown complete in a vertical clip covers only a third of a phone screen and its people look tiny. For landscape footage in a vertical or square clip give most shots a framing that fills the screen: frame one player, one speaker, one pair of hands at a time, cut between them like several cameras would, and follow where the action is by splitting a long take into shots with different focus. Use null only for a short establishing view or an action that truly needs the whole width, for about a third of the clip at most. Never crop away a face, a hand doing the work, a ball in play or the product.
 TRANSITIONS: "cut" almost always. "dissolve" only for a clear change of time or place, at most twice.
@@ -105,14 +106,35 @@ func (p *Processor) DirectStory(ctx context.Context, request story.Request, note
 	if err != nil {
 		return nil, err
 	}
-	if err = story.ReserveAICall(ctx); err != nil {
+	edits, err := askDirector(ctx, director, prompt, parts, labels)
+	if err == nil || ctx.Err() != nil || !directorRetryable(err) {
+		return edits, err
+	}
+	// Much footage can keep the model thinking past its time or output limit. A
+	// shorter second look still beats editing without watching.
+	slog.Warn("Story director asked again", "story_id", request.ID, "error", err)
+	return askDirector(aiprovider.WithBriefThinking(ctx), director, prompt, parts, labels)
+}
+
+var errDirectorReply = errors.New("the director returned no usable edit")
+
+func directorRetryable(err error) bool {
+	return errors.Is(err, aiprovider.ErrMediaTimeout) || errors.Is(err, aiprovider.ErrOutputLimit) || errors.Is(err, errDirectorReply) || aiprovider.RetryableRequest(err)
+}
+
+func askDirector(ctx context.Context, director aiprovider.MediaReviewer, prompt string, parts []aiprovider.MediaPart, labels directorLabels) ([]story.DirectorEdit, error) {
+	if err := story.ReserveAICall(ctx); err != nil {
 		return nil, err
 	}
 	raw, err := director.ReviewMedia(ctx, prompt, parts)
 	if err != nil {
 		return nil, err
 	}
-	return parseDirectorReply(raw, labels)
+	edits, err := parseDirectorReply(raw, labels)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", errDirectorReply, err)
+	}
+	return edits, nil
 }
 
 func directorPrompt(request story.Request, labels directorLabels, notes story.DirectorNotes) (string, error) {

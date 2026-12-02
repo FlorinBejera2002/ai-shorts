@@ -76,9 +76,7 @@ func (p *Processor) transcribeHosted(ctx context.Context, transcriber aiprovider
 		if err != nil {
 			return Transcript{}, err
 		}
-		callCtx, cancel := context.WithTimeout(ctx, hostedTranscriptionTimeout)
-		part, err := transcriber.Transcribe(callCtx, data, "mp3", language)
-		cancel()
+		part, err := transcribeChunk(ctx, transcriber, data, language)
 		if err != nil {
 			if ctx.Err() != nil {
 				return Transcript{}, ctx.Err()
@@ -100,6 +98,25 @@ func (p *Processor) transcribeHosted(ctx context.Context, transcriber aiprovider
 		return Transcript{}, err
 	}
 	return parseTranscriptClock(raw, duration, true)
+}
+
+// A brief provider outage must not end a story whose other sources are ready.
+var hostedTranscriptionRetryDelays = []time.Duration{2 * time.Second, 8 * time.Second}
+
+func transcribeChunk(ctx context.Context, transcriber aiprovider.Transcriber, data []byte, language string) (aiprovider.Transcript, error) {
+	for attempt := 0; ; attempt++ {
+		callCtx, cancel := context.WithTimeout(ctx, hostedTranscriptionTimeout)
+		part, err := transcriber.Transcribe(callCtx, data, "mp3", language)
+		cancel()
+		if err == nil || attempt == len(hostedTranscriptionRetryDelays) || !aiprovider.RetryableRequest(err) {
+			return part, err
+		}
+		select {
+		case <-ctx.Done():
+			return aiprovider.Transcript{}, ctx.Err()
+		case <-time.After(hostedTranscriptionRetryDelays[attempt]):
+		}
+	}
 }
 
 // Some providers report ISO 639-3 codes ("ron"); the pipeline compares the
