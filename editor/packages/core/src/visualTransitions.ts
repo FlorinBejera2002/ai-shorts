@@ -9,10 +9,16 @@ export const VISUAL_TRANSITION_ATTR = "data-transition-in";
 export const DERIVED_TRANSITION_ATTR = "data-hf-visual-transition";
 const HOST_SELECTOR = "[data-source-window][data-canonical-scene]";
 const DERIVED_SELECTOR = `[${DERIVED_TRANSITION_ATTR}]`;
+/** The part of the frame that holds a fitted, cropped picture. */
+export const PICTURE_WINDOW_ATTR = "data-canonical-window";
+/** The blurred copy that fills the frame behind a fitted picture. */
+const FILL_SELECTOR = "video.canonical-fill";
+const FILL_COPY_ATTR = "data-transition-fill";
 
 interface Shot {
   host: Element;
   picture: Element;
+  fill: Element | null;
   start: number;
   duration: number;
   sourceIn: number;
@@ -37,14 +43,17 @@ function shot(host: Element): Shot | null {
         : host.getAttribute("data-hf-authored-duration"),
     authoredEnd: host.getAttribute("data-hf-authored-end"),
   })?.duration;
-  const picture = Array.from(host.querySelectorAll("video[data-canonical-scene]")).find(
-    (node) => node.closest(HOST_SELECTOR) === host,
-  );
+  const own = (selector: string) =>
+    Array.from(host.querySelectorAll(selector)).find(
+      (node) => node.closest(HOST_SELECTOR) === host && !node.closest(DERIVED_SELECTOR),
+    );
+  const picture = own("video[data-canonical-scene]");
   if (!picture || duration == null || duration <= 0 || host.hasAttribute("data-hidden"))
     return null;
   return {
     host,
     picture,
+    fill: own(FILL_SELECTOR) ?? null,
     start,
     duration,
     sourceIn: readMediaStart(host),
@@ -54,6 +63,55 @@ function shot(host: Element): Shot | null {
 
 function attributes(element: Element, values: Record<string, string>): void {
   for (const [name, value] of Object.entries(values)) element.setAttribute(name, value);
+}
+
+/** A still of one of the neighbour's videos, without its id, class or timing. */
+function frozenCopy(
+  doc: Document,
+  original: Element,
+  values: { id: string; start: number; duration: number; freezeAt: number },
+): Element {
+  const picture = doc.createElement("video");
+  for (const attr of Array.from(original.attributes)) {
+    if (
+      ["id", "class", "style", "autoplay", "loop", "controls"].includes(attr.name) ||
+      (attr.name.startsWith("data-") &&
+        ![
+          "data-src",
+          "data-preview-src",
+          "data-source-duration",
+          HF_COLOR_GRADING_ATTR,
+          COLOR_GRADING_AUTHORED_OPACITY_ATTR,
+        ].includes(attr.name))
+    )
+      continue;
+    picture.setAttribute(attr.name, attr.value);
+  }
+  for (const sourceElement of original.querySelectorAll("source"))
+    picture.appendChild(sourceElement.cloneNode(true));
+  attributes(picture, {
+    id: values.id,
+    class: "clip",
+    "data-start": String(values.start),
+    "data-duration": String(values.duration),
+    "data-media-start": "0",
+    "data-freeze-at": String(values.freezeAt),
+    "data-has-audio": "false",
+    muted: "",
+    playsinline: "",
+    // The runtime warms only nearby boundary pictures, not every cut's decoder.
+    preload: "none",
+    style: original.getAttribute("style") ?? "",
+  });
+  if (isHtmlElement(picture)) coverContainer(picture);
+  return picture;
+}
+
+function coverContainer(picture: HTMLElement): void {
+  picture.style.position = "absolute";
+  if (!picture.style.inset && !picture.style.left) picture.style.inset = "0";
+  if (!picture.style.width) picture.style.width = "100%";
+  if (!picture.style.height) picture.style.height = "100%";
 }
 
 function boundaryPicture(
@@ -78,53 +136,37 @@ function boundaryPicture(
     "aria-hidden": "true",
     style: "position:absolute;inset:0;z-index:2;pointer-events:none;background:#000;opacity:0",
   });
-  // Create only a picture. Copying a scene would duplicate captions and speech.
-  const picture = doc.createElement("video");
-  for (const attr of Array.from(source.picture.attributes)) {
-    if (
-      ["id", "class", "style", "autoplay", "loop", "controls"].includes(attr.name) ||
-      (attr.name.startsWith("data-") &&
-        ![
-          "data-src",
-          "data-preview-src",
-          "data-source-duration",
-          HF_COLOR_GRADING_ATTR,
-          COLOR_GRADING_AUTHORED_OPACITY_ATTR,
-        ].includes(attr.name))
-    )
-      continue;
-    picture.setAttribute(attr.name, attr.value);
-  }
-  for (const sourceElement of source.picture.querySelectorAll("source"))
-    picture.appendChild(sourceElement.cloneNode(true));
+  // Create only pictures. Copying a scene would duplicate captions and speech.
   const sourceEnd = source.sourceIn + source.duration * source.rate;
   const assetEnd = number(source.host.getAttribute("data-source-duration")) ?? sourceEnd;
-  attributes(picture, {
-    id: `hf-transition-${incoming.host.id}-${side}`,
-    class: "clip",
-    "data-start": String(active.sourceIn + localStart * active.rate),
-    "data-duration": String(half * active.rate),
-    "data-media-start": "0",
+  const timing = {
+    start: active.sourceIn + localStart * active.rate,
+    duration: half * active.rate,
     // An exclusive selected end must use its preceding frame, including interior trims.
-    "data-freeze-at": String(
-      before
-        ? source.sourceIn
-        : Math.max(source.sourceIn, Math.min(sourceEnd, assetEnd) - 0.000001),
-    ),
-    "data-has-audio": "false",
-    muted: "",
-    playsinline: "",
-    // The runtime warms only nearby boundary pictures, not every cut's decoder.
-    preload: "none",
-    style: source.picture.getAttribute("style") ?? "",
-  });
-  if (isHtmlElement(picture)) {
-    picture.style.position = "absolute";
-    if (!picture.style.inset && !picture.style.left) picture.style.inset = "0";
-    if (!picture.style.width) picture.style.width = "100%";
-    if (!picture.style.height) picture.style.height = "100%";
+    freezeAt: before
+      ? source.sourceIn
+      : Math.max(source.sourceIn, Math.min(sourceEnd, assetEnd) - 0.000001),
+  };
+  const id = `hf-transition-${incoming.host.id}-${side}`;
+  if (source.fill) {
+    // A prepared background is a shorter file that begins later on the scene's clock.
+    const offset = number(source.fill.getAttribute("data-start")) ?? 0;
+    const fill = frozenCopy(doc, source.fill, {
+      ...timing,
+      id: `${id}-fill`,
+      freezeAt: Math.max(0, timing.freezeAt - offset),
+    });
+    fill.setAttribute(FILL_COPY_ATTR, source.fill.id);
+    layer.appendChild(fill);
   }
-  layer.appendChild(picture);
+  const picture = frozenCopy(doc, source.picture, { ...timing, id });
+  const window = source.picture.closest(`[${PICTURE_WINDOW_ATTR}]`);
+  if (window) {
+    const container = doc.createElement("div");
+    container.setAttribute("style", window.getAttribute("style") ?? "");
+    container.appendChild(picture);
+    layer.appendChild(container);
+  } else layer.appendChild(picture);
   active.host.appendChild(layer);
 }
 
@@ -188,19 +230,18 @@ export function lowerVisualTransitions(doc: Document): void {
       } else {
         for (const element of existing) {
           retained.add(element);
-          const source =
-            element.getAttribute(DERIVED_TRANSITION_ATTR) === "before"
-              ? right.picture
-              : left.picture;
-          const picture = element.querySelector("video");
-          if (!picture) continue;
-          // Asset localization/proxy selection must not replace the producer's
-          // already assigned render ids after its extraction list is compiled.
-          for (const name of ["src", "data-src", "data-preview-src"]) {
-            const value = source.getAttribute(name);
-            if (picture.getAttribute(name) === value) continue;
-            if (value == null) picture.removeAttribute(name);
-            else picture.setAttribute(name, value);
+          const shown = element.getAttribute(DERIVED_TRANSITION_ATTR) === "before" ? right : left;
+          for (const picture of element.querySelectorAll("video")) {
+            const source = picture.hasAttribute(FILL_COPY_ATTR) ? shown.fill : shown.picture;
+            if (!source) continue;
+            // Asset localization/proxy selection must not replace the producer's
+            // already assigned render ids after its extraction list is compiled.
+            for (const name of ["src", "data-src", "data-preview-src"]) {
+              const value = source.getAttribute(name);
+              if (picture.getAttribute(name) === value) continue;
+              if (value == null) picture.removeAttribute(name);
+              else picture.setAttribute(name, value);
+            }
           }
         }
       }
@@ -215,6 +256,20 @@ function absoluteStart(host: Element): number {
   for (let ancestor = host.parentElement; ancestor; ancestor = ancestor.parentElement)
     if (ancestor.hasAttribute("data-composition-id")) start += readClipTiming(ancestor).start ?? 0;
   return start;
+}
+
+function followOriginal(picture: HTMLElement, source: HTMLElement): void {
+  // Animation owns crop transforms on the original. Visibility belongs to the runtime.
+  const visibility = picture.style.visibility;
+  const grading = source.getAttribute(HF_COLOR_GRADING_ATTR);
+  if (picture.getAttribute(HF_COLOR_GRADING_ATTR) !== grading) {
+    if (grading == null) picture.removeAttribute(HF_COLOR_GRADING_ATTR);
+    else picture.setAttribute(HF_COLOR_GRADING_ATTR, grading);
+  }
+  picture.style.cssText = source.style.cssText;
+  picture.style.removeProperty("display");
+  picture.style.visibility = visibility;
+  coverContainer(picture);
 }
 
 /** Called after animation seek: inherit current crop/grade edits without persisting clones.
@@ -239,22 +294,11 @@ export function syncVisualTransitions(doc: Document, time: number): void {
     // the montage. Read their current source when the boundary becomes active,
     // including direct and backward seeks, so manual edits still take effect.
     if (!active) continue;
-    const source = doc.getElementById(layer.getAttribute("data-transition-picture") ?? "");
-    const picture = layer.querySelector("video");
-    if (!isHtmlElement(source) || !isHtmlElement(picture)) continue;
-    // Animation owns crop transforms on the original. Visibility belongs to the runtime.
-    const visibility = picture.style.visibility;
-    const grading = source.getAttribute(HF_COLOR_GRADING_ATTR);
-    if (picture.getAttribute(HF_COLOR_GRADING_ATTR) !== grading) {
-      if (grading == null) picture.removeAttribute(HF_COLOR_GRADING_ATTR);
-      else picture.setAttribute(HF_COLOR_GRADING_ATTR, grading);
+    for (const picture of layer.querySelectorAll("video")) {
+      const source = doc.getElementById(
+        picture.getAttribute(FILL_COPY_ATTR) ?? layer.getAttribute("data-transition-picture") ?? "",
+      );
+      if (isHtmlElement(source) && isHtmlElement(picture)) followOriginal(picture, source);
     }
-    picture.style.cssText = source.style.cssText;
-    picture.style.removeProperty("display");
-    picture.style.visibility = visibility;
-    picture.style.position = "absolute";
-    if (!picture.style.inset && !picture.style.left) picture.style.inset = "0";
-    if (!picture.style.width) picture.style.width = "100%";
-    if (!picture.style.height) picture.style.height = "100%";
   }
 }

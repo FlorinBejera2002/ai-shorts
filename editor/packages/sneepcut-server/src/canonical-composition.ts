@@ -763,7 +763,7 @@ export function compileCanonicalComposition(
     const picture = `<video id="${videoId}" class="clip canonical-video source-video" data-canonical-scene="${scene.id}" data-canonical-asset="${scene.asset_id}" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false" ${media(scene.asset_id)} style="${style}" muted playsinline preload="metadata"></video>`;
     const framed =
       fill && scene.crop
-        ? `<div style="${cropWindowStyle(scene.crop, plan)}">${picture}</div>`
+        ? `<div data-canonical-window style="${cropWindowStyle(scene.crop, plan)}">${picture}</div>`
         : picture;
     const content = `${fill}${framed}${bridges}${cameraAudio}${captions.html}`;
     files.set(
