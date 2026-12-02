@@ -55,7 +55,7 @@ func TestCompileDirectedEditBuildsExecutableSourceBackedPlan(t *testing.T) {
 	req.Options.PreserveOrder = true
 	framing := &Framing{FocusX: .5, FocusY: .4, Zoom: 1}
 	edit := DirectorEdit{Title: "Gătim", Shots: []DirectorShot{
-		{SourceID: "b", In: 6, Out: 8, Role: "conclusion", Transition: "dissolve", Framing: &Framing{FocusX: 2, FocusY: math.NaN(), Zoom: 9}},
+		{SourceID: "b", In: 6, Out: 8, Role: "conclusion", Transition: "hard", Framing: &Framing{FocusX: 2, FocusY: math.NaN(), Zoom: 9}},
 		{SourceID: "a", In: 1, Out: 2, Role: "hook", Framing: framing},
 		{SourceID: "a", In: 4, Out: 5, Role: "context", Framing: framing},
 		{SourceID: "a", In: 4.1, Out: 5, Role: "evidence"},
@@ -85,7 +85,7 @@ func TestCompileDirectedEditBuildsExecutableSourceBackedPlan(t *testing.T) {
 		t.Fatalf("cutaway lost the sound or words it covers: %+v", cover)
 	}
 	last := timeline[3]
-	if last.Transition != "natural" || timeline[1].Transition != "cut" || last.Framing.Zoom != maxFramingZoom || last.Framing.FocusX != 1 || last.Framing.FocusY != .5 {
+	if last.Transition != "cut" || timeline[1].Transition != "natural" || last.Framing.Zoom != maxFramingZoom || last.Framing.FocusX != 1 || last.Framing.FocusY != .5 {
 		t.Fatalf("join or framing was not normalized: %+v %+v", last, last.Framing)
 	}
 	if len(req.Assets[0].Candidates) != 2 {

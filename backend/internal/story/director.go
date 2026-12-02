@@ -274,10 +274,10 @@ func CompileDirectedEdit(edit DirectorEdit, req Request, avoid []Interval) (Plan
 		add(candidate)
 		block := Block{
 			ID: fmt.Sprintf("block-%03d", len(plan.Blocks)+1), CandidateID: candidate.ID, Role: shot.Role, Reason: shot.Reason,
-			Crop: "fit", Framing: normalizedFraming(shot.Framing), Join: "cut",
+			Crop: "fit", Framing: normalizedFraming(shot.Framing), Join: "natural",
 		}
-		if shot.Transition == "dissolve" && len(plan.Blocks) > 0 {
-			block.Join = "natural"
+		if shot.Transition == "hard" {
+			block.Join = "cut"
 		}
 		if shot.Cutaway != nil {
 			if visual, exists := usable(shot.Cutaway.SourceID); exists {

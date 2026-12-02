@@ -145,14 +145,14 @@ func TestFramingCropStaysInsideTheSourceWithTheOutputShape(t *testing.T) {
 
 func TestDirectorReplyUsesOnlyKnownFootage(t *testing.T) {
 	labels := newDirectorLabels([]story.Asset{{ID: "first"}, {ID: "voice", Kind: "narration"}, {ID: "hidden", Include: "excluded"}, {ID: "second"}})
-	edits, err := parseDirectorReply("```json\n"+`{"footage":"x","edits":[{"title":"A  title","shots":[{"source":"S2","in":1,"out":2,"role":"strange","cutaway":{"source":"S9","in":1}},{"source":"S7","in":0,"out":1}]},{"shots":[]}]}`+"\n```", labels)
+	edits, _, err := parseDirectorReply("```json\n"+`{"footage":"x","edits":[{"title":"A  title","shots":[{"source":"S2","in":1,"out":2,"role":"strange","cutaway":{"source":"S9","in":1}},{"source":"S7","in":0,"out":1}]},{"shots":[]}]}`+"\n```", labels)
 	if err != nil || len(edits) != 1 || edits[0].Title != "A title" {
 		t.Fatalf("%v %+v", err, edits)
 	}
 	if shots := edits[0].Shots; shots[0].SourceID != "second" || shots[0].Role != "evidence" || shots[0].Cutaway != nil || shots[1].SourceID != "" {
 		t.Fatalf("%+v", shots)
 	}
-	if _, err = parseDirectorReply("no", labels); err == nil {
+	if _, _, err = parseDirectorReply("no", labels); err == nil {
 		t.Fatal("prose accepted as an edit")
 	}
 }
@@ -177,5 +177,62 @@ func TestDirectorThatRunsOutOfTimeLooksAgainBriefly(t *testing.T) {
 	edits, err := p.DirectStory(context.Background(), story.Request{ID: "directed", Options: story.DefaultOptions(), Assets: []story.Asset{asset}}, story.DirectorNotes{})
 	if err != nil || len(edits) != 1 || len(director.brief) != 2 || director.brief[0] || !director.brief[1] {
 		t.Fatalf("%v %+v %+v", err, edits, director.brief)
+	}
+}
+
+func TestShotsShowWholeActions(t *testing.T) {
+	labels := newDirectorLabels([]story.Asset{{ID: "game", Duration: 10}, {ID: "talk", Duration: 30}})
+	actions := []directorAction{{Source: "S1", Start: 2, End: 8.5}}
+	left, right := &story.Framing{FocusX: .15, Zoom: 1}, &story.Framing{FocusX: .85, Zoom: 1}
+	shots := keepActionsWhole([]story.DirectorShot{
+		{SourceID: "game", In: 0, Out: 2.1, Framing: left}, // The preparation before the serve.
+		{SourceID: "game", In: 3, Out: 5, Framing: left},
+		{SourceID: "game", In: 5, Out: 7, Framing: right},
+		{SourceID: "talk", In: 4, Out: 9, Framing: left},
+	}, actions, labels)
+	if len(shots) != 3 || shots[0].Out != 2 || shots[1].In != 2 || shots[1].Out != 8.5 || shots[1].Framing != nil {
+		t.Fatalf("the rally was divided: %+v", shots)
+	}
+	if shots[2].In != 4 || shots[2].Out != 9 || shots[2].Framing != left {
+		t.Fatalf("other footage changed: %+v", shots[2])
+	}
+}
+
+type timingDirector struct {
+	stills []string
+	reply  string
+}
+
+func (d *timingDirector) ReviewMedia(_ context.Context, _ string, parts []aiprovider.MediaPart) (string, error) {
+	for _, part := range parts {
+		d.stills = append(d.stills, part.Label)
+	}
+	return d.reply, nil
+}
+
+func TestActionLimitsAreReadFromCloseStills(t *testing.T) {
+	p, _, dir := storyTestProcessor(t)
+	asset := directorTestSource(t, p, dir, "rally", 0, false, "320x180", "")
+	labels := newDirectorLabels([]story.Asset{asset})
+	request := story.Request{ID: "directed"}
+	edits := []story.DirectorEdit{{Shots: []story.DirectorShot{{SourceID: "rally", In: 1, Out: 2}}}}
+	actions := []directorAction{{Source: "S1", Start: 1, End: 2, What: "rally"}, {Source: "S1", Start: 3.5, End: 4}, {Source: "S1", Start: 0, End: 60}}
+	director := &timingDirector{reply: `{"actions":[{"action":1,"start":0.75,"end":2.8}]}`}
+	timed := p.timedActions(context.Background(), request, director, edits, actions, labels)
+	if len(timed) != 1 || math.Abs(timed[0].Start-.5) > .001 || timed[0].End != asset.Duration {
+		t.Fatalf("limits: %+v", timed)
+	}
+	if len(director.stills) < 15 || director.stills[0] != "ACTION 1, second 0.00 (rally)" {
+		t.Fatalf("stills: %q", director.stills)
+	}
+	seen := len(director.stills)
+	if p.timedActions(context.Background(), request, director, edits, actions, labels); len(director.stills) != seen {
+		t.Fatal("the same action was timed twice")
+	}
+	// An unusable answer keeps the first estimate with a wider margin.
+	director.reply = "no"
+	actions[0].Start, actions[0].End = .5, 1.5
+	if timed = p.timedActions(context.Background(), request, director, edits, actions, labels); len(timed) != 1 || math.Abs(timed[0].End-2.4) > .001 {
+		t.Fatalf("fallback limits: %+v", timed)
 	}
 }
