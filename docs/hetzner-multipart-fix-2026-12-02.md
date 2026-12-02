@@ -1,6 +1,6 @@
 # Hetzner multipart overwrite fix
 
-Status: implemented and verified in the working tree. No deployment or production storage switch has occurred.
+Status: committed as `71a6db0e9971a61045ea94aa36f107668e7b772b`, rebuilt and staged. The [complete migration rehearsal](hetzner-migration-rehearsal-2026-12-02.md) passed. No deployment or production storage switch has occurred.
 
 The Go S3 adapter uploads multipart payloads under unique private names and publishes a small reference with conditional PUT. This removes its dependency on Hetzner honoring conditional multipart completion. Existing direct objects keep their format. Reads, size checks, signed URLs, migration verification and cleanup understand both formats. The approved [format and failure-handling design](hetzner-multipart-publication-design-2026-12-02.md) records the on-disk contract and rollback constraints.
 
@@ -27,7 +27,7 @@ Both a padded fixture and genuinely encoded large video imported successfully bu
 
 ## Release boundary
 
-These source changes are uncommitted. The previously staged `8d1949c2` images do not contain this fix. Before releasing the updated application, commit the reviewed source, build the new candidate and perform the relevant candidate checks. Before storage activation, complete the full migration rehearsal and take the final writer-frozen snapshot/delta. Keep all retained backfill objects and the earlier Studio snapshot.
+These source changes are committed and included in the staged `71a6db0e9971a610` images. The [full rehearsal report](hetzner-migration-rehearsal-2026-12-02.md) records complete migration, safe retries, restored-data recovery and real cloud-flow verification with that candidate. The earlier `8d1949c2` images are retained recovery assets. Before storage activation, provider recovery and the final writer-frozen snapshot/delta remain required. Keep every retained backfill object and the earlier Studio snapshot.
 
 All readers must support references before any new-format writer is activated. An older binary cannot read newly written reference objects; rollback after S3 activation must preserve format-compatible readers. Backups must contain references and their payloads. Ambiguous crash orphans are retained for reconciliation or later coordinated owner-prefix deletion; an age-only lifecycle policy must not delete live payloads.
 

@@ -2,7 +2,7 @@
 
 Execution boundary: build and rehearsal only. Do not deploy or activate S3.
 
-**Follow-up:** the [multipart fix and qualification report](hetzner-multipart-fix-2026-12-02.md) supersedes the initial multipart blocker below. Unique payloads with atomic references passed the full provider suite and 10 GB roundtrip; a large-video thumbnail issue found during verification was also fixed and tested through Studio. The fix is uncommitted and absent from the staged images. A new candidate build and the full migration rehearsal remain required before storage activation. Initial observations below describe the earlier candidate.
+**Follow-up:** the [multipart fix](hetzner-multipart-fix-2026-12-02.md) is committed in candidate `71a6db0e9971a61045ea94aa36f107668e7b772b`, rebuilt and staged. The [full migration rehearsal](hetzner-migration-rehearsal-2026-12-02.md) passed, including every media file, all 310 Studio entries, cold recovery, real synthetic generation/edit/render and unchanged retained-bucket verification. The initial candidate observations and blocker below are historical; Helsinki provider recovery and the final writer-frozen cutover remain outstanding. No deployment or production storage switch occurred.
 
 ## Application candidate
 
