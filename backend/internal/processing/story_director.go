@@ -111,7 +111,11 @@ func (p *Processor) DirectStory(ctx context.Context, request story.Request, note
 	if err != nil {
 		return nil, err
 	}
-	edits, actions, err := askDirector(ctx, director, prompt, parts, labels)
+	first := ctx
+	if notes.Previous != nil {
+		first = aiprovider.WithBriefThinking(ctx) // A correction needs no new concept.
+	}
+	edits, actions, err := askDirector(first, director, prompt, parts, labels)
 	if err != nil && ctx.Err() == nil && directorRetryable(err) {
 		// Much footage can keep the model thinking past its time or output limit.
 		// A shorter second look still beats editing without watching.
@@ -127,7 +131,7 @@ func (p *Processor) DirectStory(ctx context.Context, request story.Request, note
 	for i := range edits {
 		edits[i].Shots = keepActionsWhole(edits[i].Shots, actions, labels)
 		if len(actions) > 0 {
-			edits[i].Shots = withinLength(edits[i].Shots, float64(request.Options.TargetSeconds)*1.4)
+			edits[i].Shots = withinLength(edits[i].Shots, float64(request.Options.TargetSeconds)*1.2)
 		}
 	}
 	return edits, nil

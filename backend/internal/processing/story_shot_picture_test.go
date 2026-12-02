@@ -20,14 +20,17 @@ func TestFramingAroundKeepsTheSubjectInsideTheWholeShot(t *testing.T) {
 		"off centre face":          {story.Framing{FocusX: .28, FocusY: .5, Zoom: 1}, []subjectBox{head(.35, .5), head(.36, .52)}, true, func(f story.Framing) bool { return f.Zoom == 1 && f.FocusX > .35 }},
 		"tight zoom loses a side":  {story.Framing{FocusX: .5, FocusY: .4, Zoom: 1.5}, []subjectBox{head(.36, .62)}, true, func(f story.Framing) bool { return f.Zoom < 1.5 }},
 		"push-in that cuts a head": {story.Framing{FocusX: .5, FocusY: .4, Zoom: 1, EndZoom: 1.4}, []subjectBox{head(.36, .64)}, true, func(f story.Framing) bool { return f.EndZoom == 0 }},
-		"subject crosses the room": {story.Framing{FocusX: .3, FocusY: .5, Zoom: 1}, []subjectBox{head(.15, .3), head(.4, .55), head(.55, .7)}, true, func(f story.Framing) bool { return f.Zoom < .9 }},
+		"subject crosses the room": {story.Framing{FocusX: .3, FocusY: .5, Zoom: 1}, []subjectBox{head(.15, .3), head(.4, .55), head(.55, .7)}, true, func(f story.Framing) bool { return f.Zoom == .8 }},
 	} {
 		got, changed := framingAround(test.framing, test.boxes, false, source, 1080, 1920)
 		if changed != test.changed || test.check != nil && !test.check(got) {
 			t.Errorf("%s: %+v changed %v", name, got, changed)
 		}
-		if worst, _ := subjectLoss(got, test.boxes, source, 1080, 1920); len(test.boxes) > 0 && worst > unacceptableLoss {
-			t.Errorf("%s: still loses %.2f of the subject with %+v", name, worst, got)
+		if len(test.boxes) == 0 {
+			continue
+		}
+		if _, share := subjectLoss(got, test.boxes, unacceptableLoss, source, 1080, 1920); share >= unacceptableShare {
+			t.Errorf("%s: loses the subject in %.2f of the shot with %+v", name, share, got)
 		}
 	}
 }
