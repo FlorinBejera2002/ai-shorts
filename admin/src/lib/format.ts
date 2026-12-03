@@ -1,4 +1,5 @@
 export const numberFormat = new Intl.NumberFormat('ro-RO')
+export const dollarFormat = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' })
 export const dateTimeFormat = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short' })
 
 export function initial(value: string) {

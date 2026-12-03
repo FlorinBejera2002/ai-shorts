@@ -42,9 +42,9 @@ The worker analyzes each uploaded source of a draft (edited in the last 12 hours
 | `STORY_MAX_TOTAL_BYTES` | 10 GiB |
 | `STORY_MAX_SOURCE_SECONDS` | 900 |
 | `STORY_MAX_TOTAL_SECONDS` | 3600 |
-| `STORY_MAX_REPAIR_CYCLES` | 2 |
+| `STORY_MAX_REPAIR_CYCLES` | 1 automatic improvement per clip |
 | `STORY_MAX_ALTERNATIVES` | 2 per issue |
-| `STORY_MAX_AI_CALLS` | 12 across planning and media review |
+| `STORY_MAX_AI_CALLS` | 20 across planning and media review |
 | `STORY_TIMEOUT_SECONDS` | 7200 |
 | `STORY_ANALYSIS_WORKERS` | 2 sources analyzed at once per run (1–8; 1 is strictly sequential) |
 | `STORY_PREWARM` | On; `off` stops analyzing draft uploads before Generate |

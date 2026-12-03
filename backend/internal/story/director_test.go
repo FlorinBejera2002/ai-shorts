@@ -157,6 +157,21 @@ func directedShots(source string, windows ...[2]float64) []DirectorEdit {
 	return []DirectorEdit{edit}
 }
 
+func TestAClipIsImprovedAutomaticallyOnce(t *testing.T) {
+	media := &directingMedia{
+		edits: [][]DirectorEdit{
+			directedShots("a", [2]float64{1, 2}),
+			directedShots("a", [2]float64{4, 6}),
+			directedShots("b", [2]float64{4, 5}),
+		},
+		quality: []int{50, 60, 90},
+	}
+	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), directedRequest(), &memoryCheckpoints{})
+	if err != nil || len(media.rendered) != 2 || len(media.notes) != 2 || result.Best.Report.Quality != 60 {
+		t.Fatalf("renders=%d directions=%d quality=%d err=%v", len(media.rendered), len(media.notes), result.Best.Report.Quality, err)
+	}
+}
+
 func TestDirectorKeepsOnlyRevisionsTheReviewerPrefers(t *testing.T) {
 	media := &directingMedia{
 		choice: 1,
@@ -167,7 +182,9 @@ func TestDirectorKeepsOnlyRevisionsTheReviewerPrefers(t *testing.T) {
 		},
 		quality: []int{60, 50, 90},
 	}
-	result, err := New(media, &fakeGenerator{}, DefaultLimits()).Run(context.Background(), directedRequest(), &memoryCheckpoints{})
+	limits := DefaultLimits()
+	limits.MaxRepairCycles = 2
+	result, err := New(media, &fakeGenerator{}, limits).Run(context.Background(), directedRequest(), &memoryCheckpoints{})
 	if err != nil {
 		t.Fatal(err)
 	}

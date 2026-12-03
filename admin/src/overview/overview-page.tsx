@@ -4,6 +4,7 @@ import { type Stat, StatGrid } from '../components/stat-grid'
 import { PageLoader, StatePanel } from '../components/state-panel'
 import { Card } from '../components/ui/card'
 import { numberFormat } from '../lib/format'
+import { AiCredit } from './ai-credit'
 
 type Overview = {
   usersTotal: number
@@ -40,6 +41,7 @@ export function OverviewPage() {
   return (
     <div className="page-content stack">
       <StatGrid stats={platform} label="Platformă" />
+      <AiCredit />
       <Card className="panel">
         <h2>Stare</h2>
         <dl className="value-list">

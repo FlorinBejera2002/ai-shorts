@@ -41,7 +41,7 @@ type Limits struct {
 }
 
 func DefaultLimits() Limits {
-	return Limits{0, 2 << 30, 10 << 30, 900, 3600, 3, 2, 20, 2 * time.Hour, 1}
+	return Limits{0, 2 << 30, 10 << 30, 900, 3600, 1, 2, 20, 2 * time.Hour, 1}
 }
 
 type Options struct {

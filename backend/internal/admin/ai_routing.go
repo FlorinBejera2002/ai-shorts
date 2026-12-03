@@ -12,11 +12,13 @@ import (
 	"sneepcut/backend-go/internal/airouting"
 	"sneepcut/backend-go/internal/httpx"
 	"sneepcut/backend-go/internal/identity"
+	"sneepcut/backend-go/internal/openrouter"
 )
 
 type aiRoutingService interface {
 	View(context.Context) (airouting.View, error)
 	Update(context.Context, int64, map[aiprovider.Task]airouting.Route, string, string) (airouting.Configuration, error)
+	Credit(context.Context) (openrouter.Credit, error)
 }
 
 func (h *Handler) WithAIRouting(service *airouting.Service) *Handler {
@@ -31,6 +33,7 @@ func (h *Handler) registerAIRouting(router *httprouter.Router) {
 		return
 	}
 	router.Handler(http.MethodGet, "/api/admin/ai-routing", h.auth.RequireAdmin(h.getAIRouting))
+	router.Handler(http.MethodGet, "/api/admin/ai-credit", h.auth.RequireAdmin(h.getAICredit))
 	router.Handler(http.MethodPut, "/api/admin/ai-routing", h.auth.RequireRecentAdmin(h.updateAIRouting))
 }
 
@@ -43,6 +46,17 @@ func (h *Handler) getAIRouting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, view)
+}
+
+func (h *Handler) getAICredit(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 9*time.Second)
+	defer cancel()
+	credit, err := h.aiRouting.Credit(ctx)
+	if err != nil {
+		httpx.Error(w, http.StatusServiceUnavailable, "The AI credit is unavailable. Try again shortly.")
+		return
+	}
+	httpx.JSON(w, http.StatusOK, credit)
 }
 
 func (h *Handler) updateAIRouting(w http.ResponseWriter, r *http.Request) {
