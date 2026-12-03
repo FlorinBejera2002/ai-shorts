@@ -44,8 +44,9 @@ function safeURL(value, label, localAllowed = false) {
 
 // This schema intentionally has no prices, tax choices or cancellation defaults.
 export function validatePolicy(policy) {
-  fields(policy, ['version', 'configurationKey', 'expectedAccountId', 'appOrigin', 'catalog', 'portal', 'webhookUrl'], 'Policy')
+  fields(policy, ['version', 'environment', 'configurationKey', 'expectedAccountId', 'appOrigin', 'catalog', 'portal', 'webhookUrl'], 'Policy')
   if (policy.version !== 1) fail('Policy version must be 1')
+  if (policy.environment !== undefined) choice(policy.environment, ['test', 'live'], 'environment')
   if (!/^[a-z][a-z0-9-]{2,59}$/.test(policy.configurationKey ?? '')) fail('Invalid configurationKey')
   identifier(policy.expectedAccountId, 'acct', 'expectedAccountId')
   const origin = safeURL(policy.appOrigin, 'appOrigin', true)
@@ -95,8 +96,10 @@ function single(candidates, label) {
   if (candidates.length > 1) fail(`Ambiguous existing ${label}; resolve duplicates explicitly before continuing`)
   return candidates[0]
 }
-function assertTest(resource, label) {
-  if (resource.livemode !== false) fail(`${label} is not explicitly a test-mode object`)
+/** Policies are for the sandbox unless they explicitly name the live environment. */
+const policyEnvironment = policy => policy.environment ?? 'test'
+function assertEnvironment(resource, label, environment) {
+  if (resource.livemode !== (environment === 'live')) fail(`${label} is not explicitly a ${environment}-mode object`)
 }
 function pickProduct(products, entry, policy) {
   const product = entry.productId
@@ -105,7 +108,7 @@ function pickProduct(products, entry, policy) {
   if (entry.productId && !product) fail(`Explicit product ${entry.key} was not found`)
   if (!product && products.some(item => item.name === entry.name)) fail(`Unmanaged product name matches ${entry.key}; review it and supply its productId to reuse it`)
   if (product) {
-    assertTest(product, 'Product')
+    assertEnvironment(product, 'Product', policyEnvironment(policy))
     if (!product.active || product.name !== entry.name) fail(`Existing product ${entry.key} differs from policy`)
   }
   return product
@@ -125,7 +128,7 @@ function pickPrice(prices, entry, product, policy) {
   const price = single(candidates, `price ${entry.key}`)
   if (entry.priceId && !price) fail(`Explicit price ${entry.key} was not found`)
   if (price) {
-    assertTest(price, 'Price')
+    assertEnvironment(price, 'Price', policyEnvironment(policy))
     if (!product || !priceMatches(price, entry, product.id)) fail(`Existing price ${entry.key} differs from policy; immutable prices must be reviewed, never silently replaced`)
   }
   return price
@@ -165,9 +168,10 @@ function portalMissesProducts(portal, wanted) {
     offered.every(item => expected.some(entry => matchSettings(item, entry)))
 }
 
-export function createStripeClient(secret, fetcher = fetch) {
-  // Live/restricted-live keys never reach the network, including in prepare mode.
-  if (!/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(secret ?? '') || secret.includes('...')) fail('A securely supplied Stripe test secret or restricted test key is required')
+export function createStripeClient(secret, fetcher = fetch, environment = 'test') {
+  // A key of the other environment never reaches the network, including in prepare mode.
+  choice(environment, ['test', 'live'], 'environment')
+  if (!new RegExp(`^(?:sk|rk)_${environment}_[A-Za-z0-9]+$`).test(secret ?? '')) fail(`A securely supplied Stripe ${environment} secret or restricted ${environment} key is required`)
   return {
     async request(method, resource, data, idempotencyKey) {
       const url = new URL(`https://api.stripe.com/v1${resource}`)
@@ -194,7 +198,7 @@ export function createStripeClient(secret, fetcher = fetch) {
     },
   }
 }
-async function list(client, resource) {
+async function list(client, resource, environment) {
   const result = []
   let last
   for (let page = 0; page < 1000; page++) {
@@ -204,7 +208,7 @@ async function list(client, resource) {
       ...(last ? { starting_after: last } : {}),
     })
     if (!Array.isArray(response.data)) fail('Invalid Stripe list response')
-    response.data.forEach(item => assertTest(item, resource))
+    response.data.forEach(item => assertEnvironment(item, resource, environment))
     result.push(...response.data)
     if (!response.has_more) return result
     const next = response.data.at(-1)?.id
@@ -216,14 +220,15 @@ async function list(client, resource) {
 
 export async function prepare(client, input, environment) {
   const policy = validatePolicy(input)
-  if (environment?.STRIPE_MODE !== 'test' || environment?.STRIPE_EXPECTED_ACCOUNT_ID !== policy.expectedAccountId) fail('Explicit test environment and matching STRIPE_EXPECTED_ACCOUNT_ID are required')
+  const mode = policyEnvironment(policy)
+  if (environment?.STRIPE_MODE !== mode || environment?.STRIPE_EXPECTED_ACCOUNT_ID !== policy.expectedAccountId) fail(`Explicit ${mode} environment and matching STRIPE_EXPECTED_ACCOUNT_ID are required`)
   // Identity is read before inventory and before any possible mutation.
   const account = await client.request('GET', '/account')
   if (account.id !== policy.expectedAccountId) fail('Stripe account identity does not match expectedAccountId')
-  const products = await list(client, '/products')
-  const prices = await list(client, '/prices')
-  const portals = await list(client, '/billing_portal/configurations')
-  const endpoints = policy.webhookUrl ? await list(client, '/webhook_endpoints') : []
+  const products = await list(client, '/products', mode)
+  const prices = await list(client, '/prices', mode)
+  const portals = await list(client, '/billing_portal/configurations', mode)
+  const endpoints = policy.webhookUrl ? await list(client, '/webhook_endpoints', mode) : []
   const catalog = policy.catalog.map(entry => {
     const product = pickProduct(products, entry, policy)
     const price = pickPrice(prices, entry, product, policy)
@@ -240,7 +245,7 @@ export async function prepare(client, input, environment) {
   const endpoint = policy.webhookUrl ? single(endpoints.filter(item => item.url === policy.webhookUrl || owned(item, policy, 'webhook')), 'webhook endpoint') : undefined
   if (endpoint && (endpoint.url !== policy.webhookUrl || endpoint.api_version !== API_VERSION || endpoint.status !== 'enabled' || stable([...endpoint.enabled_events].sort()) !== stable([...WEBHOOK_EVENTS].sort()) || endpoint.application)) fail('Existing webhook differs from the required snapshot events, API version, URL, scope or status')
   const plan = {
-    version: 1, environment: 'test', accountId: account.id, configurationKey: policy.configurationKey,
+    version: 1, environment: mode, accountId: account.id, configurationKey: policy.configurationKey,
     policyDigest: hash(policy), configuration: structuredClone(policy), apiVersion: API_VERSION,
     catalog, portalConfigurationId: portal?.id ?? null, webhookEndpointId: endpoint?.id ?? null,
     webhookUrl: policy.webhookUrl ?? null,
@@ -256,7 +261,7 @@ export async function apply(client, policy, environment, reviewed, checkpoint = 
   const create = async (resource, form, key) => {
     const idempotency = `sneepcut-config:${hash({ account: current.accountId, configuration: policy.configurationKey, resource, key, form })}`
     const result = await client.request('POST', resource, form, idempotency)
-    assertTest(result, 'Created resource')
+    assertEnvironment(result, 'Created resource', current.environment)
     // Never copy the response: webhook creation includes a signing secret.
     manifest.created.push({ resource, key, id: result.id })
     await checkpoint(manifest)
@@ -279,11 +284,11 @@ export async function apply(client, policy, environment, reviewed, checkpoint = 
   }
   if (policy.webhookUrl && !manifest.webhookEndpointId) manifest.webhookEndpointId = await create('/webhook_endpoints', {
     url: policy.webhookUrl, api_version: API_VERSION, enabled_events: WEBHOOK_EVENTS, metadata: metadata(policy, 'webhook'),
-    description: `Sneep Cut isolated sandbox: ${policy.configurationKey}`,
+    description: `Sneep Cut ${current.environment === 'live' ? 'billing' : 'isolated sandbox'}: ${policy.configurationKey}`,
   }, 'webhook')
   manifest.actions = []
   manifest.environmentVariables = {
-    STRIPE_MODE: 'test', STRIPE_EXPECTED_ACCOUNT_ID: current.accountId,
+    STRIPE_MODE: current.environment, STRIPE_EXPECTED_ACCOUNT_ID: current.accountId,
     STRIPE_PORTAL_CONFIGURATION: manifest.portalConfigurationId,
     ...Object.fromEntries(manifest.catalog.map(entry => [`STRIPE_PRICE_${entry.key.toUpperCase()}`, entry.priceId])),
   }
@@ -303,6 +308,7 @@ async function main() {
   const output = path.resolve(options['--out'])
   if ([options['--policy'], options['--reviewed']].filter(Boolean).some(filename => path.resolve(filename) === output)) fail('Output must not overwrite the policy or reviewed plan')
   const policy = JSON.parse(await readFile(options['--policy'], 'utf8'))
+  if (policyEnvironment(policy) !== 'test') fail('This command configures the sandbox; use scripts/stripe-live.mjs for live mode')
   const client = createStripeClient(process.env.STRIPE_SECRET_KEY)
   const save = value => writeFile(output, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 })
   const result = mode === 'prepare' ? await prepare(client, policy, process.env) : await apply(client, policy, process.env, JSON.parse(await readFile(options['--reviewed'], 'utf8')), save)

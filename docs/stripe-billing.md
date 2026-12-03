@@ -340,9 +340,15 @@ isolated checks and the sandbox matrix, and present the resource manifest and
 remaining limitations. Then:
 
 1. Confirm live account identity, commercial/tax treatment and exact policy with
-   the owner/accountant. The sandbox configurator intentionally cannot write live
-   resources. Prepare a separately reviewed live resource inventory and creation
-   procedure; test IDs and keys cannot be reused in live mode.
+   the owner/accountant. Test IDs and keys cannot be reused in live mode.
+   The owner puts the live key in the ignored `.env` as `STRIPE_LIVE_SECRET_KEY`.
+   `node scripts/stripe-live.mjs check` is read-only: it shows the account, the
+   prices taken from the sandbox policy and the resources that would be created.
+   `node scripts/stripe-live.mjs apply acct_ID` creates them and saves their IDs in
+   `config/stripe-live-policy.json`. Then `node scripts/configure-stripe-server.mjs
+   --live` checks, and with `--apply` creates the live webhook and replaces the
+   server's Stripe variables. Recreate the backend and worker to use them.
+   Switch only while no user holds a sandbox customer or subscription ID.
 2. Arrange a database backup and review/apply the embedded migration chain through
    the normal deployment process. Provision independent live secrets and explicit
    live account/mode, approved price IDs and Portal configuration.
