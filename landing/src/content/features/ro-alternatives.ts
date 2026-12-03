@@ -18,8 +18,8 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
     imageAlt: 'Ana arată un video pe telefon din care ies trei clipuri, iar Radu ține banda de film',
     highlights: [
       {
-        title: 'Română și engleză',
-        text: 'Toată interfața Sneep Cut este disponibilă în română, nu doar în engleză.'
+        title: 'Română, engleză și spaniolă',
+        text: 'Toată interfața Sneep Cut este disponibilă în română, engleză și spaniolă.'
       },
       {
         title: 'Publicare pe patru rețele',
@@ -56,7 +56,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
         },
         {
           label: 'Surse video',
-          ours: 'Încărcare (MP4, MOV, WebM, MKV) sau videoclipuri de pe propriul canal de YouTube',
+          ours: 'Încărcare (MP4, MOV, WebM, MKV), videoclipuri de pe canalul tău de YouTube sau un link de YouTube',
           theirs: 'Încărcare plus linkuri din YouTube, Google Drive, Zoom și multe alte servicii, în funcție de plan'
         },
         {
@@ -71,7 +71,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
       {
         title: 'Unde e Sneep Cut diferit',
         paragraphs: [
-          'Sneep Cut este construit de o echipă mică din România pentru creatori și firme din România și din restul Europei. Toată interfața este disponibilă în română și engleză. Dacă publicul tău, echipa ta sau clienții tăi lucrează în română, folosirea zilnică devine mai simplă.',
+          'Sneep Cut este construit de o echipă mică din România pentru creatori și firme din România și din restul Europei. Toată interfața este disponibilă în română, engleză și spaniolă. Dacă publicul tău, echipa ta sau clienții tăi lucrează în română, folosirea zilnică devine mai simplă.',
           'Publicarea face parte din fluxul principal. Când un clip e gata, îl poți publica sau programa pe Instagram, Facebook, TikTok și YouTube Shorts fără să-l exporți și să-l încarci în altă parte, iar calendarul de conținut din Pro arată toată săptămâna pe toate rețelele.',
           'Pentru agenții și creatori cu mai multe branduri, Sneep Cut păstrează câte un kit de brand separat pentru fiecare, cu culori, fonturi, stil de subtitrare și watermark.'
         ]
@@ -79,7 +79,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
       {
         title: 'Unde face OpusClip mai mult',
         paragraphs: [
-          'OpusClip acceptă videoclipuri din mult mai multe surse, inclusiv linkuri din Google Drive, Zoom, Vimeo și alte servicii, în timp ce Sneep Cut lucrează cu fișiere încărcate și cu videoclipuri de pe propriul tău canal de YouTube.',
+          'OpusClip acceptă videoclipuri din mult mai multe surse, inclusiv linkuri din Google Drive, Zoom, Vimeo și alte servicii, în timp ce Sneep Cut lucrează cu fișiere încărcate, cu videoclipuri de pe canalul tău de YouTube și cu linkuri de YouTube.',
           'OpusClip publică și pe mai multe rețele în planurile superioare, cum ar fi LinkedIn, X și Pinterest, și are un plan Business pentru echipe mari. Dacă aceste surse sau rețele sunt esențiale pentru tine, OpusClip poate fi alegerea mai potrivită.'
         ]
       },
@@ -87,7 +87,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
         title: 'Cum alegi',
         paragraphs: [
           'Cel mai simplu test este să treci același video prin ambele instrumente. Amândouă au plan gratuit, așa că poți compara ce momente alege fiecare, cum arată subtitrările și cât trebuie să corectezi înainte să postezi.',
-          'Alege Sneep Cut dacă vrei o interfață în română și engleză, publicare pe cele patru rețele principale dintr-un singur loc și un furnizor din UE. Alege OpusClip dacă te bazezi pe multe surse de import sau ai nevoie de rețele în afară de Instagram, Facebook, TikTok și YouTube.'
+          'Alege Sneep Cut dacă vrei o interfață în română, engleză și spaniolă, publicare pe cele patru rețele principale dintr-un singur loc și un furnizor din UE. Alege OpusClip dacă te bazezi pe multe surse de import sau ai nevoie de rețele în afară de Instagram, Facebook, TikTok și YouTube.'
         ]
       },
       {
@@ -105,11 +105,11 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
       {
         question: 'Pot importa linkuri de YouTube în Sneep Cut?',
         answer:
-          'Sneep Cut lucrează cu videoclipuri de pe propriul tău canal de YouTube, pe care le alegi după ce îl conectezi, nu cu linkuri lipite către orice video.'
+          'Da. Lipești linkul unui singur videoclip public sau nelistat ori îți conectezi canalul și alegi până la 10 videoclipuri. Folosește doar videoclipuri care îți aparțin sau pentru care ai permisiune.'
       },
       {
         question: 'Pot folosi Sneep Cut în română?',
-        answer: 'Da. Toată interfața este disponibilă în română și engleză, iar subtitrările urmează limba vorbită în video.'
+        answer: 'Da. Toată interfața este disponibilă în română, engleză și spaniolă, iar subtitrările urmează limba vorbită în video.'
       },
       {
         question: 'Unde văd prețurile Sneep Cut?',
@@ -129,8 +129,8 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
     imageAlt: 'Radu taie o bandă de film, iar Ana aranjează clipurile pe un raft',
     highlights: [
       {
-        title: 'Gândit pentru română și engleză',
-        text: 'Toată interfața Sneep Cut funcționează în română și engleză.'
+        title: 'Gândit pentru română, engleză și spaniolă',
+        text: 'Toată interfața Sneep Cut funcționează în română, engleză și spaniolă.'
       },
       {
         title: 'Clipuri care rămân',
@@ -182,7 +182,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
       {
         title: 'Unde e Sneep Cut diferit',
         paragraphs: [
-          'Sneep Cut este făcut în România, iar interfața lui e disponibilă complet în română și engleză. Pentru creatori, biserici, școli și firme care lucrează în română, asta înseamnă meniuri pe care le înțelegi din prima.',
+          'Sneep Cut este făcut în România, iar interfața lui e disponibilă complet în română, engleză și spaniolă. Pentru creatori, biserici, școli și firme care lucrează în română, asta înseamnă meniuri pe care le înțelegi din prima.',
           'Clipurile pe care le creezi rămân în contul tău. Pe planul gratuit Vizard, videoclipurile expiră după trei zile, așa că trebuie să descarci ce vrei să păstrezi. Sneep Cut te lasă să revii mai târziu la un proiect, să verifici din nou clipurile și să le programezi când ești gata.',
           'Planurile sunt descrise în clipuri pe proiect, calitatea exportului și funcții, iar consumul lunar apare ca procent simplu în aplicație.'
         ]
@@ -224,7 +224,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
       },
       {
         question: 'Interfața Sneep Cut e disponibilă în română?',
-        answer: 'Da. Sneep Cut e disponibil complet în română și engleză.'
+        answer: 'Da. Sneep Cut e disponibil complet în română, engleză și spaniolă.'
       }
     ]
   },
@@ -244,8 +244,8 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
         text: 'Pe planul gratuit creezi, descarci și păstrezi clipuri, nu doar le previzualizezi.'
       },
       {
-        title: 'Română și engleză',
-        text: 'Folosești toată aplicația în română sau în engleză.'
+        title: 'Română, engleză și spaniolă',
+        text: 'Folosești toată aplicația în română, engleză sau spaniolă.'
       },
       {
         title: 'Patru rețele, un singur loc',
@@ -283,7 +283,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
         },
         {
           label: 'Limbile interfeței',
-          ours: 'Română și engleză',
+          ours: 'Română, engleză și spaniolă',
           theirs: 'Nu sunt menționate pe pagina de prețuri'
         }
       ],
@@ -294,7 +294,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
         title: 'Unde e Sneep Cut diferit',
         paragraphs: [
           'Cea mai mare diferență e felul în care începi. Klap oferă o probă gratuită pe un singur video, dar descărcarea sau postarea clipurilor cer un plan plătit. Sneep Cut are un plan gratuit pe care poți crea clipuri, le poți descărca și poți folosi instrumentul înainte să decizi dacă plătești.',
-          'Sneep Cut este făcut în România și funcționează complet în română și engleză, ceea ce ajută echipele și publicul care lucrează în română. Publicarea pe Instagram, Facebook, TikTok și YouTube Shorts face parte din același flux cu crearea clipurilor.',
+          'Sneep Cut este făcut în România și funcționează complet în română, engleză și spaniolă, ceea ce ajută echipele și publicul care lucrează în română. Publicarea pe Instagram, Facebook, TikTok și YouTube Shorts face parte din același flux cu crearea clipurilor.',
           'Kiturile de brand păstrează aceleași culori, fonturi, stil de subtitrare și watermark, cu câte un kit separat pentru fiecare brand pe care îl administrezi.'
         ]
       },
@@ -309,7 +309,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
         title: 'Cum alegi',
         paragraphs: [
           'Dacă vrei să testezi temeinic înainte să plătești, începe cu planul gratuit Sneep Cut și compară-l cu proba Klap pe un singur video, folosind aceeași înregistrare.',
-          'Alege Sneep Cut pentru un plan gratuit pe care poți crea și descărca clipuri, o interfață în română și engleză și publicare pe cele patru rețele principale de video scurt. Alege Klap dacă LinkedIn, un API sau un număr mare de clipuri pe lună sunt prioritatea.'
+          'Alege Sneep Cut pentru un plan gratuit pe care poți crea și descărca clipuri, o interfață în română, engleză și spaniolă și publicare pe cele patru rețele principale de video scurt. Alege Klap dacă LinkedIn, un API sau un număr mare de clipuri pe lună sunt prioritatea.'
         ]
       },
       {

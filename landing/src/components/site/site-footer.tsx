@@ -1,5 +1,6 @@
 import { getCopy } from '@/content/copy'
 import { ALTERNATIVE_PAGE_IDS, featurePath, getFeatureCopy, TOOL_PAGE_IDS, USE_CASE_PAGE_IDS, type FeaturePageId } from '@/content/features'
+import { getGuidesUi, GUIDES_PATH } from '@/content/guides'
 import { LEGAL_DOCUMENT_IDS } from '@/content/legal/documents'
 import { appLinks } from '@/lib/app-links'
 import { localePath, type Locale } from '@/lib/i18n'
@@ -57,7 +58,8 @@ export function SiteFooter({ locale, path }: SiteFooterProps) {
               columns={[[
                 { href: links.features, label: nav.features },
                 { href: links.howItWorks, label: nav.howItWorks },
-                { href: links.pricing, label: nav.pricing }
+                { href: links.pricing, label: nav.pricing },
+                { href: localePath(locale, GUIDES_PATH), label: getGuidesUi(locale).indexTitle }
               ]]}
             />
             <FooterColumn title={features.footerTitle} columns={[tools]} />

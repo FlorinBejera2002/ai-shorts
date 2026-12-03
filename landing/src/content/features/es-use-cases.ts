@@ -278,8 +278,8 @@ export const esUseCases: Record<UseCasePageId, FeaturePageCopy> = {
         text: 'Los subtítulos sincronizados permiten seguir el mensaje sin sonido.'
       },
       {
-        title: 'Rumano e inglés',
-        text: 'Los subtítulos siguen el idioma hablado, y la aplicación funciona en ambos.'
+        title: 'Español, inglés y rumano',
+        text: 'Los subtítulos siguen el idioma hablado, y la aplicación funciona en los tres.'
       },
       {
         title: 'Programado durante la semana',
@@ -332,7 +332,7 @@ export const esUseCases: Record<UseCasePageId, FeaturePageCopy> = {
       {
         question: '¿Funciona en rumano?',
         answer:
-          'Sí. Los subtítulos siguen el idioma hablado en la grabación, y la interfaz de Sneep Cut está disponible en rumano e inglés.'
+          'Sí. Los subtítulos siguen el idioma hablado en la grabación, y la interfaz de Sneep Cut está disponible en español, inglés y rumano.'
       },
       {
         question: '¿Qué pasa si la grabación tiene música o cantos?',

@@ -86,7 +86,7 @@ export const en: FeaturePagesCopy = {
         },
         {
           question: 'Which file formats can I upload?',
-          answer: 'MP4, MOV, WebM and MKV. You can also pick videos from your YouTube channel.'
+          answer: 'MP4, MOV, WebM and MKV. You can also pick videos from your YouTube channel or paste the link of a YouTube video.'
         }
       ]
     },
@@ -245,7 +245,7 @@ export const en: FeaturePagesCopy = {
         {
           question: 'Which languages are supported?',
           answer:
-            'Captions follow the language spoken in the video. The Sneep Cut interface is available in English and Romanian.'
+            'Captions follow the language spoken in the video. The Sneep Cut interface is available in English, Romanian and Spanish.'
         },
         {
           question: 'Are captions included on the free plan?',
@@ -293,7 +293,7 @@ export const en: FeaturePagesCopy = {
         {
           title: 'How it works with your channel',
           paragraphs: [
-            'Instead of pasting links, you connect your YouTube channel and select the videos you want to use, up to 10 at a time. Sneep Cut only works with videos from your own channel, so you always have the rights to what you clip.',
+            'Connect your YouTube channel and select the videos you want to use, up to 10 at a time. For a single video, you can also paste its link, as long as the video is public or unlisted. Use only videos you own or have permission to use.',
             'Each selected video goes through the same process as an upload: transcription, selection of moments, vertical crop with the speaker in frame and synced captions.'
           ]
         },
@@ -320,9 +320,9 @@ export const en: FeaturePagesCopy = {
       ],
       faqs: [
         {
-          question: 'Can I paste a link to any YouTube video?',
+          question: 'Can I paste a YouTube link?',
           answer:
-            'No. Sneep Cut works with videos from your own channel, which you select after connecting it. This keeps clipping limited to content you own.'
+            'Yes. Paste the link of one public or unlisted video. Private videos, playlists and streams that are still live are not supported. Use only videos you own or have permission to use.'
         },
         {
           question: 'How many videos can I select at once?',
@@ -330,7 +330,7 @@ export const en: FeaturePagesCopy = {
         },
         {
           question: 'Do I need to download my videos first?',
-          answer: 'No. You choose them from your channel inside Sneep Cut. You can still upload files from your computer if you prefer.'
+          answer: 'No. You choose them from your channel inside Sneep Cut or paste a link. You can still upload files from your computer if you prefer.'
         },
         {
           question: 'Can I publish the Shorts directly to YouTube?',
@@ -380,8 +380,8 @@ export const en: FeaturePagesCopy = {
         {
           title: 'Plan the week in the content calendar',
           paragraphs: [
-            'The content calendar on the Pro plan shows every scheduled post by day, across all networks. You can spread the clips from one long video over the week, fill gaps and reschedule a post when something more urgent comes up.',
-            'Agencies and teams get a clear view of what goes out for each brand and when.'
+            'The content calendar, included in Pro, Agency and the publishing-only plans, shows every scheduled post by day, across all networks. You can spread the clips from one long video over the week, fill gaps and reschedule a post when something more urgent comes up.',
+            'Agencies and teams can keep each brand in its own publishing project, with its own connected accounts, and see what goes out and when.'
           ]
         },
         {
@@ -410,7 +410,7 @@ export const en: FeaturePagesCopy = {
         },
         {
           question: 'Which plan includes the content calendar?',
-          answer: 'The content calendar is part of the Pro plan. See the pricing page for everything each plan includes.'
+          answer: 'The content calendar is included in Pro, Agency and the publishing-only plans, which you can choose if you already have your videos. See the pricing page for everything each plan includes.'
         },
         {
           question: 'Can I change a scheduled post?',

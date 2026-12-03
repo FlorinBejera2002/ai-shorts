@@ -157,7 +157,7 @@ export const en: SiteCopy = {
     faqs: [
       {
         question: 'Which video sources can I use?',
-        answer: 'You can upload MP4, MOV, WebM or MKV files or import videos from your YouTube channel.'
+        answer: 'You can upload MP4, MOV, WebM or MKV files, import videos from your YouTube channel or paste a YouTube link.'
       },
       {
         question: 'How long does processing take?',
@@ -306,7 +306,7 @@ export const en: SiteCopy = {
       },
       {
         question: 'Which video sources are supported?',
-        answer: 'You can upload MP4, MOV, WebM or MKV files or import videos from your YouTube channel.'
+        answer: 'You can upload MP4, MOV, WebM or MKV files, import videos from your YouTube channel or paste a YouTube link.'
       },
       {
         question: 'How long does processing take?',

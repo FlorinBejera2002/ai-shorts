@@ -18,7 +18,11 @@ const FEATURES = [
   'for/podcasters', 'for/creators', 'for/agencies', 'for/churches-and-speakers',
   'alternatives/opus-clip', 'alternatives/vizard', 'alternatives/klap'
 ]
-const PAGES = ['/', '/pricing', ...FEATURES.map((id) => `/${id}`), ...LEGAL.map((id) => `/${id}`)]
+const GUIDES = [
+  'video-sizes', 'video-length', 'horizontal-to-vertical', 'add-captions', 'clips-from-live-streams',
+  'schedule-posts', 'best-time-to-post', 'how-often-to-post', 'post-same-video', 'video-hooks'
+].map((id) => `guides/${id}`)
+const PAGES = ['/', '/pricing', '/guides', ...[...FEATURES, ...GUIDES, ...LEGAL].map((id) => `/${id}`)]
 const localized = (locale, path) => (path === '/' ? PREFIX[locale] || '/' : `${PREFIX[locale]}${path}`)
 const fileFor = (path) => (path === '/' ? 'index.html' : `${path.slice(1)}.html`)
 const absolute = (path) => (path === '/' ? ORIGIN : `${ORIGIN}${path}`)
@@ -127,6 +131,44 @@ test('feature pages are long-form, linked and carry FAQ and breadcrumb data', ()
   }
   const titles = FEATURES.map((id) => read(fileFor(`/${id}`)).match(/<title>([^<]+)<\/title>/)[1])
   assert.equal(new Set(titles).size, FEATURES.length, 'unique titles')
+})
+
+test('guides are substantial, dated, sourced and reachable', () => {
+  for (const locale of LOCALES) {
+    const index = read(fileFor(localized(locale, '/guides')))
+    const linked = new Set()
+    const titles = new Set()
+    for (const id of GUIDES) {
+      const url = localized(locale, `/${id}`)
+      const html = read(fileFor(url))
+      assert.ok(index.includes(`href="${url}"`), `index links ${url}`)
+      titles.add(attribute(html, /<title>([^<]+)<\/title>/))
+
+      const data = jsonLd(html)
+      const article = data.find((item) => item['@type'] === 'Article')
+      assert.match(article.dateModified, /^\d{4}-\d{2}-\d{2}$/, url)
+      assert.ok(html.includes(`dateTime="${article.dateModified}"`), `${url} shows its review date`)
+      assert.equal(data.find((item) => item['@type'] === 'BreadcrumbList').itemListElement.length, 3, url)
+      assert.ok(data.some((item) => item['@type'] === 'FAQPage'), url)
+
+      const body = visibleText(html.slice(html.indexOf('<article'), html.indexOf('</article>')))
+      assert.ok(body.split(/\s+/).filter(Boolean).length >= 280, `${url} is too short`)
+      assert.doesNotMatch(visibleText(html), /viral|\bcredit/i, url)
+      for (const match of html.matchAll(/href="([^"]*\/guides\/[^"]+)"/g)) if (match[1] !== url) linked.add(match[1])
+    }
+    assert.equal(titles.size, GUIDES.length, `${locale} guide titles are unique`)
+    for (const id of GUIDES) assert.ok(linked.has(localized(locale, `/${id}`)), `another guide links ${locale} ${id}`)
+  }
+})
+
+test('every internal link points at an exported page', () => {
+  const appRoutes = /^(?:\/(?:ro|es))?\/(?:login|register|dashboard)/
+  const known = new Set(LOCALES.flatMap((locale) => PAGES.map((path) => localized(locale, path))))
+  for (const url of known) {
+    for (const [, href] of read(fileFor(url)).matchAll(/<a\b[^>]*\bhref="(\/[^"#]*)/g)) {
+      assert.ok(known.has(href) || appRoutes.test(href), `${url} links to missing ${href}`)
+    }
+  }
 })
 
 test('paid offers in JSON-LD only carry prices from the plan catalog', () => {

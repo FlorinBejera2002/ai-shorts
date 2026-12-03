@@ -157,7 +157,7 @@ export const es: SiteCopy = {
     faqs: [
       {
         question: '¿Qué fuentes de video puedo usar?',
-        answer: 'Puedes subir archivos MP4, MOV, WebM o MKV, o importar videos de tu canal de YouTube.'
+        answer: 'Puedes subir archivos MP4, MOV, WebM o MKV, importar videos de tu canal de YouTube o pegar un enlace de YouTube.'
       },
       {
         question: '¿Cuánto tarda el procesamiento?',
@@ -306,7 +306,7 @@ export const es: SiteCopy = {
       },
       {
         question: '¿Qué fuentes de video son compatibles?',
-        answer: 'Puedes subir archivos MP4, MOV, WebM o MKV, o importar videos de tu canal de YouTube.'
+        answer: 'Puedes subir archivos MP4, MOV, WebM o MKV, importar videos de tu canal de YouTube o pegar un enlace de YouTube.'
       },
       {
         question: '¿Cuánto tarda el procesamiento?',

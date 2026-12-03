@@ -157,7 +157,7 @@ export const ro: SiteCopy = {
     faqs: [
       {
         question: 'Ce surse video pot folosi?',
-        answer: 'Poți încărca fișiere MP4, MOV, WebM sau MKV ori poți importa videoclipuri de pe canalul tău YouTube.'
+        answer: 'Poți încărca fișiere MP4, MOV, WebM sau MKV, poți importa videoclipuri de pe canalul tău YouTube sau poți lipi un link de YouTube.'
       },
       {
         question: 'Cât durează procesarea?',
@@ -291,7 +291,7 @@ export const ro: SiteCopy = {
       },
       {
         question: 'Ce surse video sunt acceptate?',
-        answer: 'Poți încărca fișiere MP4, MOV, WebM sau MKV ori poți importa videoclipuri de pe canalul tău YouTube.'
+        answer: 'Poți încărca fișiere MP4, MOV, WebM sau MKV, poți importa videoclipuri de pe canalul tău YouTube sau poți lipi un link de YouTube.'
       },
       {
         question: 'Cât durează procesarea?',
