@@ -25,8 +25,12 @@ const TOAST_INFO = '[data-toast-region="corner"] [data-toast="info"]'
 const PLANS = {
   creator: { amount: 1900, currency: 'EUR' },
   pro: { amount: 4900, currency: 'EUR' },
-  agency: { amount: 14900, currency: 'EUR' }
+  agency: { amount: 14900, currency: 'EUR' },
+  publish_1: { amount: 1000, currency: 'EUR' },
+  publish_3: { amount: 2000, currency: 'EUR' },
+  publish_5: { amount: 3000, currency: 'EUR' }
 }
+const PLAN_IDS = ['free', ...Object.keys(PLANS)]
 const invoice = (index, status = 'paid') => ({
   id: `in_test_${index}`,
   number: `SNEEP-000${index}`,
@@ -272,14 +276,14 @@ async function references() {
         await primary.click()
         await view(f, 'plans')
         const plans = f.root.locator('[data-billing-plan]')
-        assert.equal(await plans.count(), 4)
-        assert.deepEqual(await plans.evaluateAll((items) => items.map((item) => item.dataset.billingPlan)), ['free', 'creator', 'pro', 'agency'])
+        assert.equal(await plans.count(), PLAN_IDS.length)
+        assert.deepEqual(await plans.evaluateAll((items) => items.map((item) => item.dataset.billingPlan)), PLAN_IDS)
         assert.equal(await f.root.locator('[data-billing-plan="pro"]').getAttribute('data-selected'), 'true', 'Next plan up is preselected')
         await textMatches(f.root.locator('[data-billing-plan="creator"]'), /Creator[\s\S]*Plan curent[\s\S]*19\s€\/lună[\s\S]*Utilizare standard/)
         await textMatches(f.root.locator('[data-billing-plan="pro"]'), /49\s€\/lună[\s\S]*3× mai multă utilizare[\s\S]*Tablou de analiză/)
         await textMatches(f.root.locator('[data-billing-plan="agency"]'), /149\s€\/lună[\s\S]*13× mai multă utilizare/)
         await textMatches(f.root.locator('[data-billing-plan="free"]'), /Fără cost[\s\S]*Utilizare de probă/)
-        for (const plan of ['free', 'creator', 'pro', 'agency'])
+        for (const plan of PLAN_IDS)
           assert.equal(await f.root.locator(`[data-billing-plan="${plan}"] img`).getAttribute('src'), `/illustrations/plan-${plan}.webp`)
         await until(() => f.root.locator('[data-billing-plan] img').evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0)), 'Plan illustrations load')
         await capture(f, `${prefix}-plans`)

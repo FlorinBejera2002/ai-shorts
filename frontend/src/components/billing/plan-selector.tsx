@@ -1,7 +1,5 @@
 'use client'
 
-import { PlatformBrandIcon } from '@/components/publishing/platform-brand-icon'
-import { PUBLISHING_PROVIDER_CATALOG } from '@/lib/publishing'
 import {
   CLIP_PLAN_IDS,
   PAID_BILLING_PLAN_IDS,
@@ -15,7 +13,7 @@ import {
   type BillingPlanId
 } from '@/lib/billing'
 import type { PlanCatalog } from '@/types/api'
-import { Check, Folder, Plus } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { formatBillingPrice } from './billing-format'
@@ -39,25 +37,6 @@ type PlanCardProps = {
   checked: boolean
   disabled: boolean
   onSelect: (plan: BillingPlanId) => void
-}
-
-/** One row per included project, each with the four networks it can connect. */
-function PlanProjects({ count, open }: { count: number; open: boolean }) {
-  return (
-    <span className={styles.projects} aria-hidden="true">
-      {Array.from({ length: count }, (_, index) => (
-        <span key={index} className={styles.projectRow}>
-          <Folder />
-          <span className={styles.projectNetworks}>
-            {PUBLISHING_PROVIDER_CATALOG.map(({ id }) => (
-              <PlatformBrandIcon key={id} provider={id} className={styles.projectNetwork} />
-            ))}
-          </span>
-          {open && index === count - 1 && <Plus className={styles.projectMore} />}
-        </span>
-      ))}
-    </span>
-  )
 }
 
 function planTier(plan: BillingPlanId, t: ReturnType<typeof useTranslations<'billing'>>) {
@@ -96,11 +75,7 @@ function PlanCard({ plan, price, current, checked, disabled, onSelect }: PlanCar
           </span>
         )}
       </span>
-      {isPublishingPlanId(plan) ? (
-        <PlanProjects count={PUBLISHING_PLAN_PROJECTS[plan]} open={plan === 'publish_5'} />
-      ) : (
-        <img className={styles.art} src={`/illustrations/plan-${plan}.webp`} alt="" width={168} height={168} />
-      )}
+      <img className={styles.art} src={`/illustrations/plan-${plan}.webp`} alt="" width={168} height={168} />
       <span className={styles.pricing}>
         <b className={styles.price}>
           {plan === 'free' ? t('canvas.noCost') : price ? t('canvas.priceMonth', { price }) : t('unavailable')}

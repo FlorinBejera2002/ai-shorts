@@ -18,14 +18,11 @@ export function PlanCard({ plan, locale, copy, catalog, ctaHref }: PlanCardProps
   const details = copy.plans[plan]
   const featured = plan === FEATURED_PLAN
   const titleId = `plan-${plan}-title`
-  const illustration = PLAN_ILLUSTRATIONS[plan]
 
   return (
     <article className={`card ${styles.plan} ${featured ? styles.featured : ''}`} aria-labelledby={titleId}>
       {featured && <span className={styles.popular}>{copy.mostPopular}</span>}
-      {illustration && (
-        <img src={illustration} alt="" width={120} height={120} className={styles.illustration} loading="lazy" decoding="async" />
-      )}
+      <img src={PLAN_ILLUSTRATIONS[plan]} alt="" width={120} height={120} className={styles.illustration} loading="lazy" decoding="async" />
       <div className={styles.planIntro}>
         <h2 id={titleId} className={`heading ${styles.planName}`}>
           {details.name}
