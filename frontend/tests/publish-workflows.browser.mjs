@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { syntheticMp4Response, syntheticPng } from './fixtures/synthetic-media.mjs'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Every request is synthetic. No authentication, upload, schedule, publish or
 // deletion in this runner can reach the real API or a social provider.
@@ -50,7 +51,7 @@ page.on('pageerror', error => errors.push(error.message))
 const uid = number => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 const user = { id: uid(810), email: 'publish-workflows@example.invalid', name: 'Synthetic workspace', plan: 'pro', credits: 100, access_role: 'member' }
 const providers = ['instagram', 'tiktok', 'youtube', 'facebook']
-const accounts = providers.map((provider, index) => ({ id: uid(820 + index), provider, name: `Synthetic ${provider}`, username: 'synthetic', status: 'connected', scopes: ['video_publish', 'video.publish', 'instagram_business_content_publish'] }))
+const accounts = providers.map((provider, index) => ({ id: uid(820 + index), provider, name: `Synthetic ${provider}`, username: 'synthetic', projectId, status: 'connected', scopes: ['video_publish', 'video.publish', 'instagram_business_content_publish'] }))
 const future = new Date(Date.now() + 86400000 * 2)
 const dateKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(future)
 const thumb = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="600"><rect width="480" height="600" fill="#14544f"/><circle cx="250" cy="220" r="100" fill="#e5b77a"/><path d="M0 420L240 300 480 480V600H0Z" fill="#17322d"/></svg>').toString('base64')}`
@@ -65,7 +66,7 @@ await context.route('**/api/**', async route => {
   const url = new URL(request.url())
   const method = request.method()
   const json = (body, status = 200) => route.fulfill({ status, json: body })
-  if (url.pathname === '/api/publishing') return json({ providers: providers.map(id => ({ id, name: id, configured: true, supportsPublishing: true, youtubeAuditApproved: true })), accounts, clips: [clip], posts: [] })
+  if (url.pathname === '/api/publishing') return json({ providers: providers.map(id => ({ id, name: id, configured: true, supportsPublishing: true, youtubeAuditApproved: true })), accounts, clips: [clip], posts: [], ...projectAccess })
   if (url.pathname === '/api/calendar' && method === 'GET') {
     return json({ posts: [...posts.values()], clips: [clip] })
   }

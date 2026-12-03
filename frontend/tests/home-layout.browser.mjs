@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { restoreSourceTimes } from './source-probe-helpers.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
 
 // Start Vite separately. Every authenticated read and every mutation is handled
 // by this fixture. No application database, real identity or media is touched.
@@ -184,7 +185,7 @@ async function fixture(initial = dashboard(), options = {}) {
       },
       '/api/user/settings': settings,
       '/api/projects': { projects: [] },
-      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [] },
+      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
       '/api/calendar': { posts: options.posts ?? upcomingPosts(), clips: [] },
       '/api/dashboard/history': { jobs: history(options.history) },
       '/api/user/brand': { brandKit: {} },

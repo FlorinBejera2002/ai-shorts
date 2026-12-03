@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Every account, media preview and API response is synthetic. This runner may
 // save only mocked drafts and never publishes to TikTok, YouTube or Facebook.
@@ -25,17 +26,17 @@ const user = {
 }
 const facebookAccount = {
   id: '00000000-0000-4000-8000-000000000032', provider: 'facebook',
-  name: 'Synthetic Facebook Page', username: 'synthetic_facebook', status: 'connected',
+  name: 'Synthetic Facebook Page', username: 'synthetic_facebook', projectId, status: 'connected',
   scopes: ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']
 }
 const tiktokAccount = {
   id: '00000000-0000-4000-8000-000000000033', provider: 'tiktok',
-  name: 'Synthetic TikTok', username: 'synthetic_tiktok', status: 'connected',
+  name: 'Synthetic TikTok', username: 'synthetic_tiktok', projectId, status: 'connected',
   scopes: ['video.publish']
 }
 const youtubeAccount = {
   id: '00000000-0000-4000-8000-000000000034', provider: 'youtube',
-  name: 'Synthetic YouTube Channel', username: 'synthetic_youtube', status: 'connected',
+  name: 'Synthetic YouTube Channel', username: 'synthetic_youtube', projectId, status: 'connected',
   scopes: ['video_publish']
 }
 const today = new Date()
@@ -70,7 +71,7 @@ await page.route('**/api/**', async route => {
     providers: ['facebook', 'tiktok', 'youtube'].map(id => ({
       id, name: { facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube' }[id],
       configured: true, supportsPublishing: true, youtubeAuditApproved: true
-    })), accounts: [facebookAccount, tiktokAccount, youtubeAccount], clips: [], posts: []
+    })), accounts: [facebookAccount, tiktokAccount, youtubeAccount], clips: [], posts: [], ...projectAccess
   } })
   if (path === `/api/publishing/accounts/${tiktokAccount.id}/options`)
     return route.fulfill({ json: {

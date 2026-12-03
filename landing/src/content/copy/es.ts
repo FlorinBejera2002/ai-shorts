@@ -191,6 +191,7 @@ export const es: SiteCopy = {
     free: 'Sin costo',
     perMonth: '{price}/mes',
     unavailable: 'Precio no disponible',
+    publishingTitle: 'Solo para publicar',
     plans: {
       free: {
         name: 'Gratis',
@@ -202,7 +203,41 @@ export const es: SiteCopy = {
           'Recorte vertical 9:16',
           'Exportación 720p',
           '5 clips por proyecto',
+          'Un proyecto de publicación, con 3 publicaciones',
           'Soporte de la comunidad'
+        ]
+      },
+      publish_1: {
+        name: 'Publicar 1',
+        tagline: 'Un proyecto',
+        cta: 'Elegir plan',
+        features: [
+          'Un proyecto',
+          'Instagram, Facebook, TikTok y YouTube conectados en el proyecto',
+          'Publicaciones ilimitadas',
+          'Calendario de contenido'
+        ]
+      },
+      publish_3: {
+        name: 'Publicar 3',
+        tagline: '3 proyectos',
+        cta: 'Elegir plan',
+        features: [
+          '3 proyectos',
+          'Instagram, Facebook, TikTok y YouTube conectados en cada proyecto',
+          'Publicaciones ilimitadas',
+          'Calendario de contenido'
+        ]
+      },
+      publish_5: {
+        name: 'Publicar 5+',
+        tagline: '5 o más proyectos',
+        cta: 'Elegir plan',
+        features: [
+          '5 o más proyectos',
+          'Instagram, Facebook, TikTok y YouTube conectados en cada proyecto',
+          'Publicaciones ilimitadas',
+          'Calendario de contenido'
         ]
       },
       creator: {
@@ -215,7 +250,8 @@ export const es: SiteCopy = {
           'Hasta 15 clips por proyecto',
           'Procesamiento por lotes (5 videos)',
           'Kit de marca',
-          'Más estilos de subtítulos'
+          'Más estilos de subtítulos',
+          'Un proyecto de publicación'
         ]
       },
       pro: {
@@ -226,6 +262,7 @@ export const es: SiteCopy = {
           'Todo lo de Creator',
           'Procesamiento por lotes (20 videos)',
           'Calendario de contenido',
+          '3 proyectos de publicación',
           'Guiones con IA',
           'Estadísticas',
           'Exportación a todas las redes'
@@ -237,6 +274,7 @@ export const es: SiteCopy = {
         cta: 'Contáctanos',
         features: [
           'Todo lo de Pro',
+          '5 o más proyectos de publicación',
           'Exportaciones sin marca',
           'Soporte dedicado',
           'Exportación de datos RGPD',

@@ -22,7 +22,7 @@ import {
   dashboardNavigation,
   isDashboardRouteActive
 } from '@/lib/dashboard-navigation'
-import { ArrowUpRight, Plus, X } from 'lucide-react'
+import { ArrowUpRight, Lock, Plus, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import styles from './app-sidebar.module.css'
@@ -49,13 +49,16 @@ function SidebarBrand({
 }
 
 function CreateClipsAction({
+  locked,
   pathname,
   onNavigate
 }: {
+  locked: boolean
   pathname: string
   onNavigate: () => void
 }) {
   const t = useTranslations('nav')
+  const Trail = locked ? Lock : ArrowUpRight
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -78,7 +81,7 @@ function CreateClipsAction({
           >
             <Plus aria-hidden="true" className={styles.createIcon} />
             <span className={styles.createLabel}>{t('newProject')}</span>
-            <ArrowUpRight aria-hidden="true" className={styles.createArrow} />
+            <Trail aria-hidden="true" className={styles.createArrow} />
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -101,7 +104,7 @@ function SidebarAccount() {
   )
 }
 
-export function AppSidebar() {
+export function AppSidebar({ clipsLocked }: { clipsLocked: boolean }) {
   const pathname = usePathname()
   const locale = useLocale()
   const t = useTranslations('nav')
@@ -138,7 +141,7 @@ export function AppSidebar() {
               </Button>
             )}
           </div>
-          <CreateClipsAction pathname={pathname} onNavigate={close} />
+          <CreateClipsAction locked={clipsLocked} pathname={pathname} onNavigate={close} />
         </SidebarHeader>
         <SidebarContent className={styles.content}>
           <nav
@@ -150,6 +153,7 @@ export function AppSidebar() {
               <SidebarNavigationGroup
                 key={group.labelKey}
                 group={group}
+                clipsLocked={clipsLocked}
                 pathname={pathname}
                 onNavigate={close}
               />

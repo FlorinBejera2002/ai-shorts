@@ -191,6 +191,7 @@ export const ro: SiteCopy = {
     free: 'Fără cost',
     perMonth: '{price}/lună',
     unavailable: 'Preț indisponibil',
+    publishingTitle: 'Doar pentru publicare',
     plans: {
       free: {
         name: 'Gratuit',
@@ -202,8 +203,27 @@ export const ro: SiteCopy = {
           'Decupare verticală 9:16',
           'Export 720p',
           '5 clipuri per proiect',
+          'Un proiect de publicare, cu 3 postări',
           'Suport comunitar'
         ]
+      },
+      publish_1: {
+        name: 'Publicare 1',
+        tagline: 'Un proiect',
+        cta: 'Alege planul',
+        features: ['Un proiect', 'Instagram, Facebook, TikTok și YouTube conectate în proiect', 'Postări nelimitate', 'Calendar de conținut']
+      },
+      publish_3: {
+        name: 'Publicare 3',
+        tagline: '3 proiecte',
+        cta: 'Alege planul',
+        features: ['3 proiecte', 'Instagram, Facebook, TikTok și YouTube conectate în fiecare proiect', 'Postări nelimitate', 'Calendar de conținut']
+      },
+      publish_5: {
+        name: 'Publicare 5+',
+        tagline: '5 sau mai multe proiecte',
+        cta: 'Alege planul',
+        features: ['5 sau mai multe proiecte', 'Instagram, Facebook, TikTok și YouTube conectate în fiecare proiect', 'Postări nelimitate', 'Calendar de conținut']
       },
       creator: {
         name: 'Creator',
@@ -215,7 +235,8 @@ export const ro: SiteCopy = {
           'Până la 15 clipuri per proiect',
           'Procesare în lot (5 videoclipuri)',
           'Kit de brand',
-          'Mai multe stiluri de subtitrare'
+          'Mai multe stiluri de subtitrare',
+          'Un proiect de publicare'
         ]
       },
       pro: {
@@ -226,6 +247,7 @@ export const ro: SiteCopy = {
           'Tot din Creator',
           'Procesare în lot (20 de videoclipuri)',
           'Calendar de conținut',
+          '3 proiecte de publicare',
           'Scenarii cu AI',
           'Statistici',
           'Export pe toate rețelele'
@@ -237,6 +259,7 @@ export const ro: SiteCopy = {
         cta: 'Contactează-ne',
         features: [
           'Tot din Pro',
+          '5 sau mai multe proiecte de publicare',
           'Exporturi fără marcă',
           'Suport dedicat',
           'Export de date GDPR',

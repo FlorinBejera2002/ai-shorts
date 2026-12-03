@@ -1,4 +1,6 @@
-export const PAID_PLAN_IDS = ['creator', 'pro', 'agency'] as const
+/** Plans that only include publishing, sold by number of projects. */
+export const PUBLISHING_PLAN_IDS = ['publish_1', 'publish_3', 'publish_5'] as const
+export const PAID_PLAN_IDS = ['creator', 'pro', 'agency', ...PUBLISHING_PLAN_IDS] as const
 export type PaidPlanId = (typeof PAID_PLAN_IDS)[number]
 export type PlanPrice = { amount: number; currency: string }
 export type PlanCatalog = Partial<Record<PaidPlanId, PlanPrice>>

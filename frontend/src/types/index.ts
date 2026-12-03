@@ -54,4 +54,4 @@ export type ClipVariant = {
   status?: string
 }
 
-export type Plan = 'free' | 'creator' | 'pro' | 'agency'
+export type Plan = 'free' | 'publish_1' | 'publish_3' | 'publish_5' | 'creator' | 'pro' | 'agency'

@@ -1,22 +1,20 @@
 'use client'
 
 import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { useApiResource } from '@/hooks/use-api-resource'
-import { useSocialConnection } from '@/hooks/use-social-connection'
+import { FirstProject } from '@/components/publishing/projects/first-project'
+import { ProjectDialogs } from '@/components/publishing/projects/project-dialogs'
+import { useProjectConnections } from '@/components/publishing/projects/use-project-connections'
 import { useRouter } from '@/i18n/navigation'
 import type {
   ScheduledPostRecord
 } from '@/lib/content-calendar'
-import {
-  type PublishingData,
-  isPublishingAccountUsable
-} from '@/lib/publishing'
-import { AlertCircle, Plus, RefreshCw } from 'lucide-react'
+import type { PublishingData } from '@/lib/publishing'
+import { postsOfProject } from '@/lib/publishing-projects'
+import { AlertCircle, RefreshCw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarAccountAvatars } from './calendar-account-avatars'
 import { CalendarConnections } from './calendar-connections'
 import { CalendarMobileHeader } from './calendar-mobile-header'
 import { CalendarPeriodMenu } from './calendar-period-menu'
@@ -33,6 +31,7 @@ import {
   startOfLocalDay,
 } from './calendar-utils'
 import publishingStyles from './calendar-publishing.module.css'
+import { PublishHeader } from './publish-header'
 import { ConnectionSuccessOverlay } from './connection-success-overlay'
 import theme from './publishing-theme.module.css'
 import { type CalendarLoadError, useCalendarFeed } from './use-calendar-feed'
@@ -60,6 +59,7 @@ function CalendarSkeleton() {
 
 export function ContentCalendar() {
   const t = useTranslations('contentCalendar')
+  const projectT = useTranslations('publishingProjects')
   const locale = useLocale()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -82,15 +82,26 @@ export function ContentCalendar() {
   const openedRequestedClipRef = useRef(false)
   const restoredScrollRef = useRef(false)
   const feed = useCalendarFeed(period)
-  const { posts, clips, hasLoaded, loading, loadError, truncatedLimit } = feed
+  const { posts: allPosts, clips, hasLoaded, loading, loadError, truncatedLimit } = feed
   const {
     data: publishingData,
     error: publishingError,
     reload: reloadPublishing
   } = useApiResource<PublishingData>('/api/publishing')
-  const { connect, busyProvider, connectedProvider, finishConfirmation } =
-    useSocialConnection(reloadPublishing)
-
+  const {
+    projects,
+    accounts: publishingAccounts,
+    connectAccount,
+    busyProvider,
+    connectedProvider,
+    finishConfirmation
+  } = useProjectConnections(publishingData, reloadPublishing)
+  const { project, scoped, access, block } = projects
+  const posts = useMemo(
+    () => postsOfProject(allPosts, publishingData?.accounts ?? [], project?.id ?? null),
+    [allPosts, publishingData, project?.id]
+  )
+  const withoutProject = publishingData !== null && project === null
 
   useEffect(() => {
     if (!hasLoaded || restoredScrollRef.current) return
@@ -119,20 +130,6 @@ export function ContentCalendar() {
     )
   }, [clips, hasLoaded, requestedClipId, router])
 
-
-  const publishingAccounts = useMemo(
-    () =>
-      (publishingData?.accounts ?? []).filter(
-        (account) =>
-          isPublishingAccountUsable(account) &&
-          publishingData?.providers.some(
-            (provider) =>
-              provider.id === account.provider && provider.supportsPublishing
-          )
-      ),
-    [publishingData]
-  )
-
   function choosePeriod(next: PublishingPeriod) {
     setPeriod(next)
     savePublishingView({
@@ -154,6 +151,10 @@ export function ContentCalendar() {
   }
 
   function openCreate(date = selectedDate, hour?: number) {
+    if (block) {
+      projects.openUpgrade(block)
+      return
+    }
     rememberPublishingScroll()
     focusDate(date)
     const params = new URLSearchParams({ date: localDateKey(date) })
@@ -192,24 +193,15 @@ export function ContentCalendar() {
         />
       )}
       <CalendarMobileHeader />
-      <header className={publishingStyles.header}>
-        <h1 className={publishingStyles.headerTitle}>{t('title')}</h1>
-        <CalendarAccountAvatars
-          data={publishingData}
-          error={publishingError}
-          onReload={reloadPublishing}
-          onConnect={connect}
-          busyProvider={busyProvider}
-        />
-        <Button
-          onClick={() => openCreate()}
-          className={publishingStyles.newPost}
-          aria-label={t('actions.newPost')}
-        >
-          <Plus />
-          <span>{t('actions.newPost')}</span>
-        </Button>
-      </header>
+      <PublishHeader
+        projects={projects}
+        data={publishingData}
+        error={publishingError}
+        busyProvider={busyProvider}
+        onReload={reloadPublishing}
+        onConnect={connectAccount}
+        onCreatePost={() => openCreate()}
+      />
 
       {!hasLoaded && !loadError ? (
         <CalendarSkeleton />
@@ -219,17 +211,18 @@ export function ContentCalendar() {
 
           {hasLoaded && (
             <div>
-              {publishingData &&
+              {withoutProject && <FirstProject projects={projects} />}
+              {project &&
                 publishingAccounts.length === 0 &&
                 posts.length === 0 && (
                   <div className={publishingStyles.noAccounts}>
-                    <h2>{t('connections.noAccounts')}</h2>
+                    <h2>{projectT('connectAccounts', { name: project.name })}</h2>
                     <div className="w-full max-w-sm">
                       <CalendarConnections
-                        data={publishingData}
+                        data={scoped}
                         error={publishingError}
                         onReload={reloadPublishing}
-                        onConnect={connect}
+                        onConnect={connectAccount}
                         busyProvider={busyProvider}
                       />
                     </div>
@@ -285,8 +278,13 @@ export function ContentCalendar() {
         onDialogChange={setDialog}
         onEdit={openEdit}
         onSaved={(post) => focusDate(new Date(post.scheduledAt))}
-        updatePosts={feed.updatePosts}
+        updatePosts={(change) => {
+          // Deleting an unpublished post gives its free post back.
+          if (access?.freePosts) reloadPublishing()
+          return feed.updatePosts(change)
+        }}
       />
+      <ProjectDialogs projects={projects} />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { generatedSnapshot, libraryRecords, scriptId } from './fixtures/scripts-workspace.mjs'
 import { createBillingFixture, filterBillingSubscriptions } from '../../admin/tests/billing-fixture.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
 
 assert.ok(process.env.PLAYWRIGHT_MODULE, 'Set PLAYWRIGHT_MODULE to the installed Playwright entry point')
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href)
@@ -51,7 +52,7 @@ function commonReads(identity) {
       credits: 1000, creditsUnlimited: false, plan: 'pro', activity: [], statuses: {} }, recentClips: [] },
     '/api/projects': { projects: [] }, '/api/stories': { stories: [] },
     '/api/clips/library': { clips: [], total: 0, hasMore: false },
-    '/api/publishing': { providers: [], accounts: [], clips: [], posts: [] },
+    '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
     '/api/calendar': { posts: [], clips: [] },
     '/api/user/brand': { brandKit: {}, plan: 'pro', canWhiteLabel: true },
     '/api/user/brand/fonts': { fonts: fontCatalog.map(({ id, family, category, weights }) =>

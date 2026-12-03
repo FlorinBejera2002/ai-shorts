@@ -1,19 +1,35 @@
-export const BILLING_PLAN_IDS = ['free', 'creator', 'pro', 'agency'] as const
-
-export const PAID_BILLING_PLAN_IDS = ['creator', 'pro', 'agency'] as const
+/** Plans that create clips. Each one also includes publishing projects. */
+export const CLIP_PLAN_IDS = ['free', 'creator', 'pro', 'agency'] as const
+/** Plans that only open the Publish page, sold by number of projects. */
+export const PUBLISHING_PLAN_IDS = ['publish_1', 'publish_3', 'publish_5'] as const
+export const BILLING_PLAN_IDS = [...CLIP_PLAN_IDS, ...PUBLISHING_PLAN_IDS] as const
+export const PAID_BILLING_PLAN_IDS = ['creator', 'pro', 'agency', ...PUBLISHING_PLAN_IDS] as const
 export const BILLING_LOCALES = ['en', 'ro', 'es'] as const
 
 export type BillingPlanId = (typeof BILLING_PLAN_IDS)[number]
 export type PaidBillingPlanId = (typeof PAID_BILLING_PLAN_IDS)[number]
+export type PublishingPlanId = (typeof PUBLISHING_PLAN_IDS)[number]
+export type PaidClipPlanId = Exclude<PaidBillingPlanId, PublishingPlanId>
 export type BillingLocale = (typeof BILLING_LOCALES)[number]
 
 export const INITIAL_FREE_CREDITS = 1000
 export const CREDITS_PER_CLIP = 10
 
-export const PLAN_CREDITS: Record<PaidBillingPlanId, number> = {
+export const PLAN_CREDITS: Record<PaidClipPlanId, number> = {
   creator: 1500,
   pro: 5000,
   agency: 20000
+}
+
+/** Publishing projects of each publishing plan; the largest one has no upper limit. */
+export const PUBLISHING_PLAN_PROJECTS: Record<PublishingPlanId, number> = {
+  publish_1: 1,
+  publish_3: 3,
+  publish_5: 5
+}
+
+export function isPublishingPlanId(value: unknown): value is PublishingPlanId {
+  return PUBLISHING_PLAN_IDS.some((plan) => plan === value)
 }
 
 export function estimateAvailableClips(credits: number): number {
@@ -27,7 +43,7 @@ export type BillingUsage = { used: number; remaining: number }
  * Share of the plan allowance used, as whole percentages. The allowance is the monthly grant
  * (or the one-time free grant); a balance above it (rollover) counts as nothing used.
  */
-export function billingUsage(credits: number, plan: BillingPlanId): BillingUsage {
+export function billingUsage(credits: number, plan: 'free' | PaidClipPlanId): BillingUsage {
   const allowance = plan === 'free' ? INITIAL_FREE_CREDITS : PLAN_CREDITS[plan]
   const ratio = Number.isFinite(credits) ? credits / allowance : 0
   const remaining = Math.min(100, Math.max(0, Math.round(ratio * 100)))
@@ -35,15 +51,18 @@ export function billingUsage(credits: number, plan: BillingPlanId): BillingUsage
 }
 
 /** How many times the Creator allowance a paid plan includes (Creator is the standard tier). */
-export function planUsageMultiple(plan: PaidBillingPlanId): number {
+export function planUsageMultiple(plan: PaidClipPlanId): number {
   return Math.floor(PLAN_CREDITS[plan] / PLAN_CREDITS.creator)
 }
 
 const PLAN_RANK: Record<BillingPlanId, number> = {
   free: 0,
-  creator: 1,
-  pro: 2,
-  agency: 3
+  publish_1: 1,
+  publish_3: 2,
+  publish_5: 3,
+  creator: 4,
+  pro: 5,
+  agency: 6
 }
 
 type ValidationSuccess<T> = { success: true; data: T }

@@ -4,6 +4,7 @@ import { SocialConnectionReturnContext } from '@/components/publishing/social-co
 import { useToast } from '@/components/ui/toast'
 import { apiFetch } from '@/lib/auth'
 import type { PublishingProvider } from '@/lib/publishing'
+import { isProjectErrorCode } from '@/lib/publishing-projects'
 import {
   type SocialConnectionResult,
   listenForSocialConnection
@@ -11,10 +12,12 @@ import {
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 
-export function useSocialConnection(onComplete: () => void) {
+/** Connects a network account to one publishing project. */
+export function useSocialConnection(onComplete: () => void, projectId: string | null) {
   const { onPageReady } = useContext(SocialConnectionReturnContext)
   const locale = useLocale()
   const t = useTranslations('settings')
+  const projectT = useTranslations('publishingProjects')
   const addToast = useToast((state) => state.add)
   const [busyProvider, setBusyProvider] = useState<PublishingProvider | null>(
     null
@@ -25,13 +28,20 @@ export function useSocialConnection(onComplete: () => void) {
 
   useEffect(() => onPageReady(), [onPageReady])
 
+  const reportFailure = useCallback(
+    (code: unknown) => {
+      addToast('error', isProjectErrorCode(code) ? projectT(`errors.${code}`) : t('connectionActionFailed'))
+    },
+    [addToast, projectT, t]
+  )
+
   const receiveResult = useCallback(
     (result: SocialConnectionResult) => {
       setBusyProvider(null)
       if (result.provider) setConnectedProvider(result.provider)
-      else addToast('error', t('connectionActionFailed'))
+      else reportFailure(result.error)
     },
-    [addToast, t]
+    [reportFailure]
   )
 
   useEffect(() => () => activeRequest.current?.abort(), [])
@@ -61,11 +71,20 @@ export function useSocialConnection(onComplete: () => void) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           locale,
+          projectId,
           ...(provider === 'youtube' ? { youtubeConsent: providerConsent } : {})
         }),
         signal: controller.signal
       })
       const result: unknown = await response.json().catch(() => null)
+      if (!response.ok && typeof result === 'object' && result !== null && 'code' in result) {
+        if (controller.signal.aborted) return
+        controller.abort()
+        popup?.close()
+        setBusyProvider(null)
+        reportFailure(result.code)
+        return
+      }
       if (
         !response.ok ||
         typeof result !== 'object' ||
@@ -90,7 +109,7 @@ export function useSocialConnection(onComplete: () => void) {
       controller.abort()
       popup?.close()
       setBusyProvider(null)
-      addToast('error', t('connectionActionFailed'))
+      reportFailure(null)
     }
   }
 

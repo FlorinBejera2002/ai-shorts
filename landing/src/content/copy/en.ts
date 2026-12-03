@@ -191,6 +191,7 @@ export const en: SiteCopy = {
     free: 'No cost',
     perMonth: '{price}/month',
     unavailable: 'Price unavailable',
+    publishingTitle: 'Publishing only',
     plans: {
       free: {
         name: 'Free',
@@ -202,7 +203,41 @@ export const en: SiteCopy = {
           '9:16 vertical crop',
           '720p export',
           '5 clips per project',
+          'One publishing project, with 3 posts',
           'Community support'
+        ]
+      },
+      publish_1: {
+        name: 'Publish 1',
+        tagline: 'One project',
+        cta: 'Choose plan',
+        features: [
+          'One project',
+          'Instagram, Facebook, TikTok and YouTube connected in the project',
+          'Unlimited posts',
+          'Content calendar'
+        ]
+      },
+      publish_3: {
+        name: 'Publish 3',
+        tagline: '3 projects',
+        cta: 'Choose plan',
+        features: [
+          '3 projects',
+          'Instagram, Facebook, TikTok and YouTube connected in each project',
+          'Unlimited posts',
+          'Content calendar'
+        ]
+      },
+      publish_5: {
+        name: 'Publish 5+',
+        tagline: '5 or more projects',
+        cta: 'Choose plan',
+        features: [
+          '5 or more projects',
+          'Instagram, Facebook, TikTok and YouTube connected in each project',
+          'Unlimited posts',
+          'Content calendar'
         ]
       },
       creator: {
@@ -215,7 +250,8 @@ export const en: SiteCopy = {
           'Up to 15 clips per project',
           'Batch processing (5 videos)',
           'Brand kit',
-          'More caption styles'
+          'More caption styles',
+          'One publishing project'
         ]
       },
       pro: {
@@ -226,6 +262,7 @@ export const en: SiteCopy = {
           'Everything in Creator',
           'Batch processing (20 videos)',
           'Content calendar',
+          '3 publishing projects',
           'AI scripts',
           'Analytics',
           'Export to every network'
@@ -237,6 +274,7 @@ export const en: SiteCopy = {
         cta: 'Contact us',
         features: [
           'Everything in Pro',
+          '5 or more publishing projects',
           'Unbranded exports',
           'Dedicated support',
           'GDPR data export',

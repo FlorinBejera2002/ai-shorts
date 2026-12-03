@@ -34,6 +34,12 @@ type YouTubeScheduleValidator interface {
 	ValidateYouTubeSchedule(context.Context, *sql.Tx, string, string, publishing.YouTubeOptions) (string, error)
 }
 
+// PublishingAccess applies the plan's projects and free posts to scheduling.
+type PublishingAccess interface {
+	AuthorizePublishing(context.Context, *sql.Tx, string, string, []string) error
+	ReleaseFreePost(context.Context, *sql.Tx, string, string) error
+}
+
 type PostClip struct {
 	ID             string  `json:"id"`
 	Title          string  `json:"title"`
@@ -83,6 +89,7 @@ type Repository struct {
 	media            Media
 	tiktokValidator  TikTokScheduleValidator
 	youtubeValidator YouTubeScheduleValidator
+	access           PublishingAccess
 }
 
 func NewRepository(db *sql.DB, media Media, validators ...TikTokScheduleValidator) *Repository {
@@ -791,6 +798,16 @@ func (s *Repository) mutateGuarded(ctx context.Context, userID, id string, input
 		}
 		return empty, e
 	}
+	if s.access != nil {
+		if status == "scheduled" {
+			e = s.access.AuthorizePublishing(ctx, tx, userID, id, accountIDs)
+		} else {
+			e = s.access.ReleaseFreePost(ctx, tx, userID, id)
+		}
+		if e != nil {
+			return empty, e
+		}
+	}
 	if guard != nil && status == "scheduled" {
 		binding, bindingErr := publishing.AgentPostBinding(ctx, tx, userID, id, true)
 		if bindingErr != nil {
@@ -865,6 +882,11 @@ func (s *Repository) deleteGuarded(ctx context.Context, userID, id string, guard
 	}
 	if count == 0 {
 		return sql.ErrNoRows
+	}
+	if s.access != nil {
+		if e = s.access.ReleaseFreePost(ctx, tx, userID, id); e != nil {
+			return e
+		}
 	}
 	if guard != nil {
 		if e = agentaction.Put(ctx, tx, userID, guard.RequestID, guard.Mode, guard.Input, map[string]any{"id": id, "deleted": true}); e != nil {

@@ -11,7 +11,8 @@ import {
 import { Link } from '@/i18n/navigation'
 import {
   type dashboardNavigation,
-  isDashboardRouteActive
+  isDashboardRouteActive,
+  needsClipPlan
 } from '@/lib/dashboard-navigation'
 import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion'
 import {
@@ -19,6 +20,7 @@ import {
   FilePenLine,
   Film,
   House,
+  Lock,
   MessageSquareHeart,
   Palette,
   Scissors,
@@ -148,10 +150,13 @@ function useItemCentres(count: number) {
 
 export function SidebarNavigationGroup({
   group,
+  clipsLocked,
   pathname,
   onNavigate
 }: {
   group: NavigationGroupConfig
+  /** Marks the pages that need a plan with clip creation. */
+  clipsLocked: boolean
   pathname: string
   onNavigate: () => void
 }) {
@@ -201,6 +206,7 @@ export function SidebarNavigationGroup({
             const Icon = icons[item.key]
             const label = t(labelKeys[item.key] ?? item.key)
             const active = index === activeIndex
+            const locked = clipsLocked && needsClipPlan(item.href)
             return (
               <SidebarMenuItem
                 key={item.href}
@@ -227,7 +233,7 @@ export function SidebarNavigationGroup({
                     href={item.href}
                     onClick={onNavigate}
                     prefetch={false}
-                    aria-label={label}
+                    aria-label={locked ? `${label}, ${t('needsClipPlan')}` : label}
                     aria-current={active ? 'page' : undefined}
                     data-sidebar-link={item.key}
                   >
@@ -237,6 +243,7 @@ export function SidebarNavigationGroup({
                       className={styles.itemIcon}
                     />
                     <span className={styles.itemLabel}>{label}</span>
+                    {locked && <Lock className={styles.itemLock} aria-label={t('needsClipPlan')} />}
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

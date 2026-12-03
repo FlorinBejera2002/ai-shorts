@@ -51,6 +51,11 @@ function subscribe(listener: () => void) {
 const getSnapshot = () => snapshot
 const getServerSnapshot = () => pendingSnapshot
 
+/** Prices loaded in the browser, or the ones baked in at build time until they arrive. */
+export function useLivePlanCatalog(initial: PlanCatalog | null): PlanCatalog | null {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot).catalog ?? initial
+}
+
 type PlanPriceProps = {
   plan: PaidPlanId
   locale: Locale

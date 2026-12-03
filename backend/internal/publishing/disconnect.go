@@ -64,7 +64,7 @@ func (h *Handler) disconnectAccount(ctx context.Context, user, id string, guard 
 			return result, agentaction.ErrConflict
 		}
 	}
-	if _, err = tx.ExecContext(ctx, `UPDATE social_accounts SET credentials='',status='disconnected',updated_at=now() WHERE id=$1`, id); err != nil {
+	if _, err = tx.ExecContext(ctx, `UPDATE social_accounts SET credentials='',status='disconnected',project_id=NULL,updated_at=now() WHERE id=$1`, id); err != nil {
 		return result, err
 	}
 	if _, err = tx.ExecContext(ctx, `UPDATE social_posts SET status='cancelled',error='Account disconnected.',updated_at=now() WHERE account_id=$1 AND status IN ('queued','processing')`, id); err != nil {

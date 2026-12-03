@@ -12,6 +12,7 @@ import (
 
 	"github.com/julienschmidt/httprouter"
 	"sneepcut/backend-go/internal/identity"
+	"sneepcut/backend-go/internal/publishing"
 )
 
 type Handler struct {
@@ -34,6 +35,7 @@ func New(db *sql.DB, auth *identity.Handler, media Media, remote ...RemotePostDe
 	h.repository = NewRepository(db, media, tiktokValidator)
 	if len(remote) > 0 {
 		h.repository.youtubeValidator, _ = remote[0].(YouTubeScheduleValidator)
+		h.repository.access, _ = remote[0].(PublishingAccess)
 	}
 	return h
 }
@@ -51,7 +53,10 @@ func write(w http.ResponseWriter, status int, body any) {
 }
 func handleError(w http.ResponseWriter, e error) {
 	var validation *ValidationError
+	var access *publishing.AccessError
 	switch {
+	case errors.As(e, &access):
+		write(w, access.Status, access)
 	case errors.As(e, &validation):
 		write(w, 400, map[string]any{"error": validation.Error(), "issues": validation.Issues})
 	case errors.Is(e, ErrClip):

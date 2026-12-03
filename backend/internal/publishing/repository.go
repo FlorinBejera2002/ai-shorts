@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 	"time"
@@ -16,6 +17,7 @@ import (
 
 type Account struct {
 	ID             string         `json:"id"`
+	ProjectID      *string        `json:"projectId"`
 	Provider       string         `json:"provider"`
 	Name           string         `json:"name"`
 	Username       string         `json:"username"`
@@ -219,13 +221,13 @@ func (h *Handler) DeletePublishedPosts(ctx context.Context, user, scheduledPostI
 
 func (h *Handler) list(ctx context.Context, user string) ([]Account, []Clip, []Post, error) {
 	accounts, clips, posts := []Account{}, []Clip{}, []Post{}
-	rows, e := h.db.QueryContext(ctx, `SELECT id,provider,name,username,avatar_url,status,scopes,token_expires_at,(CASE WHEN provider='youtube' THEN NOT ('video_publish'=ANY(scopes)) ELSE COALESCE(token_expires_at<=now(),false) END) FROM social_accounts WHERE user_id=$1 AND provider IN ('instagram','facebook','tiktok','youtube') AND status='connected' AND (provider<>'youtube' OR youtube_verified_at>now()-interval '6 days') ORDER BY provider,name`, user)
+	rows, e := h.db.QueryContext(ctx, `SELECT id,project_id,provider,name,username,avatar_url,status,scopes,token_expires_at,(CASE WHEN provider='youtube' THEN NOT ('video_publish'=ANY(scopes)) ELSE COALESCE(token_expires_at<=now(),false) END) FROM social_accounts WHERE user_id=$1 AND provider IN ('instagram','facebook','tiktok','youtube') AND status='connected' AND (provider<>'youtube' OR youtube_verified_at>now()-interval '6 days') ORDER BY provider,name`, user)
 	if e != nil {
 		return accounts, clips, posts, e
 	}
 	for rows.Next() {
 		var a Account
-		if e = rows.Scan(&a.ID, &a.Provider, &a.Name, &a.Username, &a.AvatarURL, &a.Status, &a.Scopes, &a.TokenExpiresAt, &a.TokenExpired); e != nil {
+		if e = rows.Scan(&a.ID, &a.ProjectID, &a.Provider, &a.Name, &a.Username, &a.AvatarURL, &a.Status, &a.Scopes, &a.TokenExpiresAt, &a.TokenExpired); e != nil {
 			break
 		}
 		accounts = append(accounts, a)
@@ -296,6 +298,11 @@ func (h *Handler) createPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	posts, e := h.enqueue(r.Context(), identity.Current(r).User.ID, in)
+	var access *AccessError
+	if errors.As(e, &access) {
+		respond(w, access.Status, access)
+		return
+	}
 	if e == errInvalid {
 		fail(w, 400, "Selected clip, connected accounts or TikTok options are invalid. Refresh the page and check the selection.")
 		return
@@ -319,6 +326,9 @@ func (h *Handler) enqueue(ctx context.Context, user string, in postInput) ([]Pos
 	e = tx.QueryRowContext(ctx, `SELECT NOT EXISTS(SELECT 1 FROM account_deletion_requests d WHERE d.user_id=u.id) FROM users u WHERE id=$1 FOR UPDATE`, user).Scan(&active)
 	if e != nil || !active {
 		return nil, errInvalid
+	}
+	if e = h.AuthorizePublishing(ctx, tx, user, in.IdempotencyKey, in.AccountIDs); e != nil {
+		return nil, e
 	}
 	// A request key is bound to the full payload, not just a single destination.
 	encoded, _ := json.Marshal(in)

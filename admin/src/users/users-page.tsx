@@ -9,6 +9,7 @@ import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Table, TableBody, TableCell, TableColumns, TableRow } from '../components/ui/table'
+import { planLabel } from '../billing/formatters'
 import { initial, numberFormat, relativeTime } from '../lib/format'
 import { UserDrawer } from './user-drawer'
 
@@ -83,7 +84,7 @@ function UsersBody({ loading, error, items, onRetry, onOpen }: UsersBodyProps) {
               {user.accountStatus === 'suspended' && <Badge variant="destructive">Suspendat</Badge>}
             </div>
           </TableCell>
-          <TableCell className="capitalize">{user.plan}</TableCell>
+          <TableCell>{planLabel(user.plan)}</TableCell>
           <TableCell className="tabular-nums">{numberFormat.format(user.credits)}</TableCell>
           <TableCell className="text-muted-foreground whitespace-nowrap" title={user.lastSeenAt ?? undefined}>{relativeTime(user.lastSeenAt)}</TableCell>
           <TableCell className="text-right"><Button variant="secondary" size="sm" onClick={() => onOpen(user)}>Detalii</Button></TableCell>

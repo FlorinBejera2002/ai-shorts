@@ -24,7 +24,7 @@ import { getContactEmail } from '@/lib/site-config'
 import {
   INITIAL_FREE_CREDITS,
   PLAN_CREDITS,
-  type PaidBillingPlanId
+  type PaidClipPlanId
 } from '@/lib/billing'
 import { Building2, Check, Crown, Film, Zap } from 'lucide-react'
 import type { getTranslations } from 'next-intl/server'
@@ -56,7 +56,7 @@ export function PricingPageView({
   ].map((plan) => {
     const localized = planData[plan.key]
     const paidPlan =
-      plan.key === 'free' ? null : (plan.key as PaidBillingPlanId)
+      plan.key === 'free' ? null : (plan.key as PaidClipPlanId)
     return {
       ...plan,
       ...localized,

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // All accounts, posts, uploads and API responses in this runner are synthetic.
 // Start Vite separately. Enable source mutation only after concurrent UI edits stop.
@@ -26,7 +27,7 @@ const user = {
 }
 const account = {
   id: '00000000-0000-4000-8000-000000000012', provider: 'instagram',
-  name: 'Synthetic Instagram', username: 'synthetic_instagram', status: 'connected',
+  name: 'Synthetic Instagram', username: 'synthetic_instagram', projectId, status: 'connected',
   scopes: ['instagram_business_basic', 'instagram_business_content_publish']
 }
 const today = new Date()
@@ -58,7 +59,7 @@ await page.route('**/api/**', async route => {
   const url = new URL(request.url())
   if (url.pathname === '/api/publishing') return route.fulfill({ json: {
     providers: [{ id: 'instagram', name: 'Instagram', configured: true, supportsPublishing: true }],
-    accounts: [account], clips: [], posts: []
+    accounts: [account], clips: [], posts: [], ...projectAccess
   } })
   if (url.pathname === '/api/calendar' && request.method() === 'GET')
     return route.fulfill({ json: { posts: [...posts.values()], clips: [] } })

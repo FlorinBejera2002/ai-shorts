@@ -41,7 +41,7 @@ export function CreditUsageIndicator({ placement, onNavigate }: Props) {
   const state = usageState(resource)
   const summary = t(state === 'ready' ? 'remaining' : state, { percent: resource.usage?.remaining ?? 0 })
 
-  if (!resource.authenticated) return null
+  if (!resource.authenticated || !resource.applicable) return null
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>

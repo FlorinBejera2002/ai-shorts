@@ -10,6 +10,7 @@ import {
   libraryRecords,
   scriptId
 } from './fixtures/scripts-workspace.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
 
 const frontend = new URL(process.env.FRONTEND_ORIGIN || 'http://127.0.0.1:5173')
 assert.equal(frontend.protocol, 'http:', 'The preview requires a local HTTP Vite server')
@@ -187,7 +188,7 @@ async function api(request, response, url) {
   }
   const responses = {
     '/api/projects': { projects: [] },
-    '/api/publishing': { providers: [], accounts: [], clips: [], posts: [] },
+    '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
     '/api/calendar': { posts: [], clips: [] },
     '/api/workspace-agent/runs': { runs: [], has_more: false },
     '/api/workspace-agent/suggestions': { suggestions: [], capabilities: [] },

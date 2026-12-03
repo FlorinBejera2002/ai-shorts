@@ -73,6 +73,8 @@ export function CalendarAccountPanel({
   provider,
   providerName,
   accounts,
+  spareAccounts,
+  onUseAccount,
   mobile,
   busyProvider,
   unavailable,
@@ -83,6 +85,9 @@ export function CalendarAccountPanel({
   provider: PublishingProvider
   providerName: string
   accounts: PublishingAccount[]
+  /** Connected accounts of this network that no project uses. */
+  spareAccounts: PublishingAccount[]
+  onUseAccount: (account: PublishingAccount) => Promise<void>
   mobile: boolean
   busyProvider: PublishingProvider | null
   unavailable: boolean
@@ -94,6 +99,7 @@ export function CalendarAccountPanel({
   onRequestDisconnect: (account: PublishingAccount) => void
 }) {
   const t = useTranslations('contentCalendar.connections')
+  const projectT = useTranslations('publishingProjects')
   const [consent, setConsent] = useState(false)
   const connected = accounts.some(isPublishingAccountUsable)
   const busy = busyProvider !== null
@@ -171,6 +177,34 @@ export function CalendarAccountPanel({
       {accounts.length > 0 && needsConsent && (
         <YouTubeConsent checked={consent} onChange={setConsent} />
       )}
+      {spareAccounts.length > 0 && <h3 className={styles.spareTitle}>{projectT('spareAccounts')}</h3>}
+      {spareAccounts.map((account) => (
+        <div key={account.id} className={styles.account} data-spare-account={account.id}>
+          <div className={styles.accountInfo}>
+            <span className={styles.accountName}>{account.name}</span>
+            {account.username && <span className={styles.handle}>@{account.username.replace(/^@/, '')}</span>}
+          </div>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={`${overlay.button} ${overlay.secondary} ${overlay.focus} ${styles.disconnect}`}
+              disabled={busy}
+              aria-label={t('disconnectAccount', { account: account.username || account.name })}
+              onClick={() => onRequestDisconnect(account)}
+            >
+              {t('disconnect')}
+            </button>
+            <button
+              type="button"
+              className={`${overlay.button} ${overlay.secondary} ${overlay.focus}`}
+              disabled={busy}
+              onClick={() => void onUseAccount(account)}
+            >
+              {projectT('useAccount')}
+            </button>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

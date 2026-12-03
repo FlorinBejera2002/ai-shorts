@@ -3,6 +3,7 @@
 import { useToast } from '@/components/ui/toast'
 import { useApiResource } from '@/hooks/use-api-resource'
 import { useSocialConnection } from '@/hooks/use-social-connection'
+import { usePublishingProjects } from '@/components/publishing/projects/use-publishing-projects'
 import { extractApiError } from '@/lib/api-error'
 import { apiFetch } from '@/lib/auth'
 import {
@@ -33,7 +34,8 @@ export function useSettingsConnections(lock: { acquire: () => boolean; release: 
   const toast = useToast()
   const raw = useApiResource<PublishingData>('/api/publishing')
   const resource = { ...checked(raw, isPublishingData), reload: raw.reload }
-  const social = useSocialConnection(raw.reload)
+  const projects = usePublishingProjects(resource.data, raw.reload)
+  const social = useSocialConnection(raw.reload, projects.project?.id ?? null)
   const [busyAccount, setBusyAccount] = useState<string | null>(null)
   const [starting, setStarting] = useState<PublishingProvider | null>(null)
   const [disconnectTarget, setDisconnectTarget] = useState<PublishingAccount | null>(null)
@@ -71,6 +73,10 @@ export function useSettingsConnections(lock: { acquire: () => boolean; release: 
   /** YouTube asks for consent to its terms first; the other providers open OAuth directly. */
   function connect(provider: PublishingProvider) {
     if (busy) return
+    if (projects.project?.locked) {
+      projects.openUpgrade('project_locked')
+      return
+    }
     if (provider === 'youtube') {
       setYouTubeConsent(false)
       setConsentOpen(true)
@@ -128,6 +134,7 @@ export function useSettingsConnections(lock: { acquire: () => boolean; release: 
 
   return {
     ...resource,
+    projects,
     busy,
     busyId: busyAccount ?? starting ?? social.busyProvider,
     connect,

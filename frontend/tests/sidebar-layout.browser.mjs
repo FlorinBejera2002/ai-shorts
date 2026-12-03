@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { restoreSourceTimes } from './source-probe-helpers.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
 
 // Start Vite separately. Every API route is mocked, so the desktop sidebar is exercised
 // against synthetic data only: links, active states, the tree connector, monthly usage,
@@ -89,7 +90,7 @@ async function fixture({ dark = false, locale = 'ro', billing } = {}) {
       '/api/stripe/billing': billingPayload,
       '/api/feedback': { items: [] },
       '/api/stripe/plans': { creator: { amount: 1900, currency: 'EUR' }, pro: { amount: 4900, currency: 'EUR' }, agency: { amount: 14900, currency: 'EUR' } },
-      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [] },
+      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
       '/api/calendar': { posts: [], clips: [] },
       '/api/clips/library': { clips: [], total: 0, hasMore: false },
       '/api/stories': { stories: [] },

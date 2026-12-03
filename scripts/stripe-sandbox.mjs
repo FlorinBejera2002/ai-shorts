@@ -12,7 +12,8 @@ export const WEBHOOK_EVENTS = Object.freeze([
   'customer.subscription.pending_update_expired', 'invoice.paid', 'invoice.payment_succeeded',
   'invoice.payment_failed', 'invoice.payment_action_required', 'invoice.finalization_failed',
 ])
-const PLAN_KEYS = ['creator', 'pro', 'agency']
+const CLIP_PLAN_KEYS = ['creator', 'pro', 'agency']
+const PLAN_KEYS = [...CLIP_PLAN_KEYS, 'publish_1', 'publish_3', 'publish_5']
 const PACK_KEYS = ['credits_100', 'credits_500', 'credits_1000']
 const fail = message => { throw new Error(message) }
 const hash = value => createHash('sha256').update(stable(value)).digest('hex')
@@ -49,7 +50,7 @@ export function validatePolicy(policy) {
   identifier(policy.expectedAccountId, 'acct', 'expectedAccountId')
   const origin = safeURL(policy.appOrigin, 'appOrigin', true)
   if (origin.origin !== policy.appOrigin) fail('appOrigin must contain only the origin, without a trailing slash')
-  if (!Array.isArray(policy.catalog) || policy.catalog.length < 3 || policy.catalog.length > 6) fail('catalog must contain the three paid plans and optional credit packs')
+  if (!Array.isArray(policy.catalog) || policy.catalog.length < 3 || policy.catalog.length > PLAN_KEYS.length + PACK_KEYS.length) fail('catalog must contain the three clip plans, with optional publishing plans and credit packs')
   const keys = new Set()
   for (const entry of policy.catalog) {
     fields(entry, ['key', 'name', 'currency', 'unitAmount', 'taxBehavior', 'interval', 'intervalCount', 'productId', 'priceId'], 'Catalog entry')
@@ -67,7 +68,7 @@ export function validatePolicy(policy) {
     if (entry.productId !== undefined) identifier(entry.productId, 'prod', 'productId')
     if (entry.priceId !== undefined) identifier(entry.priceId, 'price', 'priceId')
   }
-  if (PLAN_KEYS.some(key => !keys.has(key))) fail('All three paid plan keys are required')
+  if (CLIP_PLAN_KEYS.some(key => !keys.has(key))) fail('All three clip plan keys are required')
   fields(policy.portal, ['paymentMethodUpdate', 'invoiceHistory', 'customerUpdates', 'cancelEnabled', 'cancelMode', 'cancelProrationBehavior', 'updateEnabled', 'updateProrationBehavior', 'returnPath', 'configurationId'], 'Portal')
   for (const key of ['paymentMethodUpdate', 'invoiceHistory', 'cancelEnabled', 'updateEnabled']) boolean(policy.portal[key], key)
   if (!Array.isArray(policy.portal.customerUpdates) || new Set(policy.portal.customerUpdates).size !== policy.portal.customerUpdates.length || policy.portal.customerUpdates.some(value => !['name', 'email', 'address', 'phone', 'tax_id'].includes(value))) fail('Invalid customerUpdates')

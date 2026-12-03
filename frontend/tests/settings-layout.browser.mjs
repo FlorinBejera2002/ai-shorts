@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Start Vite separately. A stateful in-page fake of the account, settings, MFA, sessions,
 // export and publishing APIs backs every read and mutation; no real database is touched.
@@ -66,9 +67,9 @@ function initialState(options) {
       { id: '00000000-0000-4000-8000-000000003302', status: 'completed', requestedAt: '2026-10-12T11:20:00Z', completedAt: '2026-10-12T11:21:00Z' }
     ],
     accounts: [
-      { id: ACCOUNT.instagram, provider: 'instagram', name: 'Ana Creator', username: 'ana.creator', status: 'connected', tokenExpiresAt: new Date(now + 54 * DAY).toISOString(), tokenExpired: false },
-      { id: ACCOUNT.facebook, provider: 'facebook', name: 'Pagina Ana Creator', status: 'connected', tokenExpiresAt: new Date(now + 54 * DAY).toISOString(), tokenExpired: false },
-      { id: ACCOUNT.tiktok, provider: 'tiktok', name: 'Ana', username: 'ana.creator', status: 'connected', tokenExpiresAt: new Date(now + 15 * DAY - 3_600_000).toISOString(), tokenExpired: false }
+      { id: ACCOUNT.instagram, provider: 'instagram', name: 'Ana Creator', username: 'ana.creator', projectId, status: 'connected', tokenExpiresAt: new Date(now + 54 * DAY).toISOString(), tokenExpired: false },
+      { id: ACCOUNT.facebook, provider: 'facebook', name: 'Pagina Ana Creator', projectId, status: 'connected', tokenExpiresAt: new Date(now + 54 * DAY).toISOString(), tokenExpired: false },
+      { id: ACCOUNT.tiktok, provider: 'tiktok', name: 'Ana', username: 'ana.creator', projectId, status: 'connected', tokenExpiresAt: new Date(now + 15 * DAY - 3_600_000).toISOString(), tokenExpired: false }
     ]
   }
 }
@@ -160,7 +161,7 @@ async function fixture(options = {}) {
       return route.fulfill({ json: { format: 'Sneepcut GDPR data export', data: { profile: state.profile } } })
     }
     if (method === 'DELETE' && path === '/api/user/data') return route.fulfill({ json: { deleted: true } })
-    if (method === 'GET' && path === '/api/publishing') return route.fulfill({ json: { providers, accounts: state.accounts, clips: [], posts: [] } })
+    if (method === 'GET' && path === '/api/publishing') return route.fulfill({ json: { providers, accounts: state.accounts, clips: [], posts: [], ...projectAccess } })
     if (method === 'DELETE' && (match = path.match(/^\/api\/publishing\/accounts\/([0-9a-f-]{36})$/))) {
       state.accounts = state.accounts.filter((account) => account.id !== match[1])
       return route.fulfill({ json: { disconnected: true } })
@@ -410,7 +411,7 @@ async function desktop() {
     const popup = f.context.waitForEvent('page')
     await f.root.locator('[data-settings-reconnect="instagram"]').click()
     const oauth = await popup
-    await called(f, /POST \/api\/publishing\/connect\/instagram \{"locale":"en"\}/, 'Reconnect Instagram')
+    await called(f, /POST \/api\/publishing\/connect\/instagram \{"locale":"en","projectId":"[^"]+"\}/, 'Reconnect Instagram')
     await until(async () => oauth.url() === 'https://oauth.example.invalid/instagram', 'OAuth popup opened')
     await oauth.close()
     await f.root.locator(`[data-settings-disconnect="${ACCOUNT.facebook}"]`).click()
@@ -430,7 +431,7 @@ async function desktop() {
     await consent.locator('[data-settings-youtube-consent-check]').click()
     const youtubePopup = f.context.waitForEvent('page')
     await connectYouTube.click()
-    await called(f, /POST \/api\/publishing\/connect\/youtube \{"locale":"en","youtubeConsent":true\}/, 'Connect YouTube with consent')
+    await called(f, /POST \/api\/publishing\/connect\/youtube \{"locale":"en","projectId":"[^"]+","youtubeConsent":true\}/, 'Connect YouTube with consent')
     await (await youtubePopup).close()
 
     // Notifications save immediately; security e-mails cannot be turned off.

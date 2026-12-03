@@ -109,6 +109,12 @@
   color: var(--publish-danger) !important;
 }
 
+.spareTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .consent {
   display: flex;
   align-items: flex-start;
@@ -118,12 +124,18 @@
   line-height: 1.5;
 }
 
-.consent input {
-  width: 18px;
-  height: 18px;
+.consent input[type='checkbox'] {
+  width: 36px;
+  height: 20px;
+  min-height: 0;
   flex: none;
-  margin-top: 2px;
-  accent-color: var(--publish-primary);
+  padding: 0;
+  border: 0;
+  background-color: var(--publish-input-border, var(--publish-border));
+}
+
+.consent input[type='checkbox']:checked {
+  background-color: var(--publish-primary);
 }
 
 .consent a {

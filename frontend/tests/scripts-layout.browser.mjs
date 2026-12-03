@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, stat, utimes, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { generatedSnapshot, libraryRecords, scriptId } from './fixtures/scripts-workspace.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
 
 // Start local Vite separately. Auth, every API read, and every API mutation are
 // intercepted with synthetic records. The runner never reaches a user database.
@@ -159,7 +160,7 @@ async function fixture(options = {}) {
     }
     const responses = {
       '/api/projects': { projects: [] },
-      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [] },
+      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
       '/api/calendar': { posts: [], clips: [] },
       '/api/workspace-agent/runs': { runs: [], has_more: false },
       '/api/workspace-agent/suggestions': { suggestions: [], capabilities: [] },

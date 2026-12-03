@@ -119,7 +119,10 @@
     "monthlyUsageLabel": "Utilizare lunară: {percent}% folosit",
     "usageResets": "Se resetează pe {date}",
     "feedback": "Feedback",
-    "review": "Revizuire"
+    "review": "Revizuire",
+    "needsClipPlan": "necesită un plan pentru clipuri",
+    "clipPlanTitle": "Pentru această pagină ai nevoie de un plan pentru clipuri",
+    "seeClipPlans": "Vezi planurile"
   },
   "landing": {
     "badge": "Din conținut lung în impact scurt",
@@ -1308,7 +1311,8 @@
           "Subtitrări automate",
           "Decupare verticală (9:16)",
           "Export 720p",
-          "5 clipuri per proiect"
+          "5 clipuri per proiect",
+          "Un proiect de publicare, cu 3 postări"
         ],
         "creator": [
           "Tot din planul Gratuit",
@@ -1316,7 +1320,8 @@
           "Până la 15 clipuri per proiect",
           "Procesare în lot (5 URL-uri)",
           "Kit de branding",
-          "Descrieri sociale cu AI"
+          "Descrieri sociale cu AI",
+          "Un proiect de publicare"
         ],
         "pro": [
           "Tot din planul Creator",
@@ -1324,15 +1329,44 @@
           "Watermark personalizat",
           "Calendar de conținut",
           "Generator de scenarii cu AI",
-          "Tablou de analiză"
+          "Tablou de analiză",
+          "3 proiecte de publicare"
         ],
         "agency": [
           "Tot din planul Pro",
           "Exporturi white-label",
           "Fără branding Sneep Cut",
           "Suport dedicat",
-          "Export de date GDPR"
+          "Export de date GDPR",
+          "5 sau mai multe proiecte de publicare"
+        ],
+        "publish_1": [
+          "Instagram, Facebook, TikTok și YouTube în proiect",
+          "Postări nelimitate",
+          "Programare în calendar"
+        ],
+        "publish_3": [
+          "Instagram, Facebook, TikTok și YouTube în fiecare proiect",
+          "Postări nelimitate",
+          "Programare în calendar"
+        ],
+        "publish_5": [
+          "Instagram, Facebook, TikTok și YouTube în fiecare proiect",
+          "Postări nelimitate",
+          "Programare în calendar"
         ]
+      }
+    },
+    "publish_1": "Publicare 1",
+    "publish_3": "Publicare 3",
+    "publish_5": "Publicare 5+",
+    "publishing": {
+      "clipPlans": "Creare clipuri și publicare",
+      "publishingPlans": "Doar publicare",
+      "projects": {
+        "publish_1": "Un proiect",
+        "publish_3": "{count} proiecte",
+        "publish_5": "{count} sau mai multe proiecte"
       }
     }
   },
@@ -2946,5 +2980,46 @@
     "imageLimit": "Poți adăuga maximum 3 poze.",
     "imageRejected": "Una dintre poze nu a putut fi încărcată.",
     "imageCount": "{count, plural, one {# poză} few {# poze} other {# de poze}}"
+  },
+  "publishingProjects": {
+    "title": "Proiecte",
+    "current": "Proiect: {name}",
+    "new": "Proiect nou",
+    "create": "Creează proiectul",
+    "first": "Creează primul proiect",
+    "nameLabel": "Numele proiectului",
+    "namePlaceholder": "ex. lordinspired",
+    "rename": "Redenumește {name}",
+    "renameTitle": "Redenumește proiectul",
+    "save": "Salvează",
+    "cancel": "Anulează",
+    "delete": "Șterge proiectul",
+    "deleteNamed": "Șterge {name}",
+    "deleteTitle": "Ștergi proiectul „{name}”?",
+    "deleteDescription": "Conturile conectate în proiect vor fi deconectate.",
+    "deleteIllustration": "Ana și Radu șterg un proiect",
+    "connectAccounts": "Conectează conturile proiectului {name}",
+    "spareAccounts": "Conectate, fără proiect",
+    "useAccount": "Folosește în proiect",
+    "locked": "Necesită alt plan",
+    "freePosts": "{used}/{limit} postări gratuite",
+    "seePlans": "Vezi planurile",
+    "upgrade": {
+      "project_limit": "{count, plural, one {Planul tău include un proiect} few {Planul tău include # proiecte} other {Planul tău include # de proiecte}}",
+      "project_locked": "Proiectul nu este inclus în planul tău",
+      "free_posts_used": "Ai folosit cele {limit} postări gratuite"
+    },
+    "errors": {
+      "failed": "Proiectul nu a putut fi salvat. Încearcă din nou.",
+      "project_limit": "Planul tău nu mai include alt proiect.",
+      "project_locked": "Proiectul nu este inclus în planul tău.",
+      "free_posts_used": "Ai folosit postările gratuite.",
+      "mixed_projects": "Alege conturi dintr-un singur proiect.",
+      "project_not_found": "Proiectul nu mai există.",
+      "project_name_invalid": "Numele trebuie să aibă între 1 și 40 de caractere.",
+      "project_name_taken": "Ai deja un proiect cu acest nume.",
+      "account_in_other_project": "Contul este deja conectat în alt proiect.",
+      "project_unavailable": "Proiectul nu mai este disponibil."
+    }
   }
 }

@@ -42,6 +42,7 @@ func AgentAccountBinding(ctx context.Context, tx *sql.Tx, user, id string) (stri
 
 type AgentAccount struct {
 	ID            string `json:"id"`
+	Project       string `json:"project"`
 	Provider      string `json:"provider"`
 	Name          string `json:"name"`
 	Username      string `json:"username"`
@@ -51,7 +52,7 @@ type AgentAccount struct {
 }
 
 func (h *Handler) AgentAccounts(ctx context.Context, user string) ([]AgentAccount, error) {
-	rows, err := h.db.QueryContext(ctx, `SELECT id,provider,name,username,status,jsonb_build_object('id',id,'provider',provider,'remote',remote_id,'status',status,'scopes',scopes,'youtube_consent',youtube_consent_at) FROM social_accounts WHERE user_id=$1 AND provider IN ('instagram','facebook','tiktok','youtube') ORDER BY provider,id`, user)
+	rows, err := h.db.QueryContext(ctx, `SELECT id,`+agentProject+`,provider,name,username,status,jsonb_build_object('id',id,'provider',provider,'remote',remote_id,'status',status,'scopes',scopes,'youtube_consent',youtube_consent_at) FROM social_accounts WHERE user_id=$1 AND provider IN ('instagram','facebook','tiktok','youtube') ORDER BY provider,id`, user)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +61,7 @@ func (h *Handler) AgentAccounts(ctx context.Context, user string) ([]AgentAccoun
 	for rows.Next() {
 		var a AgentAccount
 		var binding []byte
-		if err = rows.Scan(&a.ID, &a.Provider, &a.Name, &a.Username, &a.Status, &binding); err != nil {
+		if err = rows.Scan(&a.ID, &a.Project, &a.Provider, &a.Name, &a.Username, &a.Status, &binding); err != nil {
 			return nil, err
 		}
 		a.Configured = h.configured(a.Provider)
@@ -69,6 +70,10 @@ func (h *Handler) AgentAccounts(ctx context.Context, user string) ([]AgentAccoun
 	}
 	return out, rows.Err()
 }
+
+// agentProjects resolves project names so the agent never mixes accounts of
+// different projects in one post.
+const agentProject = `COALESCE((SELECT p.name FROM publishing_projects p WHERE p.id=social_accounts.project_id),'')`
 
 // AgentOptions returns live creator settings without exposing credentials or
 // selecting privacy, disclosure, or consent choices on the user's behalf.

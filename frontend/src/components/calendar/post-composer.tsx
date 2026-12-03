@@ -31,6 +31,7 @@ type PostComposerProps = {
   title: string
   form: PostComposerForm
   errors: PostComposerErrors
+  projectControl?: ReactNode
   accounts: PublishingAccount[]
   clips: CalendarClipOption[]
   publishingClips: PublishingData['clips']
@@ -119,7 +120,7 @@ function MoreDetails({ busy, formId, form, errors, onFieldChange }: {
 }
 
 export function PostComposer({
-  title, form, errors, accounts, clips, publishingClips, captionLimit, timeZone,
+  title, form, errors, projectControl, accounts, clips, publishingClips, captionLimit, timeZone,
   busy, saving, platformOptions, onFieldChange, onTimeZoneChange, onToggleAccount,
   onMediaConfirm, onUploadingChange, onOptionsOpen, onOptionsCancel, onSave,
   onClose, onDelete, onConnectRequest
@@ -176,6 +177,7 @@ export function PostComposer({
       <form className={styles.form} noValidate onSubmit={event => { event.preventDefault(); void onSave(form.status) }}>
         <div className={styles.primaryGroup}>
           <ComposerAccountPicker
+            projectControl={projectControl}
             accounts={accounts}
             selectedAccountIds={form.accountIds}
             busy={busy}

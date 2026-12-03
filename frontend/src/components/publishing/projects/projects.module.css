@@ -1,0 +1,189 @@
+/* Publishing projects: the switcher pill, its list and the first-project card. */
+.trigger {
+  display: inline-flex;
+  height: 48px;
+  min-width: 0;
+  max-width: 260px;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: var(--publish-pill-radius);
+  background: var(--publish-surface);
+  padding: 0 16px 0 18px;
+  color: var(--publish-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--publish-border-strong);
+  cursor: pointer;
+}
+
+.trigger:hover:not(:disabled) {
+  background: var(--publish-subtle-bg);
+}
+
+.trigger:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.trigger:focus-visible {
+  outline: 3px solid var(--publish-primary);
+  outline-offset: 2px;
+}
+
+.trigger > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--publish-secondary-text);
+}
+
+.trigger > svg:not(:first-child) {
+  width: 16px;
+  height: 16px;
+}
+
+.trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popover {
+  z-index: 60;
+  border: 0;
+  background: transparent;
+  outline: none;
+  transform-origin: var(--radix-popper-transform-origin, top center);
+}
+
+.popover[data-state='open'] {
+  animation: var(--motion-popover-open);
+}
+
+.popover[data-state='closed'] {
+  animation: var(--motion-popover-close);
+}
+
+.popover .menu {
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  max-height: min(480px, var(--radix-popover-content-available-height, 480px));
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 20px;
+}
+
+.menuTitle {
+  padding: 8px 12px;
+  font-family: Sora, Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.project {
+  height: 48px;
+  flex: none;
+}
+
+.popover .menu > button {
+  flex: none;
+}
+
+.project[aria-checked='true'] {
+  font-weight: 600;
+}
+
+.project > .projectName {
+  flex: 1 1 auto;
+}
+
+.project > .networks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  overflow: visible;
+}
+
+.network {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.networkOff {
+  opacity: 0.22;
+}
+
+.lock {
+  color: var(--publish-secondary-text);
+}
+
+.project > .check {
+  display: inline-flex;
+  width: 16px;
+  flex: none;
+}
+
+.check > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rule {
+  flex: none;
+  border: 0;
+}
+
+.nameBox {
+  padding-left: 14px;
+}
+
+.first {
+  display: flex;
+  min-height: 340px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  border-radius: var(--publish-card-radius);
+  background: var(--publish-surface);
+  padding: 32px 24px;
+  box-shadow: var(--publish-card-shadow);
+}
+
+.firstNetworks {
+  display: inline-flex;
+  gap: 12px;
+}
+
+.firstNetwork {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.firstTitle {
+  margin: 0;
+  font-family: 'Sora Variable', Sora, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.firstForm {
+  width: 100%;
+  max-width: 360px;
+}
+
+@media (max-width: 1023px) {
+  .trigger {
+    height: 42px;
+    max-width: 100%;
+    padding: 0 14px;
+  }
+}

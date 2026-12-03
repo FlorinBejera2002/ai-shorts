@@ -51,9 +51,12 @@ import {
   Upload,
   X
 } from 'lucide-react'
+import { isUpgradeReason } from '@/lib/publishing-projects'
+import { useRouter } from '@/i18n/navigation'
 import { useTranslations } from 'next-intl'
 import {
   type FormEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -233,6 +236,8 @@ export function PostDialog({
   initialClipId,
   initialStatus,
   onConnectRequest,
+  projectId,
+  projectControl,
   onClose,
   onSave,
   onDelete
@@ -251,6 +256,9 @@ export function PostDialog({
   initialClipId?: string
   initialStatus?: CalendarMutationStatus
   onConnectRequest?: () => void
+  /** The project whose accounts are offered; changing it clears the account choices. */
+  projectId?: string
+  projectControl?: ReactNode
   onClose: () => void
   onSave: (payload: PostFormPayload) => Promise<void>
   onDelete?: (platforms: ContentPlatform[]) => Promise<void>
@@ -260,6 +268,8 @@ export function PostDialog({
   const isPage = presentation === 'page'
   const FieldsContainer = isPage ? Card : 'div'
   const publishingT = useTranslations('publishing')
+  const projectT = useTranslations('publishingProjects')
+  const router = useRouter()
   const reduceMotion = useReducedMotion()
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -316,6 +326,20 @@ export function PostDialog({
   const [facebookSettings, setFacebookSettings] = useState(() =>
     settingsFromFacebookPublishingOptions(post?.facebook)
   )
+  const [accountsProject, setAccountsProject] = useState(projectId)
+  if (projectId !== accountsProject) {
+    // Accounts and their platform settings belong to one project; the written content stays.
+    const account = publishingAccounts.at(0)
+    setAccountsProject(projectId)
+    setForm((current) => ({
+      ...current,
+      accountIds: account ? [account.id] : [],
+      platforms: account ? [account.provider] : []
+    }))
+    setTikTokSettings({ ...INITIAL_TIKTOK_SETTINGS })
+    setInstagramSettings({ ...INITIAL_INSTAGRAM_SETTINGS })
+    setYouTubeSettings((current) => ({ ...current, termsAccepted: false }))
+  }
   const [selectedTimeZone, setSelectedTimeZone] = useState(timeZone)
   const optionsSnapshot = useRef<{
     instagram: typeof instagramSettings
@@ -824,6 +848,7 @@ export function PostDialog({
   /** The toast text for a failed request that has no field to attach to. */
   function requestFailureMessage(error: unknown, fallback: string) {
     if (error instanceof CalendarRequestError) {
+      if (error.code) return projectT(`errors.${error.code}`)
       if (error.status === 401) return t('errors.auth')
       if (error.status === 404) return t('errors.notFound')
       if (error.status === 429) return t('errors.rateLimit')
@@ -847,7 +872,16 @@ export function PostDialog({
     } catch (error) {
       const fieldErrors = localizeRequestError(error)
       if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors)
-      else addToast('error', requestFailureMessage(error, t('errors.save')))
+      else {
+        const needsPlan = error instanceof CalendarRequestError && isUpgradeReason(error.code)
+        addToast(
+          'error',
+          requestFailureMessage(error, t('errors.save')),
+          needsPlan
+            ? { action: { label: projectT('seePlans'), onClick: () => router.push('/dashboard/billing') } }
+            : undefined
+        )
+      }
     } finally {
       setSaving(false)
     }
@@ -904,6 +938,7 @@ export function PostDialog({
         title={mode === 'create' ? t('composer.newPost') : t('dialog.editTitle')}
         form={form}
         errors={errors}
+        projectControl={projectControl}
         accounts={publishingAccounts}
         clips={selectableClips}
         publishingClips={publishingClips}

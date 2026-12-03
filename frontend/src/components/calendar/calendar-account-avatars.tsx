@@ -33,12 +33,18 @@ const providerOrder: PublishingProvider[] = [
 /** Avatar row for every network; each opens its own connection panel. */
 export function CalendarAccountAvatars({
   data,
+  spareAccounts,
+  onUseAccount,
   error,
   onReload,
   onConnect,
   busyProvider
 }: {
+  /** Publishing data limited to the current project. */
   data: PublishingData | null
+  /** Connected accounts that no project uses. */
+  spareAccounts: PublishingAccount[]
+  onUseAccount: (account: PublishingAccount) => Promise<void>
   error: string | null
   onReload: () => void
   onConnect: (
@@ -73,6 +79,8 @@ export function CalendarAccountAvatars({
         provider={provider}
         providerName={providerName(provider)}
         accounts={accountsFor(provider)}
+        spareAccounts={spareAccounts.filter((account) => account.provider === provider)}
+        onUseAccount={onUseAccount}
         mobile={mobile}
         busyProvider={busyProvider}
         unavailable={providerInfo?.configured === false || error !== null}

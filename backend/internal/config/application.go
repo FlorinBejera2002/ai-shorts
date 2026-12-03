@@ -253,7 +253,7 @@ func ApplicationFromEnv(getenv func(string) string, environment string) (Applica
 	}
 	a.StripePortalConfiguration = strings.TrimSpace(getenv("STRIPE_PORTAL_CONFIGURATION"))
 	a.StripeExpectedAccountID = strings.TrimSpace(getenv("STRIPE_EXPECTED_ACCOUNT_ID"))
-	for _, plan := range []string{"creator", "pro", "agency"} {
+	for _, plan := range []string{"publish_1", "publish_3", "publish_5", "creator", "pro", "agency"} {
 		a.StripePlans[plan] = getenv("STRIPE_PRICE_" + strings.ToUpper(plan))
 	}
 	for _, n := range []int{100, 500, 1000} {

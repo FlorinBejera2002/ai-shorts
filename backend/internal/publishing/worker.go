@@ -122,6 +122,13 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 			return h.failCalendar(ctx, tx, id, "A saved platform is no longer supported. Review the destinations before scheduling again.")
 		}
 	}
+	if accessErr := h.authorizeDispatch(ctx, tx, userID, id, accountIDs); accessErr != nil {
+		var access *AccessError
+		if errors.As(accessErr, &access) {
+			return h.failCalendar(ctx, tx, id, access.Message)
+		}
+		return accessErr
+	}
 	if prepareErr != nil {
 		return h.failCalendar(ctx, tx, id, "TikTok authorization could not be refreshed. Reconnect the account and reschedule the post.")
 	}
@@ -291,6 +298,9 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 	}
 	_, e = tx.ExecContext(ctx, `UPDATE scheduled_posts SET status='publishing',publishing_error='',updated_at=now() WHERE id=$1`, id)
 	if e != nil {
+		return e
+	}
+	if _, e = tx.ExecContext(ctx, `UPDATE publishing_free_posts SET dispatched=true WHERE user_id=$1 AND post_id=$2`, userID, id); e != nil {
 		return e
 	}
 	return tx.Commit()

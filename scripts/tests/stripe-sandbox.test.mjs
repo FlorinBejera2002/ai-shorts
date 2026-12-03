@@ -70,6 +70,14 @@ test('accepts explicit one-time packs and rejects recurring pack definitions', (
   assert.throws(() => validatePolicy(value), /one-time/)
 })
 
+test('publishing plans are optional recurring catalog entries', () => {
+  const value = policy()
+  value.catalog.push({ key: 'publish_3', name: 'Synthetic publishing', currency: 'eur', unitAmount: 2000, taxBehavior: 'exclusive', interval: 'month', intervalCount: 1 })
+  validatePolicy(value)
+  delete value.catalog.at(-1).interval
+  assert.throws(() => validatePolicy(value))
+})
+
 test('live and placeholder keys are rejected before any network access', () => {
   let requests = 0
   for (const secret of ['sk_live_private', 'rk_live_private', 'sk_test_...', '', undefined]) {

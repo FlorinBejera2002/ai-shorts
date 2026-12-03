@@ -1,0 +1,39 @@
+.page.page {
+  width: 100%;
+  max-width: 1160px;
+  min-height: calc(100dvh - 128px);
+  margin-inline: auto;
+  padding: 32px clamp(16px, 3vw, 48px);
+  background: var(--publish-canvas);
+}
+
+.card {
+  display: flex;
+  min-height: 420px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  border-radius: var(--publish-card-radius);
+  background: var(--publish-surface);
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: var(--publish-card-shadow);
+}
+
+.card img {
+  width: 200px;
+  height: auto;
+}
+
+.card h1 {
+  max-width: 420px;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+@media (max-width: 1023px) {
+  .page.page {
+    padding: 0;
+  }
+}

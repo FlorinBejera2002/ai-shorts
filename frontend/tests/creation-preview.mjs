@@ -11,6 +11,7 @@ import {
   audioURL, creationId, defaultOptions, jobId, jobStates, limits, musicTrack, photoURL,
   previewUser, silentWav, sourceAssets, storyId, storyProject, storyStates, youtubeJob
 } from './fixtures/create-clips/workspace.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
 
 const frontend = new URL(process.env.FRONTEND_ORIGIN || 'http://127.0.0.1:5173')
 assert.equal(frontend.protocol, 'http:', 'Use local HTTP Vite')
@@ -182,7 +183,7 @@ async function api(request, response, url) {
   if (path === '/api/dashboard' && method === 'GET') return json(response, { metrics: { credits: user.credits, plan: user.plan,
     jobCount: jobs.size, clipCount: 0, durationMinutes: 0, activity: [], statuses: {} }, recentClips: [] })
   if (method !== 'GET' && method !== 'HEAD') return json(response, { error: 'Unknown mutation blocked by synthetic Create clips preview' }, 405)
-  const empty = { '/api/projects': { projects: [] }, '/api/publishing': { providers: [], accounts: [], clips: [], posts: [] },
+  const empty = { '/api/projects': { projects: [] }, '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
     '/api/calendar': { posts: [], clips: [] } }
   return json(response, empty[path] || {})
 }

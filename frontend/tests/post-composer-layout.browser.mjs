@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Run Vite separately. All identities, media and responses are synthetic. The
 // only accepted writes are mocked draft saves and mocked image uploads.
@@ -41,7 +42,7 @@ const providerNames = {
 }
 const accounts = Object.entries(providerNames).map(([provider, name], index) => ({
   id: `00000000-0000-4000-8000-0000000001${index}0`, provider,
-  name: `Synthetic ${name}`, username: 'sneepcutstudio', status: 'connected',
+  name: `Synthetic ${name}`, username: 'sneepcutstudio', projectId, status: 'connected',
   scopes: ['video_publish', 'video.publish', 'instagram_business_content_publish']
 }))
 const account = provider => accounts.find(item => item.provider === provider)
@@ -86,7 +87,7 @@ await context.route('**/api/**', async route => {
     if (failPublishingReload) return route.fulfill({ status: 503, json: { error: 'Synthetic account refresh failure' } })
     return route.fulfill({ json: {
       providers: Object.entries(providerNames).map(([id, name]) => ({ id, name, configured: true, supportsPublishing: true })),
-      accounts: accounts.filter(item => item.provider !== 'facebook'), clips, posts: []
+      accounts: accounts.filter(item => item.provider !== 'facebook'), clips, posts: [], ...projectAccess
     } })
   }
   if (url.pathname === '/api/calendar' && request.method() === 'GET')

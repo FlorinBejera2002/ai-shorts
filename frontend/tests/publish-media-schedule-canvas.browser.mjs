@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Canvas coverage for the Publish media chooser, composer schedule and footer actions.
 // Every API response is synthetic: mutations are captured and answered by the mock, never sent to a backend.
@@ -18,7 +19,7 @@ const user = {
 }
 const account = {
   id: '00000000-0000-4000-8000-000000000310', provider: 'instagram', name: 'Synthetic Instagram',
-  username: 'sneepcutstudio', status: 'connected',
+  username: 'sneepcutstudio', projectId, status: 'connected',
   scopes: ['video_publish', 'video.publish', 'instagram_business_content_publish']
 }
 const titles = ['A new perspective', 'Behind the scenes', 'Made for your next story', 'Street details', 'Morning routine', 'Small moments']
@@ -63,7 +64,7 @@ async function runScenario(browser, label, viewport, colorScheme) {
     if (url.pathname === '/api/publishing' && method === 'GET') {
       return route.fulfill({ json: {
         providers: ['instagram'].map(id => ({ id, name: 'Instagram', configured: true, supportsPublishing: true })),
-        accounts: [account], clips, posts: []
+        accounts: [account], clips, posts: [], ...projectAccess
       } })
     }
     if (url.pathname === '/api/calendar' && method === 'GET') return route.fulfill({ json: { posts: [], clips } })

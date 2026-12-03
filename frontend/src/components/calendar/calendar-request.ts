@@ -3,6 +3,7 @@ import type {
   CalendarClipOption,
   ScheduledPostRecord
 } from '@/lib/content-calendar'
+import { isProjectErrorCode } from '@/lib/publishing-projects'
 import { CalendarRequestError } from './calendar-utils'
 
 export type CalendarResponse = {
@@ -37,7 +38,8 @@ export async function requestJson<Response>(
               typeof issue.message === 'string'
           )
         : []
-    throw new CalendarRequestError(message, response.status, issues)
+    const code = isObject(body) && isProjectErrorCode(body.code) ? body.code : null
+    throw new CalendarRequestError(message, response.status, issues, code)
   }
   return body as Response
 }
