@@ -33,8 +33,12 @@ export class ProjectStore {
   }
   /** Filesystem stores are already durable; object-backed stores flush before acknowledgement. */
   async save(_userId: string, _projectId: string, _expected?: string | null): Promise<void> {}
-  catalog(userId: string): Promise<StoredProject[]> { return this.list(userId); }
-  version(_userId: string, _projectId: string): string | null | undefined { return undefined; }
+  catalog(userId: string): Promise<StoredProject[]> {
+    return this.list(userId);
+  }
+  version(_userId: string, _projectId: string): string | null | undefined {
+    return undefined;
+  }
   checkpoint(userId: string, projectId: string): () => Promise<void> {
     return () => this.save(userId, projectId);
   }
