@@ -55,6 +55,10 @@ func (h *Handler) Register(r *httprouter.Router) {
 	r.Handler("POST", "/api/publishing/connect/:provider", h.auth.RequireMember(h.auth.Limit(h.connect, "social:connect", 20, time.Hour)))
 	r.HandlerFunc("GET", "/api/publishing/callback/:provider", h.callback)
 	r.Handler("DELETE", "/api/publishing/accounts/:id", h.auth.RequireMember(h.disconnect))
+	r.Handler("POST", "/api/publishing/projects", h.auth.RequireMember(h.auth.Limit(h.createProject, "publishing-projects", 60, time.Hour)))
+	r.Handler("PATCH", "/api/publishing/projects/:id", h.auth.RequireMember(h.auth.Limit(h.renameProject, "publishing-projects", 60, time.Hour)))
+	r.Handler("DELETE", "/api/publishing/projects/:id", h.auth.RequireMember(h.auth.Limit(h.deleteProject, "publishing-projects", 60, time.Hour)))
+	r.Handler("PUT", "/api/publishing/projects/:id/accounts/:accountId", h.auth.RequireMember(h.auth.Limit(h.chooseAccount, "publishing-projects", 60, time.Hour)))
 	r.Handler("GET", "/api/publishing/accounts/:id/options", h.auth.RequireMember(h.options))
 	r.Handler("POST", "/api/publishing/posts", h.auth.RequireMember(h.auth.Limit(h.createPosts, "social:posts", 50, time.Hour)))
 }
@@ -118,12 +122,18 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
 		}
 		providers = append(providers, entry)
 	}
-	accounts, clips, posts, e := h.list(r.Context(), identity.Current(r).User.ID)
+	user := identity.Current(r).User
+	accounts, clips, posts, e := h.list(r.Context(), user.ID)
+	var projects []Project
+	var access Access
+	if e == nil {
+		projects, access, e = h.projects(r.Context(), user.ID, user.Plan, user.AccessRole)
+	}
 	if e != nil {
 		fail(w, 503, "Publishing is temporarily unavailable. Apply the latest database migration.")
 		return
 	}
-	respond(w, 200, map[string]any{"providers": providers, "accounts": accounts, "clips": clips, "posts": posts})
+	respond(w, 200, map[string]any{"providers": providers, "projects": projects, "access": access, "accounts": accounts, "clips": clips, "posts": posts})
 }
 func (h *Handler) connect(w http.ResponseWriter, r *http.Request) {
 	p := param(r, "provider")
@@ -137,6 +147,7 @@ func (h *Handler) connect(w http.ResponseWriter, r *http.Request) {
 	}
 	var input struct {
 		Locale         string `json:"locale"`
+		ProjectID      string `json:"projectId"`
 		YouTubeConsent bool   `json:"youtubeConsent"`
 	}
 	if !decode(w, r, &input) {
@@ -149,12 +160,16 @@ func (h *Handler) connect(w http.ResponseWriter, r *http.Request) {
 	input.Locale = locale.Normalize(input.Locale)
 	state, browser, verifier := randomToken(), randomToken(), randomToken()
 	user := identity.Current(r).User
+	if e := h.usableProject(r.Context(), h.db, user.ID, input.ProjectID); e != nil {
+		projectFailure(w, e)
+		return
+	}
 	target, e := h.client.Authorize(p, state, verifier)
 	if e != nil {
 		fail(w, 503, "Provider unavailable.")
 		return
 	}
-	_, e = h.db.ExecContext(r.Context(), `INSERT INTO social_oauth_states(state_hash,user_id,provider,browser_hash,verifier,locale,session_version,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,now()+interval '10 minutes')`, digest(state), user.ID, p, digest(browser), verifier, input.Locale, user.SessionVersion)
+	_, e = h.db.ExecContext(r.Context(), `INSERT INTO social_oauth_states(state_hash,user_id,provider,browser_hash,verifier,locale,session_version,project_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+interval '10 minutes')`, digest(state), user.ID, p, digest(browser), verifier, input.Locale, user.SessionVersion, input.ProjectID)
 	if e != nil {
 		fail(w, 503, "Could not start connection.")
 		return
@@ -178,9 +193,9 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: "social_oauth_" + p, Value: "", Path: "/api/publishing/callback/" + p, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
-	var user, verifier string
+	var user, verifier, project string
 	var version int
-	e = h.db.QueryRowContext(r.Context(), `DELETE FROM social_oauth_states WHERE state_hash=$1 AND provider=$2 AND browser_hash=$3 AND expires_at>now() RETURNING user_id,verifier,locale,session_version`, digest(r.URL.Query().Get("state")), p, digest(cookie.Value)).Scan(&user, &verifier, &uiLocale, &version)
+	e = h.db.QueryRowContext(r.Context(), `DELETE FROM social_oauth_states WHERE state_hash=$1 AND provider=$2 AND browser_hash=$3 AND expires_at>now() RETURNING user_id,verifier,locale,session_version,COALESCE(project_id::text,'')`, digest(r.URL.Query().Get("state")), p, digest(cookie.Value)).Scan(&user, &verifier, &uiLocale, &version, &project)
 	if e != nil {
 		redirect("connectionError", "invalid_state")
 		return
@@ -208,6 +223,11 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		redirect("connectionError", "authorization_failed")
 		return
 	}
+	if h.usableProject(ctx, tx, user, project) != nil {
+		redirect("connectionError", "project_unavailable")
+		return
+	}
+	connected := make([]string, 0, len(accounts))
 	for _, a := range accounts {
 		encrypted, err := seal(h.vault, a.Credentials, user+":"+p+":"+a.ID)
 		if err != nil {
@@ -230,9 +250,20 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		connected = append(connected, a.ID)
+	}
+	// Refreshed credentials are kept even when the account belongs to another project.
+	placeErr := placeConnectedAccount(ctx, tx, user, project, p, connected)
+	if placeErr != nil && !errors.Is(placeErr, errAccountInOtherProject) {
+		redirect("connectionError", "unavailable")
+		return
 	}
 	if tx.Commit() != nil {
 		redirect("connectionError", "unavailable")
+		return
+	}
+	if placeErr != nil {
+		redirect("connectionError", "account_in_other_project")
 		return
 	}
 	redirect("connected", p)

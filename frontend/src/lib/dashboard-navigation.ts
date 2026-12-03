@@ -31,6 +31,13 @@ export function isDashboardRouteActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+/** Pages every plan can open; the others need a plan that creates clips. */
+const openToEveryPlan = ['/dashboard', '/dashboard/publish', '/dashboard/billing', '/dashboard/settings', '/dashboard/feedback']
+
+export function needsClipPlan(pathname: string) {
+  return !openToEveryPlan.some((href) => isDashboardRouteActive(pathname, href))
+}
+
 export function dashboardRouteLabel(pathname: string) {
   if (isDashboardRouteActive(pathname, '/dashboard/create')) return 'create'
   if (isDashboardRouteActive(pathname, '/dashboard/script-generator'))

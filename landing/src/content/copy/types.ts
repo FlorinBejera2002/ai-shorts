@@ -95,6 +95,7 @@ export type SiteCopy = {
     free: string
     perMonth: string
     unavailable: string
+    publishingTitle: string
     plans: Record<PlanId, { name: string; tagline: string; cta: string; features: string[] }>
     faqTitle: string
     faqs: Faq[]

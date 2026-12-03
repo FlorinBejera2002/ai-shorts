@@ -446,5 +446,8 @@ func (s *Service) invoicePaid(ctx context.Context, tx *sql.Tx, invoice object, e
 	if _, err = tx.ExecContext(ctx, `UPDATE users SET stripe_customer_id=COALESCE($2,stripe_customer_id) WHERE id=$1`, a.ID, nullable(customer)); err != nil {
 		return err
 	}
+	if planCredits[plan] == 0 {
+		return nil
+	}
 	return s.creditGrant(ctx, tx, eventID, "invoice:"+invoice.text("id"), a.ID, planCredits[plan])
 }

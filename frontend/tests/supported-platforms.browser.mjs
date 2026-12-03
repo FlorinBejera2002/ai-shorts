@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 if (!process.env.PLAYWRIGHT_MODULE)
   throw new Error('Set PLAYWRIGHT_MODULE to the installed Playwright entry point')
@@ -49,8 +50,8 @@ await page.route('**/api/**', route => {
     })),
     accounts: [{
       id: '00000000-0000-4000-8000-000000000099', provider: 'linkedin',
-      name: 'Retired LinkedIn account', status: 'connected', scopes: ['video_publish']
-    }], clips: [], posts: []
+      name: 'Retired LinkedIn account', projectId, status: 'connected', scopes: ['video_publish']
+    }], clips: [], posts: [], ...projectAccess
   } })
   if (path === '/api/calendar') return route.fulfill({ json: { posts: [], clips: [] } })
   if (path === '/api/user/profile') return route.fulfill({ json: { profile: {

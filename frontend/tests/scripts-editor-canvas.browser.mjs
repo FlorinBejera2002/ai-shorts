@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { libraryRecords, scriptId } from './fixtures/scripts-workspace.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
 
 // Scenarii editor against the Claude reference canvas. Every /api request is
 // intercepted with synthetic records; no user database or real workspace is used.
@@ -128,7 +129,7 @@ async function fixture({ light = true, viewport = DESKTOP } = {}) {
     }
     const responses = {
       '/api/projects': { projects: [] },
-      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [] },
+      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
       '/api/calendar': { posts: [], clips: [] },
       '/api/workspace-agent/runs': { runs: [], has_more: false },
       '/api/workspace-agent/suggestions': { suggestions: [], capabilities: [] },

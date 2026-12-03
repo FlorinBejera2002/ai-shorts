@@ -1,6 +1,9 @@
 'use client'
 
 import { PlatformBrandIcon } from '@/components/publishing/platform-brand-icon'
+import { FirstProject } from '@/components/publishing/projects/first-project'
+import { ProjectDialogs } from '@/components/publishing/projects/project-dialogs'
+import { ProjectSwitcher } from '@/components/publishing/projects/project-switcher'
 import ui from '@/components/shared/reference-ui.module.css'
 import { Plus } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -106,18 +109,24 @@ function EmptyCard({ provider, connections }: CardProps) {
   )
 }
 
-/** "Conturi conectate": one card per network account, Instagram, Facebook, TikTok, YouTube. */
+/** "Conturi conectate": the accounts of one project, Instagram, Facebook, TikTok, YouTube. */
 export function SettingsConnectionsSection({ connections }: { connections: SettingsConnectionsController; mobile: boolean }) {
-  if (!connections.data) return <SettingsLoadState error={connections.error} onRetry={connections.reload} />
+  const { data, projects } = connections
+  if (!data || !projects.scoped) return <SettingsLoadState error={connections.error} onRetry={connections.reload} />
+  if (!projects.project) return <FirstProject projects={projects} />
   return (
-    <div className={styles.grid} data-settings-connections="">
-      {connectionCards(connections.data).map((card) =>
-        card.account ? (
-          <ConnectedCard key={card.account.id} {...card} account={card.account} connections={connections} />
-        ) : (
-          <EmptyCard key={card.provider.id} {...card} connections={connections} />
-        )
-      )}
+    <div className={styles.projectConnections}>
+      <ProjectSwitcher projects={projects} accounts={data.accounts} disabled={connections.busy} />
+      <div className={styles.grid} data-settings-connections="">
+        {connectionCards(projects.scoped).map((card) =>
+          card.account ? (
+            <ConnectedCard key={card.account.id} {...card} account={card.account} connections={connections} />
+          ) : (
+            <EmptyCard key={card.provider.id} {...card} connections={connections} />
+          )
+        )}
+      </div>
+      <ProjectDialogs projects={projects} />
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import type { ProjectErrorCode } from '@/lib/publishing-projects'
 import type {
   CalendarMutationStatus,
   ContentPlatform,
@@ -85,12 +86,15 @@ export function normalizeScheduledPost(
 export class CalendarRequestError extends Error {
   status: number
   issues: CalendarIssue[]
+  /** The project or plan rule that stopped the request, if one did. */
+  code: ProjectErrorCode | null
 
-  constructor(message: string, status: number, issues: CalendarIssue[] = []) {
+  constructor(message: string, status: number, issues: CalendarIssue[] = [], code: ProjectErrorCode | null = null) {
     super(message)
     this.name = 'CalendarRequestError'
     this.status = status
     this.issues = issues
+    this.code = code
   }
 }
 

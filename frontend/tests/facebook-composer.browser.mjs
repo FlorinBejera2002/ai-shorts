@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Run against Vite with an installed Playwright entry point. Every account, post,
 // preview and API response is synthetic; this harness never contacts a provider.
@@ -25,12 +26,12 @@ const user = {
 }
 const facebookAccount = {
   id: '00000000-0000-4000-8000-000000000022', provider: 'facebook',
-  name: 'Synthetic Facebook Page', username: 'synthetic_facebook', status: 'connected',
+  name: 'Synthetic Facebook Page', username: 'synthetic_facebook', projectId, status: 'connected',
   scopes: ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']
 }
 const instagramAccount = {
   id: '00000000-0000-4000-8000-000000000023', provider: 'instagram',
-  name: 'Synthetic Instagram', username: 'synthetic_instagram', status: 'connected',
+  name: 'Synthetic Instagram', username: 'synthetic_instagram', projectId, status: 'connected',
   scopes: ['instagram_business_basic', 'instagram_business_content_publish']
 }
 const today = new Date()
@@ -63,7 +64,7 @@ await page.route('**/api/**', async route => {
       id, name: id === 'facebook' ? 'Facebook' : 'Instagram',
       configured: true, supportsPublishing: true
     })),
-    accounts: [facebookAccount, instagramAccount], clips: [], posts: []
+    accounts: [facebookAccount, instagramAccount], clips: [], posts: [], ...projectAccess
   } })
   if (path === '/api/calendar' && request.method() === 'GET')
     return route.fulfill({ json: { posts: [...posts.values()], clips: [] } })

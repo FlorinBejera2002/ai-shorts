@@ -277,8 +277,8 @@ export const enUseCases: Record<UseCasePageId, FeaturePageCopy> = {
         text: 'Word-synced captions let people follow along without sound.'
       },
       {
-        title: 'Romanian and English',
-        text: 'Captions follow the language spoken, and the app works in both.'
+        title: 'Romanian, English and Spanish',
+        text: 'Captions follow the language spoken, and the app works in all three.'
       },
       {
         title: 'Scheduled through the week',
@@ -331,7 +331,7 @@ export const enUseCases: Record<UseCasePageId, FeaturePageCopy> = {
       {
         question: 'Does it work in Romanian?',
         answer:
-          'Yes. Captions follow the language spoken in the recording, and the Sneep Cut interface is available in Romanian and English.'
+          'Yes. Captions follow the language spoken in the recording, and the Sneep Cut interface is available in Romanian, English and Spanish.'
       },
       {
         question: 'What if the recording has music or worship songs?',

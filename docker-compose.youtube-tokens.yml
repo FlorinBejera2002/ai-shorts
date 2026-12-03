@@ -1,0 +1,45 @@
+# Optional overlay: use with the production or local Compose files and set
+# YOUTUBE_AUTOMATIC_TOKENS=true. No public ports or application secrets.
+services:
+  worker:
+    environment:
+      YOUTUBE_AUTOMATIC_TOKENS: ${YOUTUBE_AUTOMATIC_TOKENS:-false}
+    # The provider joins this container's namespace, so the container must exist
+    # before the provider starts. Keep job polling gated on provider readiness.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for attempt in $$(seq 1 90); do
+          if node -e "fetch('http://127.0.0.1:4416/ping').then(async r=>{const x=await r.json();process.exit(r.ok&&x.version==='2.0.2'?0:1)}).catch(()=>process.exit(1))"; then
+            exec /worker
+          fi
+          sleep 1
+        done
+        echo 'YouTube token provider did not become ready' >&2
+        exit 1
+
+  youtube-tokens:
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.2@sha256:d7d34108b76e52c7d3b575fe9e797e4bf41c1b2a08f80c5292eff6f851ce8472
+    network_mode: service:worker
+    command: ["--host", "127.0.0.1"]
+    depends_on:
+      worker:
+        condition: service_started
+    user: "1000:1000"
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,uid=1000,gid=1000,mode=1770"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    pids_limit: 128
+    mem_limit: 768m
+    cpus: 1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4416/ping').then(async r=>{const x=await r.json();process.exit(r.ok&&x.version==='2.0.2'?0:1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    # Upstream prints generated tokens; do not retain them in Docker logs.
+    logging:
+      driver: none

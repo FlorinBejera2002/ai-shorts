@@ -1,5 +1,6 @@
 import {
   billingUsage,
+  isPublishingPlanId,
   isTerminalSubscriptionStatus,
   needsSubscriptionConfirmation,
   normalizeBillingPlan,
@@ -22,6 +23,7 @@ export type BillingOverview = {
   status: { key: string; tone: BillingTone } | null
   /** `lastConfirmed`: paid access is unconfirmed, so nothing may claim a renewal. */
   period: { kind: 'renews' | 'ends' | 'period' | 'lastConfirmed'; date: string } | null
+  /** Null without a clip allowance: administrators and publishing plans. */
   usage: (BillingUsage & { resets: boolean }) | null
   canManageBilling: boolean
   canChangePlan: boolean
@@ -95,7 +97,7 @@ export function billingOverview(data: BillingData, unlimited: boolean): BillingO
     status: subscriptionStatus(data, access, needsConfirmation),
     period: billingPeriod(subscription, needsConfirmation),
     usage:
-      access === 'admin'
+      access === 'admin' || isPublishingPlanId(currentPlan)
         ? null
         : { ...billingUsage(data.account.credits, currentPlan), resets: access === 'paid' },
     canManageBilling: data.account.hasBillingProfile,

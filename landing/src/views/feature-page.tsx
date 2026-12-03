@@ -1,3 +1,4 @@
+import { LinkList } from '@/components/guides/link-list'
 import { FinalCta } from '@/components/home/final-cta'
 import { HowItWorks } from '@/components/home/how-it-works'
 import { ComparisonTable } from '@/components/features/comparison-table'
@@ -10,8 +11,9 @@ import { FaqSection } from '@/components/shared/faq-section'
 import { PageShell } from '@/components/site/page-shell'
 import { getCopy } from '@/content/copy'
 import { FEATURE_IMAGES, featurePath, getFeatureCopy, type FeaturePageId } from '@/content/features'
+import { getGuide, getGuidesUi, guidePath, guidesForFeature } from '@/content/guides'
 import { appLinks } from '@/lib/app-links'
-import type { Locale } from '@/lib/i18n'
+import { localePath, type Locale } from '@/lib/i18n'
 import { loadPlanCatalog } from '@/lib/plan-catalog.server'
 import { homeSectionIds, siteNavigation } from '@/lib/sections'
 import { breadcrumbJsonLd, faqJsonLd, softwareApplicationJsonLd } from '@/lib/structured-data'
@@ -47,6 +49,14 @@ export async function FeaturePage({ locale, id }: FeaturePageProps) {
       <FeatureArticle sections={page.sections} />
       <HowItWorks copy={copy.home} id={homeSectionIds(locale).howItWorks} />
       <FaqSection title={features.faqTitle} faqs={page.faqs} group={`${id.replace('/', '-')}-faq`} />
+      <LinkList
+        id="feature-guides"
+        title={getGuidesUi(locale).indexTitle}
+        links={guidesForFeature(id).map((guide) => ({
+          href: localePath(locale, guidePath(guide)),
+          label: getGuide(guide).copy[locale].navLabel
+        }))}
+      />
       <RelatedFeatures locale={locale} current={id} title={features.relatedTitle} />
       <FinalCta copy={copy.home} registerHref={app.register} />
     </PageShell>

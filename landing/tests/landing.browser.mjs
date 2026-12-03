@@ -32,6 +32,10 @@ const PAGES = [
   { path: '/es', status: 200 },
   { path: '/es/pricing', status: 200 },
   { path: '/es/terms', status: 200 },
+  { path: '/guides', status: 200 },
+  { path: '/ro/guides/best-time-to-post', status: 200 },
+  { path: '/es/guides/add-captions', status: 200 },
+  { path: '/ro/alternatives/klap', status: 200 },
   { path: '/missing-page', status: 404 },
   { path: '/ro/pagina-lipsa', status: 404 },
   { path: '/es/pagina-no-existe', status: 404 }

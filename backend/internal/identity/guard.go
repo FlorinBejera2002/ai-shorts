@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"sneepcut/backend-go/internal/entitlements"
 )
 
 type principalKey struct{}
@@ -39,6 +41,10 @@ func (h *Handler) require(next http.HandlerFunc, member, recent, allowDeletion b
 		}
 		if member && principal.User.AccessRole != "member" && principal.User.AccessRole != "admin" {
 			h.writeError(w, http.StatusForbidden, "This account has read-only access")
+			return
+		}
+		if entitlements.RequiresClipCreation(r.Method, r.URL.Path) && !entitlements.ClipCreation(principal.User.Plan, principal.User.AccessRole) {
+			h.write(w, http.StatusPaymentRequired, map[string]any{"error": "clip_plan_required", "message": "Creating clips requires a clip plan"})
 			return
 		}
 		now := h.service.tokens.now().Unix()

@@ -109,6 +109,20 @@
   grid-area: art;
 }
 
+.groupTitle.groupTitle {
+  margin: 0 0 14px;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.grid + .groupTitle.groupTitle {
+  margin-top: 28px;
+}
+
+.grid[data-publishing-plans] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .pricing {
   display: flex;
   flex-direction: column;
@@ -174,6 +188,10 @@
 }
 
 @media (max-width: 1023px) {
+  .grid[data-publishing-plans] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .selector {
     gap: 16px;
   }

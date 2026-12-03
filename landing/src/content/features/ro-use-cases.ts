@@ -277,8 +277,8 @@ export const roUseCases: Record<UseCasePageId, FeaturePageCopy> = {
         text: 'Subtitrările sincronizate îi lasă pe oameni să urmărească mesajul și fără sonor.'
       },
       {
-        title: 'Română și engleză',
-        text: 'Subtitrările urmează limba vorbită, iar aplicația funcționează în ambele limbi.'
+        title: 'Română, engleză și spaniolă',
+        text: 'Subtitrările urmează limba vorbită, iar aplicația funcționează în toate trei.'
       },
       {
         title: 'Programat pe toată săptămâna',
@@ -331,7 +331,7 @@ export const roUseCases: Record<UseCasePageId, FeaturePageCopy> = {
       {
         question: 'Funcționează în limba română?',
         answer:
-          'Da. Subtitrările urmează limba vorbită în înregistrare, iar interfața Sneep Cut este disponibilă în română și engleză.'
+          'Da. Subtitrările urmează limba vorbită în înregistrare, iar interfața Sneep Cut este disponibilă în română, engleză și spaniolă.'
       },
       {
         question: 'Ce se întâmplă dacă înregistrarea are muzică sau cântări?',

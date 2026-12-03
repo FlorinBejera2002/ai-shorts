@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Canvas coverage for the Publish queue (Romanian route /ro/dashboard/publish). Every API
 // response is synthetic; writes other than the asserted DELETEs are blocked, never forwarded.
@@ -42,7 +43,7 @@ const providerNames = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'T
 const accounts = Object.entries(providerNames).map(([provider, name], index) => ({
   id: `00000000-0000-4000-8000-00000000006${index}`,
   provider, name: `Ana ${name}`, username: 'ana.creator',
-  status: 'connected', scopes: ['video_publish', 'video.publish']
+  projectId, status: 'connected', scopes: ['video_publish', 'video.publish']
 }))
 const currentMonth = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit' })
   .format(new Date()).split('-')
@@ -112,7 +113,7 @@ await context.route('**/api/**', (route) => {
     providers: Object.entries(providerNames).map(([provider, name]) => ({
       id: provider, name, configured: true, supportsPublishing: true
     })),
-    accounts: visibleAccounts(), clips: publishingClips, posts: []
+    accounts: visibleAccounts(), clips: publishingClips, posts: [], ...projectAccess
   } })
   const clip = publishingClips.find((item) => url.pathname === `/api/clips/${item.id}`)
   if (clip) return route.fulfill({ json: { id: clip.id, preview_url: videoUrl, file_url: originalVideoUrl, thumbnail_url: clip.thumbnailUrl } })

@@ -2,9 +2,9 @@
 
 import theme from '@/components/calendar/publishing-theme.module.css'
 import { Link, usePathname } from '@/i18n/navigation'
-import { dashboardNavigation, isDashboardRouteActive } from '@/lib/dashboard-navigation'
+import { dashboardNavigation, isDashboardRouteActive, needsClipPlan } from '@/lib/dashboard-navigation'
 import { AnimatePresence, animate, domAnimation, LazyMotion, m, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'framer-motion'
-import { CreditCard, Ellipsis, FilePenLine, Film, House, MessageSquareHeart, Palette, Plus, Scissors, Share2, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { CreditCard, Ellipsis, FilePenLine, Film, House, Lock, MessageSquareHeart, Palette, Plus, Scissors, Share2, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
@@ -161,7 +161,7 @@ function Tab({ href, label, icon: Icon, active, dockKey, onNavigate }: { href: s
   )
 }
 
-export function MobileDashboardDock() {
+export function MobileDashboardDock({ clipsLocked }: { clipsLocked: boolean }) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   // The panel stays mounted through its exit animation, and Radix holds the page scroll lock until it unmounts.
@@ -195,7 +195,7 @@ export function MobileDashboardDock() {
     <LazyMotion features={domAnimation} strict>
       <Dialog.Root open={menuOpen} onOpenChange={handleMenuOpenChange}>
         <DockBar pathname={pathname} hidden={hidden} hiddenByPage={hiddenByPage} menuOpen={menuOpen} />
-        <DockMenu open={menuOpen} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+        <DockMenu open={menuOpen} clipsLocked={clipsLocked} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
       </Dialog.Root>
     </LazyMotion>
   )
@@ -250,7 +250,7 @@ function DockBar({ pathname, hidden, hiddenByPage, menuOpen }: { pathname: strin
  * Radix keeps the portal mounted (forceMount) so AnimatePresence can play the exit before the
  * overlay and panel unmount. Reduced motion fades only.
  */
-function DockMenu({ open, pathname, onNavigate }: { open: boolean; pathname: string; onNavigate: () => void }) {
+function DockMenu({ open, clipsLocked, pathname, onNavigate }: { open: boolean; clipsLocked: boolean; pathname: string; onNavigate: () => void }) {
   const t = useTranslations('nav')
   const reduced = Boolean(useReducedMotion())
   return (
@@ -286,6 +286,7 @@ function DockMenu({ open, pathname, onNavigate }: { open: boolean; pathname: str
                     <Link href={item.href} className={styles.menuItem} aria-current={isDashboardRouteActive(pathname, item.href) ? 'page' : undefined} onClick={onNavigate}>
                       <MenuIcon name={item.key} />
                       {t(item.key)}
+                      {clipsLocked && needsClipPlan(item.href) && <Lock className={styles.menuLock} aria-label={t('needsClipPlan')} />}
                     </Link>
                   </MenuLink>
                 ))}

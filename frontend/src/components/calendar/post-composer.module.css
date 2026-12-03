@@ -17,6 +17,7 @@
 .moreOptions { grid-row: 6; padding: 20px 24px; font-size: 14px; }
 .accounts legend { float: left; width: 100%; }
 .accounts legend, .caption label, .media h2, .scheduling h2 { margin-bottom: 0; font-family: var(--font-display), 'Sora', sans-serif; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.projectControl { display: flex; clear: both; padding-top: 14px; }
 .accountTiles { display: flex; flex-wrap: wrap; gap: 28px; clear: both; margin-top: 16px; }
 .accountTile { display: flex; width: 72px; flex-direction: column; align-items: center; gap: 8px; border: 0; background: transparent; }
 .accountCircle { position: relative; display: grid; width: 56px; height: 56px; place-items: center; border: 0; border-radius: 50%; background: var(--platform-color); color: #fff; transition: opacity 150ms ease, box-shadow 150ms ease; }

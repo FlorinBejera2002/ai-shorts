@@ -1,0 +1,32 @@
+import type { GuideSource } from './types'
+
+/** Pages read for the guides; shared so every guide cites the same address. */
+export const SOURCES = {
+  instagramSize: { label: 'Instagram Help: Reel size and aspect ratios', url: 'https://help.instagram.com/1038071743007909' },
+  instagramRecord: { label: 'Instagram Help: Record a reel', url: 'https://help.instagram.com/225190788256708' },
+  instagramSchedule: { label: 'Instagram Help: Scheduled posts and reels', url: 'https://help.instagram.com/439971288310029' },
+  facebookReels: {
+    label: 'Meta for Creators: Making it easier to create videos on Facebook',
+    url: 'https://creators.facebook.com/blog/making-it-easier-to-create-videos-on-facebook'
+  },
+  facebookReelsApi: { label: 'Meta for Developers: Reels publishing', url: 'https://developers.facebook.com/docs/video-api/guides/reels-publishing' },
+  tiktokLength: { label: 'TikTok Support: Camera tools', url: 'https://support.tiktok.com/en/using-tiktok/creating-videos/camera-tools' },
+  tiktokCaptions: { label: 'TikTok Support: Accessibility for your videos', url: 'https://support.tiktok.com/en/using-tiktok/creating-videos/accessibility' },
+  tiktokSchedule: { label: 'TikTok Support: Schedule video', url: 'https://www.tiktok.com/support/faq_detail?id=7078299678101477893' },
+  tiktokStudio: { label: 'TikTok Support: TikTok Studio', url: 'https://support.tiktok.com/en/using-tiktok/creating-videos/tiktok-studio' },
+  tiktokMedia: { label: 'TikTok for Developers: Media transfer guide', url: 'https://developers.tiktok.com/doc/content-posting-api-media-transfer-guide' },
+  youtubeThreeMinutes: { label: 'YouTube Help: Three-minute Shorts', url: 'https://support.google.com/youtube/answer/15424877' },
+  youtubeCreate: { label: 'YouTube Help: Create YouTube Shorts', url: 'https://support.google.com/youtube/answer/10059070' },
+  youtubeUpload: { label: 'YouTube Help: Upload YouTube Shorts', url: 'https://support.google.com/youtube/answer/12779649' },
+  youtubeSchedule: { label: 'YouTube Help: Schedule video publish time', url: 'https://support.google.com/youtube/answer/1270709' },
+  youtubeCaptions: { label: 'YouTube Help: Use automatic captioning', url: 'https://support.google.com/youtube/answer/6373554' },
+  bufferTimeTiktok: { label: 'Buffer: Best time to post on TikTok (7.1 million posts)', url: 'https://buffer.com/resources/best-time-to-post-on-tiktok/' },
+  bufferTimeInstagram: {
+    label: 'Buffer: Best time to post on Instagram (9.6 million posts)',
+    url: 'https://buffer.com/resources/when-is-the-best-time-to-post-on-instagram/'
+  },
+  bufferFrequencyTiktok: { label: 'Buffer: How often to post on TikTok (11.4 million posts)', url: 'https://buffer.com/resources/how-often-should-you-post-on-tiktok/' },
+  bufferFrequencyInstagram: { label: 'Buffer: How often to post on Instagram (2.1 million posts)', url: 'https://buffer.com/resources/how-often-to-post-on-instagram/' }
+} satisfies Record<string, GuideSource>
+
+export const CHECKED_ON = '2026-12-02'

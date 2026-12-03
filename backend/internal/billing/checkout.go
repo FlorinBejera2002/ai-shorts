@@ -335,7 +335,7 @@ func (s *Service) startCheckout(ctx context.Context, userID, plan, uiLocale stri
 			}
 		}
 	}
-	rank := map[string]int{"free": 0, "creator": 1, "pro": 2, "agency": 3}
+	rank := map[string]int{"free": 0, "publish_1": 1, "publish_3": 2, "publish_5": 3, "creator": 4, "pro": 5, "agency": 6}
 	current := normalizePlan(a.Plan)
 	if terminal(a.SubscriptionStatus) {
 		current = "free"

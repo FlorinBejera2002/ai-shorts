@@ -1,3 +1,5 @@
+import type { PublishingAccess, PublishingProject } from './publishing-projects'
+
 export const PUBLISHING_PROVIDER_CATALOG = [
   { id: 'instagram', name: 'Instagram' },
   { id: 'facebook', name: 'Facebook' },
@@ -16,6 +18,8 @@ export function isPublishingProvider(
 
 export type PublishingAccount = {
   id: string
+  /** The project that uses this account; null when no project does. */
+  projectId?: string | null
   provider: PublishingProvider
   name: string
   username?: string
@@ -44,6 +48,8 @@ export type PublishingPost = {
   url?: string
 }
 export type PublishingData = {
+  projects: PublishingProject[]
+  access: PublishingAccess
   providers: {
     id: PublishingProvider
     name: string

@@ -58,6 +58,7 @@ func fixture(t *testing.T) (*Handler, string, string, string) {
 	if _, e = db.Exec(`INSERT INTO social_accounts(id,user_id,provider,remote_id,name,credentials) VALUES($1,$2,'instagram','42','Test Instagram',$3)`, account, user, enc); e != nil {
 		t.Fatal(e)
 	}
+	placeInProject(t, h, user)
 	return h, user, clip, account
 }
 
@@ -146,6 +147,7 @@ func TestPostgresEnqueueOwnershipIdempotencyAndDeletion(t *testing.T) {
 func TestPostgresEnqueueKeepsRotatedTikTokCredentialsWhenCreatorValidationFails(t *testing.T) {
 	h, user, clip, _ := fixture(t)
 	account := expiredTikTokAccount(t, h, user)
+	placeInProject(t, h, user)
 	refreshCalls, creatorCalls := failingTikTokCreatorClient(t, h)
 	key, _ := data.NewUUID()
 	_, err := h.enqueue(context.Background(), user, postInput{

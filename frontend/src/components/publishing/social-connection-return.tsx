@@ -4,6 +4,7 @@ import { useAuth } from '@/components/auth/use-auth'
 import { ConnectionSuccessOverlay } from '@/components/calendar/connection-success-overlay'
 import { useToast } from '@/components/ui/toast'
 import type { PublishingProvider } from '@/lib/publishing'
+import { isProjectErrorCode } from '@/lib/publishing-projects'
 import {
   completeSocialConnection,
   readSocialConnectionResult
@@ -19,6 +20,7 @@ export function SocialConnectionReturn({
   const search = useSearchParams()
   const session = useAuth()
   const t = useTranslations('settings')
+  const projectT = useTranslations('publishingProjects')
   const addToast = useToast((state) => state.add)
   // Keep the return state after consuming the query, including the first SSR frame.
   const [initialResult] = useState(() =>
@@ -54,12 +56,12 @@ export function SocialConnectionReturn({
       if (!active || !result || handled.current) return
       handled.current = true
       if (result.provider) setProvider(result.provider)
-      else addToast('error', t('connectionActionFailed'))
+      else addToast('error', isProjectErrorCode(result.error) ? projectT(`errors.${result.error}`) : t('connectionActionFailed'))
     })
     return () => {
       active = false
     }
-  }, [addToast, t])
+  }, [addToast, projectT, t])
 
   return (
     <SocialConnectionReturnContext.Provider value={context}>

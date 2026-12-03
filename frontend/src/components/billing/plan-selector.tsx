@@ -1,10 +1,13 @@
 'use client'
 
 import {
-  BILLING_PLAN_IDS,
+  CLIP_PLAN_IDS,
   PAID_BILLING_PLAN_IDS,
+  PUBLISHING_PLAN_IDS,
+  PUBLISHING_PLAN_PROJECTS,
   canStartPlanCheckout,
   isPaidBillingPlanId,
+  isPublishingPlanId,
   planUsageMultiple,
   type BillingLocale,
   type BillingPlanId
@@ -36,15 +39,16 @@ type PlanCardProps = {
   onSelect: (plan: BillingPlanId) => void
 }
 
+function planTier(plan: BillingPlanId, t: ReturnType<typeof useTranslations<'billing'>>) {
+  if (plan === 'free') return t('canvas.trialUsage')
+  if (isPublishingPlanId(plan)) return t(`publishing.projects.${plan}`, { count: PUBLISHING_PLAN_PROJECTS[plan] })
+  const multiple = planUsageMultiple(plan)
+  return multiple > 1 ? t('canvas.usageMultiple', { count: multiple }) : t('canvas.standardUsage')
+}
+
 function PlanCard({ plan, price, current, checked, disabled, onSelect }: PlanCardProps) {
   const t = useTranslations('billing')
-  const multiple = isPaidBillingPlanId(plan) ? planUsageMultiple(plan) : 0
-  const tier =
-    plan === 'free'
-      ? t('canvas.trialUsage')
-      : multiple > 1
-        ? t('canvas.usageMultiple', { count: multiple })
-        : t('canvas.standardUsage')
+  const tier = planTier(plan, t)
   return (
     <label
       className={styles.plan}
@@ -90,8 +94,10 @@ function PlanCard({ plan, price, current, checked, disabled, onSelect }: PlanCar
   )
 }
 
+/** The next plan of the same kind, then any higher plan. */
 function defaultSelection(currentPlan: BillingPlanId, eligible: (plan: BillingPlanId) => boolean) {
-  return PAID_BILLING_PLAN_IDS.find((plan) => canStartPlanCheckout(currentPlan, plan) && eligible(plan)) ?? null
+  const higher = PAID_BILLING_PLAN_IDS.filter((plan) => canStartPlanCheckout(currentPlan, plan) && eligible(plan))
+  return higher.find((plan) => isPublishingPlanId(plan) === isPublishingPlanId(currentPlan)) ?? higher[0] ?? null
 }
 
 /** "Schimbă planul": choose a plan, then continue in Stripe Checkout or the billing portal. */
@@ -104,26 +110,36 @@ export function PlanSelector({ currentPlan, changesInPortal, planCatalog, locale
   const [choice, setChoice] = useState<BillingPlanId | null>(null)
   const selected = choice !== null && eligible(choice) ? choice : defaultSelection(currentPlan, eligible)
   const continueLabel = t('sectionDesign.continueInBilling')
+  // Publishing plans appear once their prices are configured.
+  const publishingOffered = isPublishingPlanId(currentPlan) || PUBLISHING_PLAN_IDS.some((plan) => planCatalog?.[plan])
+  const card = (plan: BillingPlanId) => {
+    const price = isPaidBillingPlanId(plan) ? planCatalog?.[plan] : undefined
+    return (
+      <PlanCard
+        key={plan}
+        plan={plan}
+        price={price ? formatBillingPrice(price, locale) : null}
+        current={plan === currentPlan}
+        checked={selected === plan}
+        disabled={!eligible(plan)}
+        onSelect={setChoice}
+      />
+    )
+  }
   return (
     <div className={styles.selector} data-billing-plans="">
       <fieldset className={styles.fieldset}>
         <legend className={ui.muted}>{t('sectionDesign.monthlyBilling')}</legend>
-        <div className={styles.grid}>
-          {BILLING_PLAN_IDS.map((plan) => {
-            const price = isPaidBillingPlanId(plan) ? planCatalog?.[plan] : undefined
-            return (
-              <PlanCard
-                key={plan}
-                plan={plan}
-                price={price ? formatBillingPrice(price, locale) : null}
-                current={plan === currentPlan}
-                checked={selected === plan}
-                disabled={!eligible(plan)}
-                onSelect={setChoice}
-              />
-            )
-          })}
-        </div>
+        {publishingOffered && <h2 className={`${ui.heading} ${styles.groupTitle}`}>{t('publishing.clipPlans')}</h2>}
+        <div className={styles.grid}>{CLIP_PLAN_IDS.map(card)}</div>
+        {publishingOffered && (
+          <>
+            <h2 className={`${ui.heading} ${styles.groupTitle}`}>{t('publishing.publishingPlans')}</h2>
+            <div className={styles.grid} data-publishing-plans="">
+              {PUBLISHING_PLAN_IDS.map(card)}
+            </div>
+          </>
+        )}
       </fieldset>
       <div className={styles.footer} data-billing-continue="">
         <span className={`${ui.muted} ${styles.note}`}>

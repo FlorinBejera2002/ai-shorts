@@ -86,7 +86,7 @@ export const es: FeaturePagesCopy = {
         },
         {
           question: '¿Qué formatos de archivo puedo subir?',
-          answer: 'MP4, MOV, WebM y MKV. También puedes elegir videos de tu canal de YouTube.'
+          answer: 'MP4, MOV, WebM y MKV. También puedes elegir videos de tu canal de YouTube o pegar el enlace de un video de YouTube.'
         }
       ]
     },
@@ -293,7 +293,7 @@ export const es: FeaturePagesCopy = {
         {
           title: 'Cómo funciona con tu canal',
           paragraphs: [
-            'En lugar de pegar enlaces, conectas tu canal de YouTube y seleccionas los videos que quieres usar, hasta 10 a la vez. Sneep Cut solo trabaja con videos de tu propio canal, así que siempre tienes los derechos sobre lo que recortas.',
+            'Conectas tu canal de YouTube y seleccionas los videos que quieres usar, hasta 10 a la vez. Si es un solo video, también puedes pegar su enlace, siempre que sea público u oculto. Usa solo videos que sean tuyos o para los que tengas permiso.',
             'Cada video seleccionado pasa por el mismo proceso que una subida: transcripción, selección de momentos, recorte vertical con el hablante en el encuadre y subtítulos sincronizados.'
           ]
         },
@@ -320,9 +320,9 @@ export const es: FeaturePagesCopy = {
       ],
       faqs: [
         {
-          question: '¿Puedo pegar el enlace de cualquier video de YouTube?',
+          question: '¿Puedo pegar un enlace de YouTube?',
           answer:
-            'No. Sneep Cut trabaja con videos de tu propio canal, que eliges después de conectarlo. Así, el recorte se limita a contenido que es tuyo.'
+            'Sí. Pega el enlace de un solo video público u oculto. No se admiten videos privados, listas de reproducción ni transmisiones que sigan en directo. Usa solo videos que sean tuyos o para los que tengas permiso.'
         },
         {
           question: '¿Cuántos videos puedo seleccionar a la vez?',
@@ -330,7 +330,7 @@ export const es: FeaturePagesCopy = {
         },
         {
           question: '¿Tengo que descargar antes mis videos?',
-          answer: 'No. Los eliges desde tu canal dentro de Sneep Cut. Si lo prefieres, también puedes subir archivos desde tu ordenador.'
+          answer: 'No. Los eliges desde tu canal dentro de Sneep Cut o pegas un enlace. Si lo prefieres, también puedes subir archivos desde tu ordenador.'
         },
         {
           question: '¿Puedo publicar los Shorts directamente en YouTube?',
@@ -380,8 +380,8 @@ export const es: FeaturePagesCopy = {
         {
           title: 'Planifica la semana en el calendario de contenido',
           paragraphs: [
-            'El calendario de contenido del plan Pro muestra cada publicación programada por día, en todas las redes. Puedes repartir los clips de un video largo a lo largo de la semana, llenar huecos y reprogramar una publicación cuando surge algo más urgente.',
-            'Las agencias y los equipos tienen una visión clara de qué se publica para cada marca y cuándo.'
+            'El calendario de contenido, incluido en Pro, Agency y los planes solo para publicar, muestra cada publicación programada por día, en todas las redes. Puedes repartir los clips de un video largo a lo largo de la semana, llenar huecos y reprogramar una publicación cuando surge algo más urgente.',
+            'Las agencias y los equipos pueden tener cada marca en su propio proyecto de publicación, con sus propias cuentas conectadas, y ver qué se publica y cuándo.'
           ]
         },
         {
@@ -412,7 +412,7 @@ export const es: FeaturePagesCopy = {
         {
           question: '¿Qué plan incluye el calendario de contenido?',
           answer:
-            'El calendario de contenido forma parte del plan Pro. Consulta la página de precios para ver todo lo que incluye cada plan.'
+            'El calendario de contenido está incluido en Pro, Agency y los planes solo para publicar, ideales si ya tienes tus videos. Consulta la página de precios para ver todo lo que incluye cada plan.'
         },
         {
           question: '¿Puedo cambiar una publicación programada?',

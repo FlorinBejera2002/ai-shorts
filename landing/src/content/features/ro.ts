@@ -86,7 +86,7 @@ export const ro: FeaturePagesCopy = {
         },
         {
           question: 'Ce formate de fișier pot încărca?',
-          answer: 'MP4, MOV, WebM și MKV. Poți alege și videoclipuri de pe canalul tău de YouTube.'
+          answer: 'MP4, MOV, WebM și MKV. Poți alege și videoclipuri de pe canalul tău de YouTube sau poți lipi linkul unui videoclip de pe YouTube.'
         }
       ]
     },
@@ -245,7 +245,7 @@ export const ro: FeaturePagesCopy = {
         {
           question: 'Ce limbi sunt suportate?',
           answer:
-            'Subtitrările urmează limba vorbită în video. Interfața Sneep Cut este disponibilă în română și engleză.'
+            'Subtitrările urmează limba vorbită în video. Interfața Sneep Cut este disponibilă în română, engleză și spaniolă.'
         },
         {
           question: 'Subtitrările sunt incluse în planul gratuit?',
@@ -293,7 +293,7 @@ export const ro: FeaturePagesCopy = {
         {
           title: 'Cum funcționează cu canalul tău',
           paragraphs: [
-            'În loc să lipești linkuri, îți conectezi canalul de YouTube și alegi videoclipurile pe care vrei să le folosești, până la 10 odată. Sneep Cut lucrează doar cu videoclipuri de pe canalul tău, așa că ai mereu drepturile asupra a ce transformi în clipuri.',
+            'Îți conectezi canalul de YouTube și alegi videoclipurile pe care vrei să le folosești, până la 10 odată. Pentru un singur videoclip poți și să-i lipești linkul, dacă este public sau nelistat. Folosește doar videoclipuri care îți aparțin sau pentru care ai permisiune.',
             'Fiecare video ales trece prin același proces ca o încărcare: transcriere, selecția momentelor, încadrare verticală cu vorbitorul în cadru și subtitrări sincronizate.'
           ]
         },
@@ -320,9 +320,9 @@ export const ro: FeaturePagesCopy = {
       ],
       faqs: [
         {
-          question: 'Pot lipi linkul oricărui video de pe YouTube?',
+          question: 'Pot lipi un link de YouTube?',
           answer:
-            'Nu. Sneep Cut lucrează cu videoclipuri de pe propriul tău canal, pe care le alegi după ce îl conectezi. Așa transformi în clipuri doar conținut care îți aparține.'
+            'Da. Lipești linkul unui singur videoclip public sau nelistat. Videoclipurile private, playlisturile și transmisiunile aflate în direct nu sunt acceptate. Folosește doar videoclipuri care îți aparțin sau pentru care ai permisiune.'
         },
         {
           question: 'Câte videoclipuri pot alege odată?',
@@ -330,7 +330,7 @@ export const ro: FeaturePagesCopy = {
         },
         {
           question: 'Trebuie să-mi descarc mai întâi videoclipurile?',
-          answer: 'Nu. Le alegi de pe canal direct din Sneep Cut. Dacă preferi, poți încărca și fișiere de pe calculator.'
+          answer: 'Nu. Le alegi de pe canal direct din Sneep Cut sau lipești un link. Dacă preferi, poți încărca și fișiere de pe calculator.'
         },
         {
           question: 'Pot publica Shorts-urile direct pe YouTube?',
@@ -380,8 +380,8 @@ export const ro: FeaturePagesCopy = {
         {
           title: 'Planifici săptămâna în calendarul de conținut',
           paragraphs: [
-            'Calendarul de conținut din planul Pro arată fiecare postare programată pe zile, pe toate rețelele. Poți împărți clipurile dintr-un video lung pe toată săptămâna, poți umple golurile și poți muta o postare când apare ceva mai urgent.',
-            'Agențiile și echipele văd clar ce se publică pentru fiecare brand și când.'
+            'Calendarul de conținut, inclus în Pro, Agency și în planurile doar pentru publicare, arată fiecare postare programată pe zile, pe toate rețelele. Poți împărți clipurile dintr-un video lung pe toată săptămâna, poți umple golurile și poți muta o postare când apare ceva mai urgent.',
+            'Agențiile și echipele pot ține fiecare brand în propriul proiect de publicare, cu propriile conturi conectate, și văd ce se publică și când.'
           ]
         },
         {
@@ -410,7 +410,7 @@ export const ro: FeaturePagesCopy = {
         },
         {
           question: 'Ce plan include calendarul de conținut?',
-          answer: 'Calendarul de conținut face parte din planul Pro. Pe pagina de prețuri vezi tot ce include fiecare plan.'
+          answer: 'Calendarul de conținut este inclus în Pro, Agency și în planurile doar pentru publicare, potrivite dacă ai deja videoclipurile. Pe pagina de prețuri vezi tot ce include fiecare plan.'
         },
         {
           question: 'Pot modifica o postare programată?',

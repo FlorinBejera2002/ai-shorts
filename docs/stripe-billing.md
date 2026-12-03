@@ -17,6 +17,15 @@ trials. A change takes effect immediately with **no proration**. Cancellation is
 at period end. There is no additional paid-feature grace period for `past_due`;
 previously acquired credits remain usable within the account's available features.
 
+Publishing-only plans are optional catalog entries with no credits:
+`publish_1` **€10 / 1 project**, `publish_3` **€20 / 3 projects** and
+`publish_5` **€30 / unlimited projects**, monthly EUR. A project holds its own
+Instagram, Facebook, TikTok and YouTube accounts. These plans open Publish;
+creating or editing clips returns `402 clip_plan_required`. Clip plans include
+projects too: Creator 1, Pro 3, Agency unlimited. Free has 1 project and 3 posts.
+After a downgrade the oldest projects stay active and the others are locked.
+A publishing plan stays hidden until its price variable is set.
+
 These are product choices, not price equivalence with competitors. Research
 references are [OpusClip pricing](https://www.opus.pro/pricing) and
 [Klap pricing](https://klap.app/pricing); their minutes, credits and annual terms
@@ -169,6 +178,10 @@ Configure the runtime with the manifest's `STRIPE_PRICE_CREATOR`,
 `STRIPE_MODE=test`, `STRIPE_EXPECTED_ACCOUNT_ID` and the securely injected secrets.
 The frontend needs no secret or publishable Stripe key for hosted redirects.
 No pack price variables are set for the launch policy.
+The sandbox policy includes the publishing plans. Their prices go in
+`STRIPE_PRICE_PUBLISH_1`, `STRIPE_PRICE_PUBLISH_3` and `STRIPE_PRICE_PUBLISH_5`.
+When the policy gains a plan, apply also adds its product to the existing Portal;
+any other Portal difference still stops for manual review.
 
 ## Webhooks, monitoring and recovery
 

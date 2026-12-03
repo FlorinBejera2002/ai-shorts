@@ -98,13 +98,39 @@ export function faqJsonLd(faqs: Faq[]): JsonLd {
   }
 }
 
-export function breadcrumbJsonLd(locale: Locale, homeLabel: string, page: { name: string; path: string }): JsonLd {
+type ArticleInput = { path: string; title: string; description: string; published: string; updated: string }
+
+export function articleJsonLd(locale: Locale, article: ArticleInput): JsonLd {
+  const url = absoluteUrl(localePath(locale, article.path))
+  const publisher = { '@type': 'Organization', '@id': organizationId(), name: SITE_NAME, url: absoluteUrl('/') }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    inLanguage: languageTags[locale],
+    mainEntityOfPage: url,
+    image: absoluteUrl('/landing/brand/og.png'),
+    datePublished: article.published,
+    dateModified: article.updated,
+    author: publisher,
+    publisher
+  }
+}
+
+/** Trail from the home page to the current page, in order. */
+export function breadcrumbJsonLd(locale: Locale, homeLabel: string, ...trail: { name: string; path: string }[]): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: homeLabel, item: absoluteUrl(localePath(locale, '/')) },
-      { '@type': 'ListItem', position: 2, name: page.name, item: absoluteUrl(localePath(locale, page.path)) }
+      ...trail.map((page, index) => ({
+        '@type': 'ListItem',
+        position: index + 2,
+        name: page.name,
+        item: absoluteUrl(localePath(locale, page.path))
+      }))
     ]
   }
 }

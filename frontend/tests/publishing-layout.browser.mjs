@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Start Vite separately. Every identity, post and media response is synthetic;
 // unexpected API writes are blocked rather than forwarded to a running backend.
@@ -49,7 +50,7 @@ const providerNames = {
 const accounts = Object.entries(providerNames).map(([provider, name], index) => ({
   id: `00000000-0000-4000-8000-00000000006${index}`,
   provider, name: `Synthetic ${name}`, username: 'sneepcutstudio',
-  status: 'connected', scopes: ['video_publish', 'video.publish']
+  projectId, status: 'connected', scopes: ['video_publish', 'video.publish']
 }))
 const currentMonth = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit'
@@ -115,7 +116,7 @@ await context.route('**/api/**', route => {
   if (url.pathname === '/api/publishing') return route.fulfill({ json: {
     providers: Object.entries(providerNames).map(([provider, name]) => ({
       id: provider, name, configured: true, supportsPublishing: true
-    })), accounts: accountState === 'empty' ? [] : accounts, clips: publishingClips, posts: []
+    })), accounts: accountState === 'empty' ? [] : accounts, clips: publishingClips, posts: [], ...projectAccess
   } })
   const requestedClip = publishingClips.find(clip => url.pathname === `/api/clips/${clip.id}`)
   if (requestedClip) {

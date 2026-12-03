@@ -170,7 +170,7 @@ func billingSubscriptionFilter(r *http.Request) (string, []any, error) {
 	}
 	plan := r.URL.Query().Get("plan")
 	switch plan {
-	case "", "free", "creator", "pro", "agency":
+	case "", "free", "publish_1", "publish_3", "publish_5", "creator", "pro", "agency":
 	default:
 		return "", nil, fmt.Errorf("Invalid plan")
 	}

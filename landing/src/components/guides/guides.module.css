@@ -1,0 +1,171 @@
+/* Guides reuse the public-site tokens (container, card, heading) from globals.css. */
+
+.article {
+  max-width: 880px;
+  padding-top: 56px;
+  padding-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.indexHeader {
+  padding-top: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.title {
+  font-size: 44px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.answer {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.6;
+}
+
+.updated {
+  font-size: 14px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.section p,
+.section ol,
+.section ul {
+  margin: 0;
+}
+
+.section ol,
+.section ul {
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sectionTitle {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.caption {
+  padding: 18px 18px 6px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.table th,
+.table td {
+  padding: 14px 18px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--bd);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Internal links */
+.linkList {
+  padding: 32px 0;
+}
+
+.links {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 12px;
+}
+
+.link {
+  height: 100%;
+  min-height: 64px;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--tx);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  .article {
+    padding-top: 32px;
+    gap: 32px;
+  }
+
+  .indexHeader {
+    padding-top: 32px;
+  }
+
+  .title {
+    font-size: 32px;
+  }
+
+  .answer {
+    font-size: 17px;
+  }
+
+  .section {
+    font-size: 16px;
+  }
+
+  .sectionTitle {
+    font-size: 24px;
+  }
+
+  .table th,
+  .table td {
+    min-width: 130px;
+    padding: 12px 14px;
+  }
+}

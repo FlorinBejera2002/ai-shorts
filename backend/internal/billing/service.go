@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -40,7 +41,12 @@ type Service struct {
 var currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 var uuidPattern = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 var checkoutIDPattern = regexp.MustCompile(`^cs_(?:test_|live_)?[A-Za-z0-9]+$`)
-var planCredits = map[string]int{"creator": 1500, "pro": 5000, "agency": 20000}
+
+// planCredits lists every paid plan with its monthly credits. Publishing plans
+// include no credits because they cannot create clips.
+var planCredits = map[string]int{entitlements.PlanPublish1: 0, entitlements.PlanPublish3: 0, entitlements.PlanPublish5: 0, "creator": 1500, "pro": 5000, "agency": 20000}
+var clipPlans = []string{"creator", "pro", "agency"}
+var publishingPlans = []string{entitlements.PlanPublish1, entitlements.PlanPublish3, entitlements.PlanPublish5}
 
 func NewService(cfg Config, db *sql.DB, auth *identity.Handler) (*Service, error) {
 	cfg.SecretKey = strings.TrimSpace(cfg.SecretKey)
@@ -163,8 +169,11 @@ func (s *Service) planForPrice(id string) string {
 	}
 	return result
 }
+
+// completePlans requires every clip plan. Publishing plans stay optional until
+// their Stripe prices are configured.
 func (s *Service) completePlans() bool {
-	for _, plan := range []string{"creator", "pro", "agency"} {
+	for _, plan := range clipPlans {
 		price := s.cfg.PlanPrices[plan]
 		if price == "" || s.planForPrice(price) != plan {
 			return false
@@ -199,7 +208,13 @@ func (s *Service) deletionPending(ctx context.Context, userID string) (bool, err
 }
 func (s *Service) plans(w http.ResponseWriter, r *http.Request) {
 	catalog := object{}
-	for _, plan := range []string{"creator", "pro", "agency"} {
+	offered := slices.Clone(clipPlans)
+	for _, plan := range publishingPlans {
+		if s.cfg.PlanPrices[plan] != "" {
+			offered = append(offered, plan)
+		}
+	}
+	for _, plan := range offered {
 		_, price, err := s.price(r.Context(), plan)
 		if err != nil {
 			if errors.Is(err, errProviderCanceled) {

@@ -12,4 +12,11 @@ const statusLabels: Record<string, string> = {
   canceled: 'Anulat', incomplete: 'Plată incompletă', incomplete_expired: 'Plată expirată', paused: 'În pauză'
 }
 
+const planLabels: Record<string, string> = {
+  free: 'Gratuit', publish_1: 'Publicare 1', publish_3: 'Publicare 3', publish_5: 'Publicare 5+',
+  creator: 'Creator', pro: 'Pro', agency: 'Agenție'
+}
+
+export function planLabel(plan: string) { return planLabels[plan] ?? plan }
+
 export function statusLabel(status: string) { return statusLabels[status] ?? status }

@@ -119,7 +119,10 @@
     "monthlyUsage": "Monthly usage",
     "monthlyUsageLabel": "Monthly usage: {percent}% used",
     "usageResets": "Resets on {date}",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "needsClipPlan": "needs a clip plan",
+    "clipPlanTitle": "You need a clip plan to open this page",
+    "seeClipPlans": "See plans"
   },
   "landing": {
     "badge": "Long-form in. Standout moments out.",
@@ -1308,7 +1311,8 @@
           "Automatic subtitles",
           "Vertical crop (9:16)",
           "720p export",
-          "5 clips per project"
+          "5 clips per project",
+          "One publishing project, with 3 posts"
         ],
         "creator": [
           "Everything in Free",
@@ -1316,7 +1320,8 @@
           "Up to 15 clips per project",
           "Batch processing (5 URLs)",
           "Brand kit",
-          "AI social descriptions"
+          "AI social descriptions",
+          "One publishing project"
         ],
         "pro": [
           "Everything in Creator",
@@ -1324,15 +1329,44 @@
           "Custom watermark",
           "Content calendar",
           "AI script generator",
-          "Analytics dashboard"
+          "Analytics dashboard",
+          "3 publishing projects"
         ],
         "agency": [
           "Everything in Pro",
           "White-label exports",
           "No Sneep Cut branding",
           "Dedicated support",
-          "GDPR data export"
+          "GDPR data export",
+          "5 or more publishing projects"
+        ],
+        "publish_1": [
+          "Instagram, Facebook, TikTok and YouTube in the project",
+          "Unlimited posts",
+          "Calendar scheduling"
+        ],
+        "publish_3": [
+          "Instagram, Facebook, TikTok and YouTube in each project",
+          "Unlimited posts",
+          "Calendar scheduling"
+        ],
+        "publish_5": [
+          "Instagram, Facebook, TikTok and YouTube in each project",
+          "Unlimited posts",
+          "Calendar scheduling"
         ]
+      }
+    },
+    "publish_1": "Publish 1",
+    "publish_3": "Publish 3",
+    "publish_5": "Publish 5+",
+    "publishing": {
+      "clipPlans": "Clip creation and publishing",
+      "publishingPlans": "Publishing only",
+      "projects": {
+        "publish_1": "One project",
+        "publish_3": "{count} projects",
+        "publish_5": "{count} or more projects"
       }
     }
   },
@@ -2946,5 +2980,46 @@
     "imageLimit": "You can add up to 3 images.",
     "imageRejected": "One of the images could not be uploaded.",
     "imageCount": "{count, plural, one {# image} other {# images}}"
+  },
+  "publishingProjects": {
+    "title": "Projects",
+    "current": "Project: {name}",
+    "new": "New project",
+    "create": "Create project",
+    "first": "Create your first project",
+    "nameLabel": "Project name",
+    "namePlaceholder": "e.g. lordinspired",
+    "rename": "Rename {name}",
+    "renameTitle": "Rename project",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete project",
+    "deleteNamed": "Delete {name}",
+    "deleteTitle": "Delete the project “{name}”?",
+    "deleteDescription": "The accounts connected in this project will be disconnected.",
+    "deleteIllustration": "Ana and Radu deleting a project",
+    "connectAccounts": "Connect the accounts of {name}",
+    "spareAccounts": "Connected, without a project",
+    "useAccount": "Use in project",
+    "locked": "Needs another plan",
+    "freePosts": "{used}/{limit} free posts",
+    "seePlans": "See plans",
+    "upgrade": {
+      "project_limit": "{count, plural, one {Your plan includes one project} other {Your plan includes # projects}}",
+      "project_locked": "Your plan does not include this project",
+      "free_posts_used": "You have used your {limit} free posts"
+    },
+    "errors": {
+      "failed": "The project could not be saved. Try again.",
+      "project_limit": "Your plan does not include another project.",
+      "project_locked": "Your plan does not include this project.",
+      "free_posts_used": "You have used your free posts.",
+      "mixed_projects": "Choose accounts from a single project.",
+      "project_not_found": "This project no longer exists.",
+      "project_name_invalid": "The name must be between 1 and 40 characters.",
+      "project_name_taken": "You already have a project with this name.",
+      "account_in_other_project": "This account is already connected in another project.",
+      "project_unavailable": "This project is no longer available."
+    }
   }
 }

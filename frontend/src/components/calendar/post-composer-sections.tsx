@@ -10,6 +10,7 @@ import { commonZones, modes, providerOrder } from './post-composer-constants'
 import type { PublishingAccount } from '@/lib/publishing'
 import { Check, Film, MapPin, Plus, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 import { formatDuration } from '@/lib/utils'
 import { parseLocalDateKey } from './calendar-utils'
 import type { PostComposerErrors, PostComposerForm } from './post-composer-types'
@@ -63,8 +64,9 @@ function AccountTile({ account, provider, selected, busy, onToggleAccount, onCon
 }
 
 export function ComposerAccountPicker({
-  accounts, selectedAccountIds, busy, hasSelection, errors, formId, onToggleAccount, onConnectRequest, onClose
+  projectControl, accounts, selectedAccountIds, busy, hasSelection, errors, formId, onToggleAccount, onConnectRequest, onClose
 }: {
+  projectControl?: ReactNode
   accounts: PublishingAccount[]
   selectedAccountIds: string[]
   busy: boolean
@@ -80,6 +82,7 @@ export function ComposerAccountPicker({
   return (
     <fieldset className={styles.accounts} disabled={busy} aria-describedby={errors.platforms ? `${formId}-platforms-error` : undefined}>
       <legend>{t('composer.publishTo')}</legend>
+      {projectControl && <div className={styles.projectControl}>{projectControl}</div>}
       <div className={styles.accountTiles}>
         {providerOrder.flatMap(provider => {
           const available = accounts.filter(account => account.provider === provider)

@@ -1,5 +1,6 @@
 import { PlanCard } from '@/components/pricing/plan-card'
 import { PLAN_ORDER } from '@/components/pricing/plans'
+import { PublishingPlans } from '@/components/pricing/publishing-plans'
 import styles from '@/components/pricing/pricing.module.css'
 import { JsonLd } from '@/components/seo/json-ld'
 import { FaqSection } from '@/components/shared/faq-section'
@@ -49,6 +50,7 @@ export async function PricingPage({ locale }: { locale: Locale }) {
           ))}
         </div>
       </section>
+      <PublishingPlans locale={locale} copy={copy.pricing} catalog={catalog} ctaHref={appLinks(locale).register} />
       <FaqSection title={copy.pricing.faqTitle} faqs={copy.pricing.faqs} group="pricing-faq" />
     </PageShell>
   )

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { generatedSnapshot, scriptId } from './fixtures/scripts-workspace.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
 
 // Synthetic Scripts library, brief and Coach checks against the Romanian
 // canvas (Sc-Main, Sc-Archived, Sc-Empty, Sc-NoResults, Sc-Loading, Sc-Error,
@@ -137,7 +138,7 @@ async function fixture({ viewport = DESKTOP, dark = false, empty = false } = {})
     }
     const responses = {
       '/api/projects': { projects: [] },
-      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [] },
+      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
       '/api/calendar': { posts: [], clips: [] },
       '/api/workspace-agent/runs': { runs: [], has_more: false },
       '/api/workspace-agent/suggestions': { suggestions: [], capabilities: [] },

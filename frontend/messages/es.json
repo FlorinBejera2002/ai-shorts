@@ -119,7 +119,10 @@
     "monthlyUsage": "Uso mensual",
     "monthlyUsageLabel": "Uso mensual: {percent} % usado",
     "usageResets": "Se reinicia el {date}",
-    "feedback": "Comentarios"
+    "feedback": "Comentarios",
+    "needsClipPlan": "requiere un plan de clips",
+    "clipPlanTitle": "Necesitas un plan de clips para abrir esta página",
+    "seeClipPlans": "Ver planes"
   },
   "landing": {
     "badge": "De contenido largo a momentos que destacan.",
@@ -1308,7 +1311,8 @@
           "Subtítulos automáticos",
           "Recorte vertical (9:16)",
           "Exportación 720p",
-          "5 clips por proyecto"
+          "5 clips por proyecto",
+          "Un proyecto de publicación, con 3 publicaciones"
         ],
         "creator": [
           "Todo lo de Gratis",
@@ -1316,7 +1320,8 @@
           "Hasta 15 clips por proyecto",
           "Procesamiento por lotes (5 URL)",
           "Kit de marca",
-          "Descripciones sociales con IA"
+          "Descripciones sociales con IA",
+          "Un proyecto de publicación"
         ],
         "pro": [
           "Todo lo de Creator",
@@ -1324,15 +1329,44 @@
           "Marca de agua personalizada",
           "Calendario de contenido",
           "Generador de guiones con IA",
-          "Panel de analíticas"
+          "Panel de analíticas",
+          "3 proyectos de publicación"
         ],
         "agency": [
           "Todo lo de Pro",
           "Exportaciones white-label",
           "Sin marca de Sneep Cut",
           "Soporte dedicado",
-          "Exportación de datos RGPD"
+          "Exportación de datos RGPD",
+          "5 o más proyectos de publicación"
+        ],
+        "publish_1": [
+          "Instagram, Facebook, TikTok y YouTube en el proyecto",
+          "Publicaciones ilimitadas",
+          "Programación en el calendario"
+        ],
+        "publish_3": [
+          "Instagram, Facebook, TikTok y YouTube en cada proyecto",
+          "Publicaciones ilimitadas",
+          "Programación en el calendario"
+        ],
+        "publish_5": [
+          "Instagram, Facebook, TikTok y YouTube en cada proyecto",
+          "Publicaciones ilimitadas",
+          "Programación en el calendario"
         ]
+      }
+    },
+    "publish_1": "Publicar 1",
+    "publish_3": "Publicar 3",
+    "publish_5": "Publicar 5+",
+    "publishing": {
+      "clipPlans": "Creación de clips y publicación",
+      "publishingPlans": "Solo publicación",
+      "projects": {
+        "publish_1": "Un proyecto",
+        "publish_3": "{count} proyectos",
+        "publish_5": "{count} o más proyectos"
       }
     }
   },
@@ -2946,5 +2980,46 @@
     "imageLimit": "Puedes añadir hasta 3 imágenes.",
     "imageRejected": "No se pudo subir una de las imágenes.",
     "imageCount": "{count, plural, one {# imagen} other {# imágenes}}"
+  },
+  "publishingProjects": {
+    "title": "Proyectos",
+    "current": "Proyecto: {name}",
+    "new": "Nuevo proyecto",
+    "create": "Crear proyecto",
+    "first": "Crea tu primer proyecto",
+    "nameLabel": "Nombre del proyecto",
+    "namePlaceholder": "p. ej. lordinspired",
+    "rename": "Cambiar el nombre de {name}",
+    "renameTitle": "Cambiar el nombre del proyecto",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar proyecto",
+    "deleteNamed": "Eliminar {name}",
+    "deleteTitle": "¿Eliminar el proyecto «{name}»?",
+    "deleteDescription": "Se desconectarán las cuentas conectadas en el proyecto.",
+    "deleteIllustration": "Ana y Radu eliminando un proyecto",
+    "connectAccounts": "Conecta las cuentas de {name}",
+    "spareAccounts": "Conectadas, sin proyecto",
+    "useAccount": "Usar en el proyecto",
+    "locked": "Requiere otro plan",
+    "freePosts": "{used}/{limit} publicaciones gratis",
+    "seePlans": "Ver planes",
+    "upgrade": {
+      "project_limit": "{count, plural, one {Tu plan incluye un proyecto} other {Tu plan incluye # proyectos}}",
+      "project_locked": "Tu plan no incluye este proyecto",
+      "free_posts_used": "Has usado tus {limit} publicaciones gratis"
+    },
+    "errors": {
+      "failed": "No se pudo guardar el proyecto. Inténtalo de nuevo.",
+      "project_limit": "Tu plan no incluye otro proyecto.",
+      "project_locked": "Tu plan no incluye este proyecto.",
+      "free_posts_used": "Has usado tus publicaciones gratis.",
+      "mixed_projects": "Elige cuentas de un solo proyecto.",
+      "project_not_found": "Este proyecto ya no existe.",
+      "project_name_invalid": "El nombre debe tener entre 1 y 40 caracteres.",
+      "project_name_taken": "Ya tienes un proyecto con este nombre.",
+      "account_in_other_project": "La cuenta ya está conectada en otro proyecto.",
+      "project_unavailable": "Este proyecto ya no está disponible."
+    }
   }
 }

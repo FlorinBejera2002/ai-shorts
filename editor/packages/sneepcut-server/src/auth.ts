@@ -82,7 +82,12 @@ export async function verifyBearer(
       !("access_role" in user) ||
       (user.access_role !== "member" && user.access_role !== "admin") ||
       !("deletion_pending" in user) ||
-      user.deletion_pending !== false
+      user.deletion_pending !== false ||
+      // Publishing plans do not include clip creation, so they cannot open the Studio.
+      (user.access_role !== "admin" &&
+        "plan" in user &&
+        typeof user.plan === "string" &&
+        user.plan.startsWith("publish_"))
     )
       return null;
     return {

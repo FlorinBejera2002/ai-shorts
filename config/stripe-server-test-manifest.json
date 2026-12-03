@@ -1,7 +1,7 @@
 {
   "mode": "test",
   "accountId": "acct_1USys6IBapm0ztYV",
-  "verifiedPrices": 3,
+  "verifiedPrices": 6,
   "portalId": "bpc_1USzDwIBapm0ztYV3aiFMi76",
   "webhookId": "we_1UT0CYIBapm0ztYV3JaOHcyz",
   "callback": "https://api.sneepcut.com/api/webhooks/stripe",

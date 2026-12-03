@@ -96,6 +96,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && curl --fail --location --retry 3 "https://github.com/yt-dlp/yt-dlp/releases/download/${YT_DLP_VERSION}/${asset}" -o /usr/local/bin/yt-dlp \
     && echo "${checksum}  /usr/local/bin/yt-dlp" | sha256sum -c - \
     && chmod 0755 /usr/local/bin/yt-dlp
+# The optional anonymous token provider plugin is immutable at runtime.
+RUN install -d -m 0755 /opt/youtube/plugins \
+    && curl --fail --location --retry 3 https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/download/2.0.2/bgutil-ytdlp-pot-provider.zip -o /opt/youtube/plugins/bgutil-ytdlp-pot-provider.zip \
+    && echo 'a26b980bf6d8e8400d8f21445daa4d8381bf6183d20f0be309391f86b31e27ef  /opt/youtube/plugins/bgutil-ytdlp-pot-provider.zip' | sha256sum -c - \
+    && chmod 0644 /opt/youtube/plugins/bgutil-ytdlp-pot-provider.zip
 
 FROM api AS worker
 USER root
@@ -104,6 +109,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libstd
 RUN install -d -o 10001 -g 10001 -m 0700 /app/processing-tmp
 COPY --from=youtube-tools /usr/local/bin/yt-dlp /usr/local/bin/yt-dlp
 COPY --from=youtube-tools /usr/local/bin/node /usr/local/bin/node
+COPY --from=youtube-tools /opt/youtube/plugins /opt/youtube/plugins
 ENV YT_DLP_PATH=/usr/local/bin/yt-dlp YOUTUBE_NODE_PATH=/usr/local/bin/node PROCESSING_TEMP_DIR=/app/processing-tmp
 COPY --from=build /worker /worker
 # The worker filesystem is read-only; tool caches live in the /tmp tmpfs.

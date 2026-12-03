@@ -1,6 +1,8 @@
 'use client'
 
 import { AppSidebar } from '@/components/dashboard/app-sidebar'
+import { ClipPlanRequired } from '@/components/dashboard/clip-plan-required'
+import { useClipCreationLocked } from '@/components/dashboard/sidebar-usage'
 import { MobileDashboardDock } from '@/components/dashboard/mobile-dashboard-dock'
 import { WorkspaceSearch } from '@/components/dashboard/workspace-search'
 import { WorkspaceAgent } from '@/components/workspace-agent/workspace-agent'
@@ -14,13 +16,13 @@ import {
   useSidebar
 } from '@/components/ui/sidebar'
 import { usePathname } from '@/i18n/navigation'
-import { dashboardRouteLabel } from '@/lib/dashboard-navigation'
+import { dashboardRouteLabel, needsClipPlan } from '@/lib/dashboard-navigation'
 import { MotionConfig } from 'framer-motion'
 import { Clapperboard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import './studio-shell.css'
 
-function DashboardContent({ children }: { children: React.ReactNode }) {
+function DashboardContent({ clipsLocked, children }: { clipsLocked: boolean; children: React.ReactNode }) {
   const t = useTranslations('nav')
   const pathname = usePathname()
   const location = useLocation()
@@ -75,7 +77,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       >
         <div data-agent-route-active={activeHere || undefined} className="page-shell studio-page studio-page-enter relative py-5 sm:py-6">
           {activeHere && activity && <AgentActivity activity={activity} />}
-          {children}
+          {clipsLocked && needsClipPlan(pathname) ? <ClipPlanRequired /> : children}
         </div>
       </main>
     </div>
@@ -87,6 +89,7 @@ export function DashboardShell({
   defaultOpen
 }: { children: React.ReactNode; defaultOpen: boolean }) {
   const t = useTranslations('nav')
+  const clipsLocked = useClipCreationLocked()
   return (
     <MotionConfig reducedMotion="user">
       <SidebarProvider
@@ -100,10 +103,10 @@ export function DashboardShell({
         >
           {t('skipContent')}
         </a>
-        <AppSidebar />
-        <MobileDashboardDock />
-        <DashboardContent>{children}</DashboardContent>
-        <WorkspaceAgent />
+        <AppSidebar clipsLocked={clipsLocked} />
+        <MobileDashboardDock clipsLocked={clipsLocked} />
+        <DashboardContent clipsLocked={clipsLocked}>{children}</DashboardContent>
+        {!clipsLocked && <WorkspaceAgent />}
       </SidebarProvider>
     </MotionConfig>
   )

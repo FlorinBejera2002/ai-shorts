@@ -210,6 +210,13 @@
   flex: none;
 }
 
+.item > .itemLock {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-left: auto;
+}
+
 /* ---------- footer: monthly usage and account ---------- */
 .footer {
   gap: 0;
@@ -279,6 +286,7 @@
 :global([data-collapsible='icon']) .groupLabel,
 :global([data-collapsible='icon']) .rail,
 :global([data-collapsible='icon']) .itemLabel,
+:global([data-collapsible='icon']) .itemLock,
 :global([data-collapsible='icon']) .accountName {
   display: none;
 }

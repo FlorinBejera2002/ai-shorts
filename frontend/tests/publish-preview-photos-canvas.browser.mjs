@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { deflateSync, crc32 } from 'node:zlib'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { projectAccess, projectId } from './publishing-project-fixture.mjs'
 
 // Canvas coverage for the Publish composer previews and photo editor. Every API response is synthetic;
 // mutations are captured by the mock and never reach a backend.
@@ -21,7 +22,7 @@ const providerNames = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'T
 const platformOrder = ['Instagram', 'Facebook', 'TikTok', 'YouTube']
 const accounts = Object.entries(providerNames).map(([provider, name], index) => ({
   id: `00000000-0000-4000-8000-0000000003${index}0`, provider, name: `Synthetic ${name}`,
-  username: 'sneepcutstudio', status: 'connected',
+  username: 'sneepcutstudio', projectId, status: 'connected',
   scopes: ['video_publish', 'video.publish', 'instagram_business_content_publish']
 }))
 const account = provider => accounts.find(item => item.provider === provider)
@@ -80,7 +81,7 @@ async function runScenario(browser, label, viewport, colorScheme) {
     if (url.pathname === '/api/publishing' && method === 'GET') {
       return route.fulfill({ json: {
         providers: Object.entries(providerNames).map(([id, name]) => ({ id, name, configured: true, supportsPublishing: true })),
-        accounts, clips: [], posts: []
+        accounts, clips: [], posts: [], ...projectAccess
       } })
     }
     if (url.pathname === '/api/calendar' && method === 'GET') return route.fulfill({ json: { posts: [], clips: [] } })

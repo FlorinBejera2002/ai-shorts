@@ -27,6 +27,37 @@
   margin-bottom: 24px;
 }
 
+.header[data-empty] {
+  margin-bottom: 0;
+}
+
+/* The project and the accounts connected in it read as one group. */
+.project {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 20px;
+}
+
+.headerActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+}
+
+.freePosts {
+  color: var(--publish-secondary-text);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.freePosts:hover {
+  color: var(--publish-text);
+  text-decoration: underline;
+}
+
 .newPost {
   flex: none;
   min-height: 52px;
@@ -619,9 +650,37 @@
     padding: 0;
   }
 
-  .header {
-    gap: 12px;
+  /* Project and free posts on the first row, its accounts and the new post button below. */
+  .header:not([data-empty]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 12px;
     margin-bottom: 20px;
+  }
+
+  .project,
+  .headerActions {
+    display: contents;
+  }
+
+  .project > :first-child {
+    justify-self: start;
+  }
+
+  .project > .connections {
+    grid-row: 2;
+  }
+
+  .freePosts {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    font-size: 13px;
+  }
+
+  .headerActions > .newPost {
+    grid-row: 2;
+    grid-column: 2;
   }
 
   .accountList {

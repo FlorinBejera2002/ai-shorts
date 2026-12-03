@@ -1,8 +1,15 @@
 'use client'
 
-import { isPaidBillingPlanId, planUsageMultiple, type BillingLocale } from '@/lib/billing'
+import {
+  PUBLISHING_PLAN_PROJECTS,
+  isPaidBillingPlanId,
+  isPublishingPlanId,
+  planUsageMultiple,
+  type BillingLocale,
+  type PaidBillingPlanId
+} from '@/lib/billing'
 import type { BillingPlanPrice } from '@/types/api'
-import { CalendarDays, CreditCard, Gauge, Sparkles, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CreditCard, Folder, Gauge, Sparkles, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import type { BillingOverview } from './billing-overview'
@@ -31,8 +38,19 @@ function usePeriodText(period: BillingOverview['period'], locale: BillingLocale)
   return t(`canvas.${PERIOD_KEYS[period.kind]}`, { date })
 }
 
+function useAllowance(): (plan: PaidBillingPlanId) => MetaItem {
+  const t = useTranslations('billing')
+  return (plan) => {
+    if (isPublishingPlanId(plan))
+      return { Icon: Folder, text: t(`publishing.projects.${plan}`, { count: PUBLISHING_PLAN_PROJECTS[plan] }) }
+    const multiple = planUsageMultiple(plan)
+    return { Icon: Gauge, text: multiple > 1 ? t('canvas.usageMultiple', { count: multiple }) : t('canvas.standardUsage') }
+  }
+}
+
 function useMetaItems({ overview, planPrice, locale }: Omit<BillingSummaryProps, 'planName' | 'actions'>) {
   const t = useTranslations('billing')
+  const allowance = useAllowance()
   const { access, currentPlan, period } = overview
   const periodText = usePeriodText(period, locale)
   if (access === 'admin') return [{ Icon: Sparkles, text: t('adminAccess') }]
@@ -42,15 +60,11 @@ function useMetaItems({ overview, planPrice, locale }: Omit<BillingSummaryProps,
       { Icon: Gauge, text: t('canvas.freeTrialMeta') },
       { Icon: Sparkles, text: t('summaryDesign.freeLimits') }
     ]
-  const multiple = planUsageMultiple(currentPlan)
   const items: (MetaItem | null)[] = [
     planPrice
       ? { Icon: CreditCard, text: t('canvas.pricePerMonth', { price: formatBillingPrice(planPrice, locale) }) }
       : null,
-    {
-      Icon: Gauge,
-      text: multiple > 1 ? t('canvas.usageMultiple', { count: multiple }) : t('canvas.standardUsage')
-    },
+    allowance(currentPlan),
     periodText ? { Icon: CalendarDays, text: periodText } : null
   ]
   return items.filter((item) => item !== null)
