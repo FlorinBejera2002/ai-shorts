@@ -86,7 +86,7 @@ git ls-files -co --exclude-standard -z -- \
   backend frontend landing admin deploy scripts \
   editor/package.json editor/bun.lock editor/Dockerfile.sneepcut editor/.dockerignore \
   'editor/tsconfig*.json' editor/packages editor/registry editor/scripts editor/LICENSE editor/NOTICE \
-  docker-compose.production.yml Makefile .gitattributes \
+  docker-compose.production.yml 'docker-compose.youtube-*.yml' Makefile .gitattributes \
   ':(exclude)editor/packages/producer/tests' \
   ':(exclude)admin/test-results' ':(exclude)frontend/test-results' ':(exclude)landing/tests' \
   ':(exclude)admin/dist' ':(exclude)frontend/dist' > "$file_list"

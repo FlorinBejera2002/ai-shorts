@@ -51,7 +51,11 @@ func (p *Processor) process(ctx context.Context, in Input, progress Progress) (R
 			return r, errors.New("ambiguous processing source")
 		}
 		report("downloading", 5, "Downloading YouTube video (up to 4K)")
-		e = youtubedownload.Download(ctx, youtubedownload.Config{Executable: p.cfg.YouTubeDownloaderPath, FFmpeg: p.cfg.FFmpegPath, Node: p.cfg.YouTubeNodePath}, in.YouTubeURL, source)
+		var cookieFiles []string
+		if p.cfg.YouTubeCookieFiles != "" {
+			cookieFiles = strings.Split(p.cfg.YouTubeCookieFiles, ",")
+		}
+		e = youtubedownload.Download(ctx, youtubedownload.Config{Executable: p.cfg.YouTubeDownloaderPath, FFmpeg: p.cfg.FFmpegPath, Node: p.cfg.YouTubeNodePath, AutomaticTokens: p.cfg.YouTubeAutomaticTokens, CookieFiles: cookieFiles}, in.YouTubeURL, source)
 	} else if in.SourceKey == "" {
 		return r, errLinkImportsUnsupported
 	} else {

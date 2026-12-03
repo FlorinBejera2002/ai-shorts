@@ -41,6 +41,25 @@ func publicIP(ip netip.Addr) bool {
 }
 
 func startProxy(ctx context.Context) (string, func(), error) {
+	return startRestrictedProxy(ctx, false)
+}
+
+func allowedDestination(host string, tokens bool) bool {
+	if allowedHost(host) {
+		return true
+	}
+	// BotGuard's interpreter and attestation endpoints, enabled only for the
+	// pinned token provider. Retain the public-IP checks for every connection.
+	if tokens {
+		switch strings.ToLower(host) {
+		case "www.google.com", "www.gstatic.com", "jnn-pa.googleapis.com":
+			return true
+		}
+	}
+	return false
+}
+
+func startRestrictedProxy(ctx context.Context, tokens bool) (string, func(), error) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return "", nil, err
@@ -52,7 +71,7 @@ func startProxy(ctx context.Context) (string, func(), error) {
 	server := &http.Server{ReadHeaderTimeout: 10 * time.Second, MaxHeaderBytes: 8192}
 	server.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, port, e := net.SplitHostPort(r.Host)
-		if r.Method != http.MethodConnect || e != nil || port != "443" || !allowedHost(host) {
+		if r.Method != http.MethodConnect || e != nil || port != "443" || !allowedDestination(host, tokens) {
 			http.Error(w, "Destination not allowed", http.StatusForbidden)
 			return
 		}

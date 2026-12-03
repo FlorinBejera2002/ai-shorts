@@ -16,7 +16,11 @@ import (
 	"time"
 )
 
-type Config struct{ Executable, FFmpeg, Node string }
+type Config struct {
+	Executable, FFmpeg, Node string
+	AutomaticTokens          bool
+	CookieFiles              []string
+}
 
 const format = "bv[height<=2160]+ba/b[height<=2160]"
 
@@ -29,12 +33,49 @@ func Download(parent context.Context, cfg Config, raw, dest string) (err error) 
 	}
 	ctx, cancel := context.WithTimeout(parent, time.Hour)
 	defer cancel()
+	if len(cfg.CookieFiles) == 0 {
+		return download(ctx, cfg, canonical, dest, nil)
+	}
+	if len(cfg.CookieFiles) > 3 {
+		return errors.New("at most three YouTube account sessions are supported")
+	}
+	for _, path := range cfg.CookieFiles {
+		if ctx.Err() != nil {
+			return downloadError(ctx, ctx.Err())
+		}
+		cookies, readErr := readAccountCookies(path, time.Now())
+		if readErr != nil {
+			continue
+		}
+		err = download(ctx, cfg, canonical, dest, cookies)
+		clear(cookies)
+		if errors.Is(err, errCookieSessionRejected) {
+			continue
+		}
+		return err
+	}
+	return errors.New("YouTube account sessions need refresh. Contact the operator or upload the original file")
+}
+
+func download(ctx context.Context, cfg Config, canonical, dest string, cookies []byte) error {
 	dir, err := os.MkdirTemp(filepath.Dir(dest), "youtube-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	proxy, stop, err := startProxy(ctx)
+	var cookiePath string
+	if len(cookies) > 0 {
+		credentials, e := os.MkdirTemp(filepath.Dir(dir), "youtube-session-")
+		if e != nil {
+			return e
+		}
+		defer os.RemoveAll(credentials)
+		cookiePath = filepath.Join(credentials, "cookies.txt")
+		if e = os.WriteFile(cookiePath, cookies, 0600); e != nil {
+			return e
+		}
+	}
+	proxy, stop, err := startRestrictedProxy(ctx, cfg.AutomaticTokens)
 	if err != nil {
 		return err
 	}
@@ -55,23 +96,53 @@ func Download(parent context.Context, cfg Config, raw, dest string) (err error) 
 		cfg.Node = node
 	}
 	args := []string{"--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--no-remote-components", "--no-js-runtimes", "--js-runtimes", "node:" + cfg.Node, "--proxy", proxy, "--no-playlist", "--no-wait-for-video", "--socket-timeout", "30", "--retries", "2", "--fragment-retries", "2", "--concurrent-fragments", "1", "--no-progress", "--no-warnings", "--ffmpeg-location", cfg.FFmpeg, "--format", format, "--max-filesize", strconv.FormatInt(MaxBytes, 10), "--match-filter", "!is_live & !is_upcoming & duration > 0"}
-	metadata, err := run(ctx, cfg.Executable, append(append([]string{}, args...), "--dump-single-json", "--skip-download", "--", canonical), dir, false)
+	if cookiePath != "" {
+		// Observe session-expiry warnings privately; never print them to app logs.
+		filtered := args[:0]
+		for _, arg := range args {
+			if arg != "--no-warnings" {
+				filtered = append(filtered, arg)
+			}
+		}
+		args = append(filtered, "--cookies", cookiePath)
+	}
+	if cfg.AutomaticTokens {
+		// Load only the build-pinned plugin. The provider shares this worker's
+		// network namespace so its requests use the same restricted proxy/IP.
+		clientPolicy := "youtube:player_client=mweb;fetch_pot=always"
+		if cookiePath != "" {
+			clientPolicy = "youtube:fetch_pot=always"
+		}
+		args = append(args, "--plugin-dirs", "/opt/youtube/plugins", "--extractor-args", "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416", "--extractor-args", clientPolicy)
+	}
+	rejected := false
+	metadata, err := runObserved(ctx, cfg.Executable, append(append([]string{}, args...), "--dump-single-json", "--skip-download", "--", canonical), dir, false, func(diagnostic string) {
+		rejected = cookiePath != "" && rejectedAccountSession(diagnostic)
+	})
+	if ctx.Err() == nil && rejected {
+		return errCookieSessionRejected
+	}
 	if err != nil {
 		return downloadError(ctx, err)
 	}
 	var info struct {
-		ID         string  `json:"id"`
-		Duration   float64 `json:"duration"`
-		Live       bool    `json:"is_live"`
-		LiveStatus string  `json:"live_status"`
-		Height     int     `json:"height"`
-		Filesize   int64   `json:"filesize"`
-		Formats    []struct {
+		ID           string  `json:"id"`
+		Duration     float64 `json:"duration"`
+		Live         bool    `json:"is_live"`
+		LiveStatus   string  `json:"live_status"`
+		Height       int     `json:"height"`
+		Filesize     int64   `json:"filesize"`
+		Availability string  `json:"availability"`
+		AgeLimit     int     `json:"age_limit"`
+		Formats      []struct {
 			Size int64 `json:"filesize"`
 		} `json:"requested_formats"`
 	}
 	if json.Unmarshal(metadata, &info) != nil || !strings.HasSuffix(canonical, "v="+info.ID) || info.Duration <= 0 || math.IsInf(info.Duration, 0) || info.Live || info.LiveStatus == "is_upcoming" || info.LiveStatus == "is_live" || info.Height > MaxHeight {
 		return errors.New("YouTube video is unavailable or is a live stream")
+	}
+	if cookiePath != "" && (info.AgeLimit != 0 || info.Availability != "public" && info.Availability != "unlisted") {
+		return errors.New("Use a public, non-age-restricted YouTube video")
 	}
 	size := info.Filesize
 	if len(info.Formats) > 0 {
@@ -119,6 +190,10 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 }
 
 func run(ctx context.Context, executable string, args []string, dir string, watch bool) ([]byte, error) {
+	return runObserved(ctx, executable, args, dir, watch, nil)
+}
+
+func runObserved(ctx context.Context, executable string, args []string, dir string, watch bool, observe func(string)) ([]byte, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	// Keep executable extraction outside the media-size walk. Both directories
@@ -150,6 +225,9 @@ func run(ctx context.Context, executable string, args []string, dir string, watc
 	for {
 		select {
 		case err := <-done:
+			if observe != nil {
+				observe(errout.String())
+			}
 			if limitErr != nil {
 				return nil, limitErr
 			}

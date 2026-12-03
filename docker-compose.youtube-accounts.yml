@@ -1,0 +1,12 @@
+# Optional operator-only overlay. No cookie contents belong in Compose or .env.
+services:
+  worker:
+    environment:
+      YOUTUBE_COOKIE_FILES: ${YOUTUBE_COOKIE_FILES:?Set ordered cookie paths inside /run/secrets/youtube/accounts}
+    volumes:
+      - type: bind
+        source: ${YOUTUBE_ACCOUNT_SECRETS_DIR:?Set the private host directory containing YouTube-only account exports}
+        target: /run/secrets/youtube/accounts
+        read_only: true
+        bind:
+          create_host_path: false

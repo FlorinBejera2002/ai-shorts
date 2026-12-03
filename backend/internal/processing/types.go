@@ -3,10 +3,13 @@ package processing
 
 import (
 	"context"
+	"errors"
+	"path/filepath"
 	"sneepcut/backend-go/internal/aiprovider"
 	"sneepcut/backend-go/internal/audiocleanup"
 	"sneepcut/backend-go/internal/media"
 	"sneepcut/backend-go/internal/music"
+	"strings"
 	"time"
 )
 
@@ -17,6 +20,8 @@ type Config struct {
 	FFmpegPath, FFprobePath, FaceModel, TempDir              string
 	Timeout                                                  time.Duration
 	YouTubeDownloaderPath, YouTubeNodePath                   string
+	YouTubeAutomaticTokens                                   bool
+	YouTubeCookieFiles                                       string
 
 	// Speech is transcribed by the hosted model routed in admin; only the
 	// Silero voice detector (model and its whisper.cpp CLI) runs locally.
@@ -26,6 +31,20 @@ type Config struct {
 func ConfigFromEnv(get func(string) string) (Config, error) {
 	c := Config{FFmpegPath: get("FFMPEG_PATH"), FFprobePath: get("FFPROBE_PATH"), FaceModel: get("PIGO_FACE_MODEL"), TempDir: get("PROCESSING_TEMP_DIR"), Timeout: 2 * time.Hour}
 	c.YouTubeDownloaderPath, c.YouTubeNodePath = get("YT_DLP_PATH"), get("YOUTUBE_NODE_PATH")
+	c.YouTubeAutomaticTokens = get("YOUTUBE_AUTOMATIC_TOKENS") == "true"
+	if value := strings.TrimSpace(get("YOUTUBE_COOKIE_FILES")); value != "" {
+		seen := map[string]bool{}
+		var paths []string
+		for _, path := range strings.Split(value, ",") {
+			path = strings.TrimSpace(path)
+			if !filepath.IsAbs(path) || seen[path] || len(paths) == 3 {
+				return Config{}, errors.New("YOUTUBE_COOKIE_FILES requires one to three distinct absolute file paths")
+			}
+			seen[path] = true
+			paths = append(paths, path)
+		}
+		c.YouTubeCookieFiles = strings.Join(paths, ",")
+	}
 	if c.FFmpegPath == "" {
 		c.FFmpegPath = "ffmpeg"
 	}

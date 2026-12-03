@@ -20,7 +20,7 @@ client cannot request a scanner bypass.
 The worker image includes a checksum-pinned official yt-dlp executable, its
 bundled EJS components, Node.js and FFmpeg. `YT_DLP_PATH` and `YOUTUBE_NODE_PATH`
 can select installed executables. Nothing installs plugins, updates itself,
-loads user cookies or downloads executable components at job runtime. The
+loads user cookies or downloads downloader updates at job runtime. The
 subprocess receives a small environment without application secrets. Its local
 HTTPS proxy only permits public YouTube/media destinations and rejects private
 addresses after DNS resolution.
@@ -39,7 +39,11 @@ there, so production can keep `/tmp` mounted `noexec`. Extraction files share th
 job's cleanup lifecycle and do not consume its 10 GB media-size allowance.
 YouTube can independently reject a server's IP with a sign-in/bot challenge;
 successful runtime checks do not certify that a public video is downloadable
-from that server. No cookies or authentication bypass are enabled.
+from that server. Optional operator-managed
+[account-session fallback](youtube-account-fallback.md) is disabled by default.
+Optional anonymous
+[automatic verification tokens](youtube-automatic-tokens.md) use a build-pinned
+plugin and a private provider; they do not guarantee access from a challenged IP.
 
 S3 saves above 128 MiB use bounded-memory multipart uploads. Completion is a
 conditional create, and failed multipart sessions are aborted. This requires an

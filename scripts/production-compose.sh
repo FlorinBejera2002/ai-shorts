@@ -28,6 +28,19 @@ compose=(
   -f "$repo_root/docker-compose.production.yml"
 )
 
+# Let Compose parse the private dotenv file and shell overrides. Only select
+# these two non-secret settings; never source the file or print its contents.
+youtube_tokens=$("${compose[@]}" config --environment | sed -n 's/^YOUTUBE_AUTOMATIC_TOKENS=//p')
+youtube_accounts=$("${compose[@]}" config --environment | sed -n 's/^YOUTUBE_COOKIE_FILES=//p')
+case "$youtube_tokens" in
+  true) compose+=(-f "$repo_root/docker-compose.youtube-tokens.yml") ;;
+  false|"") ;;
+  *) echo "YOUTUBE_AUTOMATIC_TOKENS must be true or false." >&2; exit 1 ;;
+esac
+if [[ -n "$youtube_accounts" ]]; then
+  compose+=(-f "$repo_root/docker-compose.youtube-accounts.yml")
+fi
+
 config() {
   "${compose[@]}" config --quiet
   local caddy_id config_source=""
@@ -119,8 +132,17 @@ start_api() {
 
 start_workers() {
   wait_for_health studio 120
+  if [[ "$youtube_tokens" == true ]]; then
+    # A provider retains its worker's network namespace. Remove the old sidecar
+    # before replacing the worker, then create it against the new container.
+    "${compose[@]}" rm --stop --force youtube-tokens
+  fi
   "${compose[@]}" up -d --no-deps --force-recreate \
     worker
+  if [[ "$youtube_tokens" == true ]]; then
+    "${compose[@]}" up -d --no-deps youtube-tokens
+    wait_for_health youtube-tokens 120
+  fi
 }
 
 start_frontend() {
@@ -227,6 +249,11 @@ verify_api() {
 
 verify_workers() {
   wait_for_health studio 120
+  if [[ "$youtube_tokens" == true ]]; then
+    wait_for_health youtube-tokens 120
+    "${compose[@]}" exec -T worker node -e \
+      "fetch('http://127.0.0.1:4416/ping').then(async r=>{const x=await r.json();process.exit(r.ok&&x.version==='2.0.2'?0:1)}).catch(()=>process.exit(1))"
+  fi
   "${compose[@]}" exec -T worker ffmpeg -version
   # Transcription is hosted; the worker keeps only the local voice detector.
   "${compose[@]}" exec -T worker test -x /usr/local/bin/whisper-vad-speech-segments

@@ -136,6 +136,8 @@ services:
       <<: *environment
       STUDIO_AGENT_URL: ${STUDIO_AGENT_URL:-http://studio:5191}
       STUDIO_AGENT_SECRET: ${STUDIO_AGENT_SECRET:?Set STUDIO_AGENT_SECRET for Studio rendering}
+      YOUTUBE_AUTOMATIC_TOKENS: ${YOUTUBE_AUTOMATIC_TOKENS:-false}
+      YOUTUBE_COOKIE_FILES: ${YOUTUBE_COOKIE_FILES:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
