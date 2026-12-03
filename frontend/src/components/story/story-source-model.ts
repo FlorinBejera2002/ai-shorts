@@ -49,12 +49,6 @@ export function sourceRowName(row: SourceRow) {
   return row.file.name
 }
 
-export function sourceRowDuration(row: SourceRow): number | undefined {
-  if (row.kind === 'asset') return row.asset.duration
-  if (row.kind === 'upload') return row.upload.duration
-  return undefined
-}
-
 export function sourceRowState(row: SourceRow): SourceRowState {
   if (row.kind === 'asset') return 'uploaded'
   if (row.kind === 'rejected') return 'rejected'

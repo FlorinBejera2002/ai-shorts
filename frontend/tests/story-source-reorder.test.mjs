@@ -15,7 +15,7 @@ function load(path) {
   return normalise(exports)
 }
 
-const { moveItem, dropIndexFromCentres, reorderSequence, clampIndex } = load('../src/components/story/story-source-reorder.ts')
+const { moveItem, nearestCell, displayOrder, clampIndex } = load('../src/components/story/story-source-reorder.ts')
 
 test('moveItem moves an item forward and backward without mutating the input', () => {
   const input = ['a', 'b', 'c', 'd']
@@ -36,37 +36,18 @@ test('clampIndex keeps indexes inside an empty or non-empty list', () => {
   assert.equal(clampIndex(4, 0), 0)
 })
 
-test('dropIndexFromCentres counts other rows above the pointer', () => {
-  const centres = [20, 80, 140]
-  assert.equal(dropIndexFromCentres(centres, 10), 0)
-  assert.equal(dropIndexFromCentres(centres, 100), 2)
-  assert.equal(dropIndexFromCentres(centres, 999), 3)
+test('nearestCell finds the card under the pointer across rows and columns', () => {
+  // Two rows of three cells, 100px apart.
+  const centres = [0, 1, 2, 3, 4, 5].map((index) => ({ x: 50 + (index % 3) * 100, y: 50 + Math.floor(index / 3) * 100 }))
+  assert.equal(nearestCell(centres, { x: 60, y: 40 }), 0)
+  assert.equal(nearestCell(centres, { x: 240, y: 70 }), 2)
+  assert.equal(nearestCell(centres, { x: 60, y: 140 }), 3)
+  assert.equal(nearestCell(centres, { x: 900, y: 900 }), 5)
+  assert.equal(nearestCell(centres, { x: -80, y: -80 }), 0)
 })
 
-test('reorderSequence shows the slot with the lifted row at the target position', () => {
-  // Third file lifted above the second: row 1, slot (lifted row), row 2.
-  assert.deepEqual(reorderSequence(3, 2, 1), [
-    { kind: 'row', index: 0 },
-    { kind: 'slot', index: 2 },
-    { kind: 'row', index: 1 }
-  ])
-})
-
-test('reorderSequence keeps every row exactly once at the ends and for a single row', () => {
-  assert.deepEqual(reorderSequence(3, 0, 0).map((entry) => entry.kind), ['slot', 'row', 'row'])
-  assert.deepEqual(reorderSequence(3, 0, 2), [
-    { kind: 'row', index: 1 },
-    { kind: 'row', index: 2 },
-    { kind: 'slot', index: 0 }
-  ])
-  assert.deepEqual(reorderSequence(1, 0, 0), [{ kind: 'slot', index: 0 }])
-})
-
-test('a committed move matches the board: the sequence order equals moveItem order', () => {
-  const ids = ['one', 'two', 'three', 'four']
-  for (let from = 0; from < ids.length; from += 1)
-    for (let to = 0; to < ids.length; to += 1) {
-      const board = reorderSequence(ids.length, from, to).map((entry) => ids[entry.index])
-      assert.deepEqual(board, moveItem(ids, from, to), `from ${from} to ${to}`)
-    }
+test('displayOrder shows the order a drop would save', () => {
+  assert.deepEqual(displayOrder(3, null), [0, 1, 2])
+  assert.deepEqual(displayOrder(4, { index: 3, target: 1 }), [0, 3, 1, 2])
+  assert.deepEqual(displayOrder(1, { index: 0, target: 0 }), [0])
 })

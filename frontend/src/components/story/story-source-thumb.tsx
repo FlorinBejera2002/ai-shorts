@@ -1,34 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileVideo } from 'lucide-react'
-import { formatDuration } from '@/lib/youtube'
 import styles from './story-sources.module.css'
 
 interface Props {
   thumbnailURL?: string
   /** Playable source for a frame when no thumbnail exists yet. */
   videoURL?: string
-  duration?: number
   /** Reports the duration of a local file once its metadata loads. */
   onMetadata?: (seconds: number) => void
 }
 
-/** 16:9 preview of one footage row, with its duration badge. */
-export function SourceThumb({ thumbnailURL, videoURL, duration, onMetadata }: Props) {
-  return (
-    <div className={styles.thumbWrap}>
-      {thumbnailURL ? (
-        <img src={thumbnailURL} alt="" className={styles.thumb} />
-      ) : videoURL ? (
-        // Every project refresh signs a new link; the path tells whether the file changed.
-        <VideoFrame key={videoURL.split('?')[0]} url={videoURL} onMetadata={onMetadata} />
-      ) : (
-        <FrameFallback />
-      )}
-      {duration !== undefined && duration > 0 && (
-        <span className={styles.duration}>{formatDuration(duration)}</span>
-      )}
-    </div>
-  )
+/** Preview image that fills a footage card. */
+export function SourceThumb({ thumbnailURL, videoURL, onMetadata }: Props) {
+  if (thumbnailURL) return <img src={thumbnailURL} alt="" className={styles.thumb} />
+  if (!videoURL) return <FrameFallback />
+  // Every project refresh signs a new link; the path tells whether the file changed.
+  return <VideoFrame key={videoURL.split('?')[0]} url={videoURL} onMetadata={onMetadata} />
 }
 
 /** First frame of a video. Saved footage loads only near the viewport, so a long list stays light. */

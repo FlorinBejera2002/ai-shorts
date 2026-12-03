@@ -137,13 +137,13 @@ await page.route('**/api/**', async (route) => {
   return route.fulfill({ json: {} })
 })
 
-const names = () => page.locator('[data-testid="validated-source"] p[title]').allInnerTexts()
+const names = () => page.locator('[data-testid="validated-source"] [data-testid="source-name"]').allInnerTexts()
 const rowGrip = (name) => page.getByRole('button', { name: `Drag to move ${name}`, exact: true })
 const waitForNames = async (expected) => {
   await page.waitForFunction(
     (wanted) =>
       JSON.stringify(
-        Array.from(document.querySelectorAll('[data-testid="validated-source"] p[title]')).map((node) => node.textContent)
+        Array.from(document.querySelectorAll('[data-testid="validated-source"] [data-testid="source-name"]')).map((node) => node.textContent)
       ) === JSON.stringify(wanted),
     expected,
     { timeout: 15000 }
@@ -174,14 +174,14 @@ try {
   )
   await waitForNames(['interviu-mara-partea-1.mp4', 'interviu-mara-partea-2.mp4', 'b-roll-studio.mov'])
   assert.equal(await page.getByRole('heading', { name: '3 files', exact: true }).isVisible(), true, 'count heading')
-  assert.equal(await page.getByText('Uploaded', { exact: true }).count(), 3, 'uploaded status on saved rows')
+  assert.equal(await page.getByText('Uploaded', { exact: true }).count(), 3, 'uploaded tick on saved cards')
   assert.equal(await page.getByRole('complementary', { name: 'Limits' }).getByText('10 GB · 60 min').isVisible(), true)
   await page.screenshot({ path: join(screenshots, 'desktop-uploaded.png') })
 
   // In-flight upload stays pending until its transfer is released.
   await input.setInputFiles({ name: 'slow-cut.mp4', mimeType: 'video/mp4', buffer: Buffer.from('slow') })
   await page.getByTestId('pending-source').waitFor()
-  assert.equal(await page.getByTestId('pending-source').locator('p[title="slow-cut.mp4"]').count(), 1)
+  assert.equal(await page.getByTestId('pending-source').getByText('slow-cut.mp4', { exact: true }).count(), 1)
   // A refused file never reaches the queue: toast, refused row, nothing sent.
   await input.setInputFiles({ name: 'clip-vechi.avi', mimeType: 'video/x-msvideo', buffer: Buffer.from('old') })
   await toastFor('clip-vechi.avi').waitFor({ state: 'visible' })
@@ -189,7 +189,7 @@ try {
   assert.ok(toastBox.x > 640 && toastBox.y < 200, 'refused-file toast is top right')
   const refusedRow = page.getByTestId('rejected-source')
   assert.equal(await refusedRow.count(), 1, 'refused row is kept in the list')
-  assert.equal(await refusedRow.getByText('Unsupported format', { exact: true }).isVisible(), true)
+  assert.equal(await refusedRow.getByText('Unsupported format', { exact: true }).count(), 1)
   assert.equal(registrations.includes('clip-vechi.avi'), false, 'refused file is never registered')
   await page.screenshot({ path: join(screenshots, 'desktop-refused.png') })
 
@@ -204,7 +204,7 @@ try {
   // Keyboard reorder: Space lifts, arrow moves, Space drops; order is saved.
   await rowGrip('interviu-mara-partea-2.mp4').focus()
   await page.keyboard.press('Space')
-  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('Space')
   await waitForNames(['interviu-mara-partea-2.mp4', 'interviu-mara-partea-1.mp4', 'b-roll-studio.mov', 'slow-cut.mp4'])
   const keyboardPatch = patches.at(-1)
@@ -214,12 +214,12 @@ try {
     'keyboard reorder sends contiguous order'
   )
 
-  // Pointer reorder: drag the last row above the first one.
+  // Pointer reorder: drag the last card over the first one.
   const from = await rowGrip('slow-cut.mp4').boundingBox()
   const first = await page.getByTestId('validated-source').first().boundingBox()
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
   await page.mouse.down()
-  await page.mouse.move(from.x + from.width / 2, first.y + 4, { steps: 8 })
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, { steps: 8 })
   await page.getByTestId('validated-source').nth(0).waitFor()
   await page.screenshot({ path: join(screenshots, 'desktop-dragging.png') })
   await page.mouse.up()
@@ -232,14 +232,14 @@ try {
   )
 
   // Replacing a refused file opens the picker and swaps the refused row for the new one.
-  await page.getByTestId('rejected-source').getByRole('button', { name: 'Replace', exact: true }).waitFor()
+  await page.getByTestId('rejected-source').getByRole('button', { name: 'Replace clip-vechi.avi', exact: true }).waitFor()
   const chooser = page.waitForEvent('filechooser')
-  await page.getByTestId('rejected-source').getByRole('button', { name: 'Replace', exact: true }).click()
+  await page.getByTestId('rejected-source').getByRole('button', { name: 'Replace clip-vechi.avi', exact: true }).click()
   ;(await chooser).setFiles({ name: 'replacement.mp4', mimeType: 'video/mp4', buffer: Buffer.from('replacement') })
   await page.getByTestId('validated-source').nth(4).waitFor()
   assert.equal(await page.getByTestId('rejected-source').count(), 0, 'replaced refused row removed')
 
-  // Mobile: single column, no aside, no horizontal scroll, short status copy.
+  // Mobile: single column, no aside, no horizontal scroll.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByTestId('validated-source').first().waitFor()
   assert.equal(await page.getByRole('complementary', { name: 'Limits' }).isVisible(), false, 'limits aside hidden on mobile')
@@ -248,22 +248,11 @@ try {
     true,
     'no horizontal page scroll at 390px'
   )
-  assert.equal(
-    await page.getByText('Unsupported format', { exact: true }).isVisible(),
-    false,
-    'desktop refused copy hidden on mobile'
-  )
-  assert.equal(
-    await page.locator('[role="listitem"] [class*="number"]').first().isVisible(),
-    false,
-    'order number hidden on mobile'
-  )
   await input.setInputFiles({ name: 'clip-vechi.avi', mimeType: 'video/x-msvideo', buffer: Buffer.from('old') })
-  // Canvas phone copy is the short status "Not accepted" ("Neacceptat"), on one line with Replace.
-  await page.getByText('Not accepted', { exact: true }).waitFor({ state: 'visible' })
+  await page.getByTestId('rejected-source').waitFor()
   await page.screenshot({ path: join(screenshots, 'mobile-refused.png'), fullPage: true })
   const mobileBox = await page.getByTestId('validated-source').first().boundingBox()
-  assert.ok(mobileBox.x + mobileBox.width <= 390 - 16 + 1, 'row keeps the 16px side gutter')
+  assert.ok(mobileBox.x + mobileBox.width <= 390 - 16 + 1, 'card keeps the 16px side gutter')
 
   assert.deepEqual(pageErrors, [], 'no uncaught page errors')
   console.log('PASS: story-sources browser suite (upload list, keyboard and pointer reorder, refused toast, mobile layout)')

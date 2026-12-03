@@ -227,117 +227,31 @@
   }
 }
 
-/* Rows */
+/* Footage cards: only the image, with the upload state and the actions over it. */
 
-.list {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
   min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.slotWrap {
+.tile {
   position: relative;
-}
-
-.row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 4px;
   min-width: 0;
-  background: transparent;
-}
-
-/* Lifted over the drop slot (74px stack): it stays in the flow at the card's row width and
-   pulls up over the slot, so it never extends past the list. */
-/* Canvas: rows after the first are separated by a hairline inside the card. */
-.row:not([data-first='true']) {
-  border-top: 1px solid var(--publish-border);
-}
-
-.row[data-lifted='true'] {
-  position: relative;
-  z-index: 2;
-  margin-top: -82px;
-  padding: 12px 10px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--publish-surface);
-  box-shadow: 0 0 0 1.5px var(--publish-text), 0 18px 40px rgba(15, 23, 42, 0.2);
-  transform: rotate(-1deg);
-}
-
-.row[data-dimmed='true'] .thumb,
-.row[data-dimmed='true'] .body {
-  opacity: 0.55;
-}
-
-/* Canvas: a refused row keeps full contrast; only its red status and replace link stand out. */
-
-.slot {
-  height: 62px;
-  margin: 6px 0;
-  border: 1.5px dashed var(--publish-dashed-border);
-  border-radius: 16px;
-}
-
-.grip {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 24px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--publish-placeholder);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.grip:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-
-.row[data-lifted='true'] .grip {
-  color: var(--publish-text);
-}
-
-.grip:focus-visible {
-  outline: 2px solid var(--publish-text);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-.number {
-  display: none;
-  flex-shrink: 0;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  box-shadow: inset 0 0 0 1.5px var(--create-outline);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Canvas geometry (Creare clip): thumbnails 10px, lifted row and drop slot 16px. */
-.thumbWrap {
-  position: relative;
-  flex-shrink: 0;
-  width: 64px;
-  height: 40px;
+  aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 14px;
   background: #111;
+}
+
+.tile[data-lifted='true'] {
+  z-index: 2;
+  box-shadow: 0 0 0 2px var(--publish-surface), 0 0 0 4px var(--publish-text), 0 18px 40px rgba(15, 23, 42, 0.2);
+  transform: rotate(-2deg);
 }
 
 .thumb {
@@ -345,6 +259,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.tile:not([data-state='uploaded']) .thumb {
+  opacity: 0.6;
 }
 
 .thumbFallback {
@@ -355,175 +273,132 @@
   color: #fff;
 }
 
-.duration {
+/* The whole card is the drag handle; the actions sit above it. */
+.grip {
   position: absolute;
-  right: 4px;
-  bottom: 4px;
-  padding: 0 5px;
-  height: 16px;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.65);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+.grip:disabled {
+  cursor: default;
 }
 
-.nameLine {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
+.tile[data-lifted='true'] .grip {
+  cursor: grabbing;
 }
 
-.name {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.grip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 2px var(--publish-primary);
 }
 
-.size {
-  display: none;
-  flex-shrink: 0;
-  color: var(--publish-muted-text);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+.badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--publish-surface);
+  color: var(--publish-text);
+  pointer-events: none;
 }
 
-/* One line per row on phones; when the action does not fit, it wraps inside the row body
-   so it never runs under the remove button. */
-.statusLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 10px;
-  min-width: 0;
-  max-width: 100%;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.mobileSize {
-  color: var(--publish-muted-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-}
-
-.statusUploaded {
+.badge[data-tone='success'] {
   color: var(--publish-success);
 }
 
-.statusWaiting {
-  color: var(--publish-muted-text);
-  font-weight: 400;
-}
-
-.statusError {
+.badge[data-tone='danger'] {
   color: var(--publish-danger);
 }
 
-.statusProgress {
-  display: inline-flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--publish-text);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
+.progressRing {
+  transform: rotate(-90deg);
 }
 
-.progressTrack {
-  flex: 1 1 auto;
-  width: 100%;
-  max-width: 228px;
-  min-width: 80px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--publish-border);
+.progressRing circle {
+  fill: none;
+  stroke: var(--publish-border-strong);
+  stroke-width: 2.5;
 }
 
-.progressFill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--publish-text);
+.progressRing .progressArc {
+  stroke: currentColor;
+  stroke-linecap: round;
+  transition: stroke-dasharray 200ms ease;
 }
 
-/* A refused row's status and replace link wrap together, never splitting "Neacceptat" from "Înlocuiește". */
-.rejectedGroup {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  white-space: nowrap;
+.progressRing[data-spinning='true'] {
+  animation: ring-spin 900ms linear infinite;
 }
 
-.linkButton {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--publish-text);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
+@keyframes ring-spin {
+  to {
+    transform: rotate(270deg);
+  }
 }
 
-.rowError {
-  margin: 0;
-  overflow-wrap: anywhere;
-  color: var(--publish-danger);
-  font-size: 12px;
-}
-
-.iconButton {
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--publish-muted-text);
-  cursor: pointer;
+.cardAction {
+  position: absolute;
   display: grid;
+  padding: 0;
   place-items: center;
-}
-
-.iconButton:hover {
-  background: var(--muted);
+  border: 0;
+  border-radius: 999px;
+  background: var(--publish-surface);
   color: var(--publish-text);
+  cursor: pointer;
 }
 
-.iconButton:focus-visible {
+/* Larger touch target than the visible circle. */
+.cardAction::before {
+  position: absolute;
+  inset: -6px;
+  content: '';
+}
+
+.cardAction:focus-visible {
   outline: 2px solid var(--publish-text);
   outline-offset: 2px;
 }
 
-.iconButton:disabled {
-  opacity: 0.4;
-  cursor: default;
+.removeAction {
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+}
+
+.recoverAction {
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+}
+
+/* With a mouse the remove button appears on the card in use; touch always shows it. */
+@media (hover: hover) {
+  .removeAction {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .tile:hover .removeAction,
+  .tile:focus-within .removeAction {
+    opacity: 1;
+  }
 }
 
 .visuallyHidden {
@@ -535,51 +410,10 @@
   white-space: nowrap;
 }
 
-.desktopOnly {
-  display: none;
-}
-
-.mobileOnly {
-  display: inline;
-}
-
 @media (min-width: 768px) {
-  .row {
-    gap: 14px;
-    padding: 14px 8px;
-  }
-
-  .row[data-lifted='true'] {
-    padding: 14px 12px;
-  }
-
-  .slot {
-    height: 74px;
-  }
-
-  .number {
-    display: grid;
-  }
-
-  .thumbWrap {
-    width: 84px;
-    height: 48px;
-  }
-
-  .size {
-    display: inline;
-  }
-
-  .mobileSize {
-    display: none;
-  }
-
-  .desktopOnly {
-    display: inline;
-  }
-
-  .mobileOnly {
-    display: none;
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 12px;
   }
 }
 
