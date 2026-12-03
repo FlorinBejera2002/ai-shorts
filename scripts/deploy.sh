@@ -44,7 +44,7 @@ remote_runner="$script_dir/production-release.sh"
 
 case "$action" in
   rollback|status|verify)
-    ssh "$deploy_host" bash -s -- "$action" "$component" manual "$deploy_root" "" < "$remote_runner"
+    MSYS_NO_PATHCONV=1 ssh "$deploy_host" bash -s -- "$action" "$component" manual "$deploy_root" "" < "$remote_runner"
     exit
     ;;
 esac
@@ -105,6 +105,7 @@ remote_archive="/tmp/sneepcut-release-${release_id}.tar.gz"
 
 echo "Uploading release $release_id to $deploy_host..."
 scp "$archive" "${deploy_host}:${remote_archive}"
-ssh "$deploy_host" bash -s -- \
+# Git Bash must pass remote Unix paths unchanged to Windows OpenSSH.
+MSYS_NO_PATHCONV=1 ssh "$deploy_host" bash -s -- \
   "$action" "$component" "$release_id" "$deploy_root" "$remote_archive" \
   < "$remote_runner"
