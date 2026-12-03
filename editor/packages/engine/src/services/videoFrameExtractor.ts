@@ -691,7 +691,7 @@ export function parseVideoElements(html: string): VideoElement[] {
         playbackRateAttr ? parseFloat(playbackRateAttr) : Number.NaN,
       ),
       loop: freezeAt == null && el.hasAttribute("loop"),
-      hasAudio: freezeAt == null && hasAudioAttr === "true",
+      hasAudio: freezeAt == null && hasAudioAttr === "true" && !el.hasAttribute("muted"),
       ...(freezeAt == null ? {} : { freezeAt }),
     });
   }

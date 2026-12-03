@@ -111,6 +111,7 @@ export function buildTimelineAssetInsertHtml(input: {
   hfId: string;
   assetPath: string;
   kind: TimelineAssetKind;
+  hasAudio?: boolean;
   start: number;
   duration: number;
   track: number;
@@ -126,7 +127,8 @@ export function buildTimelineAssetInsertHtml(input: {
   }
 
   if (input.kind === "video") {
-    return `<video ${sharedAttrs} muted playsinline style="${visualStyles}"></video>`;
+    const hasAudio = input.hasAudio === true;
+    return `<video ${sharedAttrs} data-has-audio="${hasAudio}"${hasAudio ? "" : " muted"} playsinline style="${visualStyles}"></video>`;
   }
 
   return `<audio ${sharedAttrs} data-volume="1" style="z-index: ${input.zIndex}"></audio>`;

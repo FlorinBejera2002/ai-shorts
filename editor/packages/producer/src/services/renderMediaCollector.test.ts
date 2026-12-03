@@ -4,6 +4,32 @@ import { collectRenderMedia } from "./renderMediaCollector.js";
 import { parseAutomation, sampleAutomationLane } from "@hyperframes/core/audio-automation";
 
 describe("collectRenderMedia host windows", () => {
+  it("retains muted video frames but excludes authored muted media from the audio mix", () => {
+    const html =
+      `<div data-composition-id="main" data-duration="6">` +
+      `<video id="muted-video" src="clip.mp4" data-start="0" data-duration="3" data-has-audio="true" muted="true"></video>` +
+      `<video id="audible-video" src="clip.mp4" data-start="3" data-duration="3" data-has-audio="true"></video>` +
+      `<audio id="muted-audio" src="voice.wav" data-start="0" data-duration="6" muted></audio>` +
+      `<audio id="music" src="music.wav" data-start="0" data-duration="6"></audio></div>`;
+    const { videos, audios } = collectRenderMedia(html);
+    expect(videos).toHaveLength(2);
+    expect(videos.find((video) => video.id === "muted-video")?.hasAudio).toBe(false);
+    expect(videos.find((video) => video.id === "audible-video")?.hasAudio).toBe(true);
+    expect(audios.map((audio) => audio.id)).toEqual(["music", "audible-video-audio"]);
+  });
+
+  it.each(["muted", 'muted=""', 'muted="false"'])(
+    "honors the presence of the HTML boolean attribute %s",
+    (attribute) => {
+      const { videos, audios } = collectRenderMedia(
+        `<video id="clip" src="clip.mp4" data-start="0" data-duration="2" data-has-audio="true" ${attribute}></video>`,
+      );
+      expect(videos).toHaveLength(1);
+      expect(videos[0]?.hasAudio).toBe(false);
+      expect(audios).toHaveLength(0);
+    },
+  );
+
   it("prefers canonical duration over a stale source-window end while keeping legacy end limits", () => {
     const media = `<video ${MEDIA_RENDER_ID_ATTR}="source" id="source" src="source.mp4" data-start="0" data-duration="8" data-has-audio="true"></video>`;
     const canonical = collectRenderMedia(

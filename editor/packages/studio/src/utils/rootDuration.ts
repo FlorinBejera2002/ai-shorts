@@ -21,7 +21,8 @@ const DATA_DURATION_ATTR_RE = /(\bdata-duration\s*=\s*)(["'])[^"']*\2/i;
  *
  * Parses the source with DOMParser and locates the root the same way the rest of
  * the timeline code does — the first `[data-composition-id]` element in document
- * order — then reads its `data-duration`. Because it works on the parsed tree,
+ * order (including a sub-composition's template) — then reads its `data-duration`.
+ * Because it works on the parsed tree,
  * attribute order and quote style are irrelevant, unlike the previous
  * order-dependent, double-quotes-only regex.
  *
@@ -33,9 +34,12 @@ const DATA_DURATION_ATTR_RE = /(\bdata-duration\s*=\s*)(["'])[^"']*\2/i;
  * Deterministic and render-safe: DOMParser is the only DOM global used.
  */
 export function readRootCompositionDuration(source: string): number | null {
-  const root = new DOMParser()
-    .parseFromString(source, "text/html")
-    .querySelector("[data-composition-id]");
+  const document = new DOMParser().parseFromString(source, "text/html");
+  const root =
+    document.querySelector("[data-composition-id]") ??
+    [...document.querySelectorAll("template")]
+      .map((template) => template.content.querySelector("[data-composition-id]"))
+      .find((element) => element !== null);
   const raw = root?.getAttribute("data-duration");
   if (raw == null) return null;
   return Number.parseFloat(raw);

@@ -66,6 +66,7 @@ describe("registerMediaRoutes", () => {
   it("returns metadata for a project-local media asset", async () => {
     const probe = vi.fn(async () => ({
       kind: "video" as const,
+      hasAudio: true,
       color: {
         dynamicRange: "hdr" as const,
         hdrTransfer: "hlg" as const,
@@ -78,10 +79,13 @@ describe("registerMediaRoutes", () => {
     const response = await app.request(
       "http://localhost/projects/demo/media/metadata?path=assets%2Fclip.mp4",
     );
-    const data = (await response.json()) as { metadata: { color: { label: string } } };
+    const data = (await response.json()) as {
+      metadata: { color: { label: string }; hasAudio: boolean };
+    };
 
     expect(response.status).toBe(200);
     expect(data.metadata.color.label).toBe("HDR HLG");
+    expect(data.metadata.hasAudio).toBe(true);
     expect(probe).toHaveBeenCalledWith(join(projectDir, "assets", "clip.mp4"));
   });
 

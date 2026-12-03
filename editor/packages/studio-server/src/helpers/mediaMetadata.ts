@@ -66,6 +66,8 @@ export interface MediaColorMetadata {
 export interface MediaMetadata {
   kind: "video" | "image" | "audio" | "unknown";
   color: MediaColorMetadata;
+  /** Omitted when probing could not determine the available streams. */
+  hasAudio?: boolean;
   probeError?: string;
 }
 
@@ -221,7 +223,13 @@ export async function probeMediaMetadata(
       if (kind === "image") return item.codec_type === "video";
       return item.codec_type === kind && item.disposition?.attached_pic !== 1;
     });
-    return { kind, color: classifyMediaColor(stream) };
+    return {
+      kind,
+      color: classifyMediaColor(stream),
+      ...(Array.isArray(parsed.streams)
+        ? { hasAudio: parsed.streams.some((item) => item.codec_type === "audio") }
+        : {}),
+    };
   } catch {
     return { kind, color: classifyMediaColor(null), probeError: "ffprobe returned invalid json" };
   }

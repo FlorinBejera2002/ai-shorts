@@ -79,6 +79,7 @@ describe("probeMediaMetadata", () => {
     expect(metadata).toMatchObject({
       kind: "video",
       color: { isHdr: true, label: "HDR PQ" },
+      hasAudio: true,
     });
   });
 
@@ -107,6 +108,7 @@ describe("probeMediaMetadata", () => {
     expect(metadata).toMatchObject({
       kind: "video",
       color: { codecName: "hevc", pixelFormat: "yuv420p10le" },
+      hasAudio: false,
     });
   });
 
@@ -123,6 +125,18 @@ describe("probeMediaMetadata", () => {
       color: { dynamicRange: "unknown", isHdr: false },
       probeError: "ffprobe unavailable",
     });
+  });
+
+  it("keeps audio capability unknown after a failed or incomplete probe", async () => {
+    for (const result of [
+      { status: 1, stdout: "", stderr: "unreadable" },
+      { status: 0, stdout: "not json", stderr: "" },
+      { status: 0, stdout: "{}", stderr: "" },
+    ]) {
+      expect(await probeMediaMetadata("/tmp/clip.mp4", () => result)).not.toHaveProperty(
+        "hasAudio",
+      );
+    }
   });
 
   it("supports an injected async runner without requiring local ffprobe", async () => {

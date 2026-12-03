@@ -568,7 +568,7 @@ export function parseAudioElements(html: string): AudioElement[] {
     const src = resolveMediaElementSrc(el);
     // `memberGroupHidden` is the group's own mute: a hidden BUS drops every
     // member from the mix, the same way `isHidden` drops one track.
-    if (!id || !src || isHidden(el) || memberGroupHidden(el)) continue;
+    if (!id || !src || el.hasAttribute("muted") || isHidden(el) || memberGroupHidden(el)) continue;
     if (isKnownInactiveTimelineWindow(el, resolveStart(el))) continue;
     elements.push(build(el, id, src, "audio"));
   }
@@ -577,7 +577,7 @@ export function parseAudioElements(html: string): AudioElement[] {
     if (readVideoFreezeTime(el) != null) continue;
     const id = trackId(el);
     const src = resolveMediaElementSrc(el);
-    if (!id || !src || isHidden(el)) continue;
+    if (!id || !src || el.hasAttribute("muted") || isHidden(el)) continue;
     if (isKnownInactiveTimelineWindow(el, resolveStart(el))) continue;
     elements.push(build(el, `${id}-audio`, src, "video"));
   }

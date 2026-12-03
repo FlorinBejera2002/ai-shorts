@@ -2,6 +2,7 @@
 // Text, Subtitrări and Straturi. Romanian copy follows the St-Media, St-Import, St-Music,
 // St-Elements, St-Layers and St-Shell-Media*/Asset*/Library*/Blocks* boards.
 export const mediaEn = {
+  "media.audioProbeFailed": "Could not check the video's audio. Try inserting it again.",
   "media.title": "Media",
   "media.search": "Search media",
   "media.scopeLabel": "Media source",
@@ -104,6 +105,8 @@ export const mediaEn = {
 } as const;
 
 export const mediaRo = {
+  "media.audioProbeFailed":
+    "Nu am putut verifica sunetul videoclipului. Încearcă să-l inserezi din nou.",
   "media.title": "Media",
   "media.search": "Caută în media",
   "media.scopeLabel": "Sursa media",
@@ -206,6 +209,7 @@ export const mediaRo = {
 } as const;
 
 export const mediaEs: Record<keyof typeof mediaEn, string> = {
+  "media.audioProbeFailed": "No se pudo comprobar el audio del vídeo. Intenta insertarlo de nuevo.",
   "media.title": "Medios",
   "media.search": "Buscar en medios",
   "media.scopeLabel": "Origen de los medios",

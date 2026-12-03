@@ -62,6 +62,14 @@ describe("extendRootDurationInSource", () => {
 });
 
 describe("readRootCompositionDuration", () => {
+  it("reads and extends a template-wrapped composition without changing child timing", () => {
+    const source = `<template><div data-composition-id="child" data-duration="6"><div class="clip" data-duration="2"></div></div></template>`;
+    expect(readRootCompositionDuration(source)).toBe(6);
+    expect(extendRootDurationInSource(source, 9)).toBe(
+      source.replace('data-duration="6"', 'data-duration="9"'),
+    );
+  });
+
   it("reads the root duration regardless of attribute order or quote style", () => {
     expect(
       readRootCompositionDuration(`<div data-composition-id="main" data-duration="4"></div>`),

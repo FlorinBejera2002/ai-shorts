@@ -9,6 +9,7 @@ import {
   buildTimelineAssetId,
   buildTimelineAssetInsertHtml,
   buildTimelineFileDropPlacements,
+  extendCompositionDurationIfNeeded,
   fitTimelineAssetGeometry,
   getTimelineAssetKind,
   insertTimelineAssetIntoSource,
@@ -22,6 +23,7 @@ import { formatTimelineAttributeNumber } from "./timelineEditingHelpers";
 import { readFileContent } from "./timelineTimingSync";
 import { commitTimelineCompositionInsertion } from "../utils/timelineCompositionInsert";
 import { usePlayerStore } from "../player";
+import { resolveDroppedVideoAudio } from "../utils/droppedVideoAudio";
 
 interface UseTimelineAssetDropOpsOptions {
   projectIdRef: MutableRefObject<string | null>;
@@ -83,6 +85,7 @@ export function useTimelineAssetDropOps({
             ? durationOverride
             : await resolveDroppedAssetDuration(pid, assetPath, kind);
         const normalizedDuration = Number(formatTimelineAttributeNumber(duration));
+        const hasAudio = kind === "video" ? await resolveDroppedVideoAudio(pid, assetPath) : false;
         const newId = buildTimelineAssetId(assetPath, collectHtmlIds(originalContent));
         const resolvedAssetSrc = resolveTimelineAssetSrc(targetPath, assetPath);
 
@@ -92,13 +95,14 @@ export function useTimelineAssetDropOps({
         );
         const newElementZIndex = Math.max(1, relevantElements.length + 1);
 
-        const patchedContent = insertTimelineAssetIntoSource(
+        const insertedContent = insertTimelineAssetIntoSource(
           originalContent,
           buildTimelineAssetInsertHtml({
             id: newId,
             hfId: `hf-${generateId()}`,
             assetPath: resolvedAssetSrc,
             kind,
+            hasAudio,
             start: normalizedStart,
             duration: normalizedDuration,
             track: placement.track,
@@ -108,6 +112,10 @@ export function useTimelineAssetDropOps({
               resolveTimelineAssetCompositionSize(originalContent),
             ),
           }),
+        );
+        const patchedContent = extendCompositionDurationIfNeeded(
+          insertedContent,
+          normalizedStart + normalizedDuration,
         );
 
         domEditSaveTimestampRef.current = Date.now();
