@@ -6,14 +6,14 @@ import { parseHTML } from "linkedom";
 const SHRINK = 10;
 /** Joins may show a little more of the source than its clip on the timeline. */
 const HANDLE_SECONDS = 1.5;
-/** A stuck tool must not hold up the export: the browser can blur instead. */
-const TOOL_TIMEOUT_MS = 180_000;
+/** Preparation shares the export's time limit; the browser blurs whatever is not ready by then. */
+const PREPARATION_LIMIT_MS = 150_000;
 const FILL_TAG = /<video\b[^>]*\bcanonical-fill\b[^>]*>/;
 const FILL_FILTER = /filter:\s*blur\(([\d.]+)px\) brightness\(([\d.]+)\);?/;
 
-type Run = (command: string[]) => Promise<{ ok: boolean; output: string }>;
+type Run = (command: string[], timeout: number) => Promise<{ ok: boolean; output: string }>;
 
-export async function run(command: string[], timeout = TOOL_TIMEOUT_MS) {
+export async function run(command: string[], timeout: number) {
   const child = Bun.spawn(command, {
     stdout: "pipe",
     stderr: "ignore",
@@ -52,7 +52,8 @@ function playedWindow(hosts: Element[]) {
  */
 export async function prepareBlurFills(
   projectDir: string,
-  execute: Run = (command) => run(command),
+  execute: Run = run,
+  limit = PREPARATION_LIMIT_MS,
 ): Promise<number> {
   const index = parseHTML(await readFile(join(projectDir, "index.html"), "utf8")).document;
   const frame = index.querySelector("[data-composition-id][data-width][data-height]");
@@ -61,7 +62,10 @@ export async function prepareBlurFills(
   if (!(width > 0) || !(height > 0)) return 0;
   const even = (value: number) => Math.max(2, Math.round(value / SHRINK / 2) * 2);
   let prepared = 0;
+  const deadline = Date.now() + limit;
+  const remaining = () => Math.max(1, deadline - Date.now());
   for (const name of await readdir(projectDir)) {
+    if (Date.now() >= deadline) break;
     if (!/^source-scene-\d+\.html$/.test(name)) continue;
     const path = join(projectDir, name);
     const html = await readFile(path, "utf8");
@@ -75,18 +79,21 @@ export async function prepareBlurFills(
     const played = playedWindow([...index.querySelectorAll(`[data-composition-src="${name}"]`)]);
     if (!played) continue;
     const input = join(projectDir, source);
-    const probe = await execute([
-      "/usr/bin/ffprobe",
-      "-v",
-      "error",
-      "-select_streams",
-      "v:0",
-      "-show_entries",
-      "stream=color_transfer",
-      "-of",
-      "csv=p=0",
-      input,
-    ]);
+    const probe = await execute(
+      [
+        "/usr/bin/ffprobe",
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=color_transfer",
+        "-of",
+        "csv=p=0",
+        input,
+      ],
+      remaining(),
+    );
     // HDR pictures need the renderer's own tone mapping.
     if (!probe.ok || /smpte2084|arib-std-b67/.test(probe.output)) continue;
     const total = Number(attribute(tag, "data-duration"));
@@ -98,29 +105,32 @@ export async function prepareBlurFills(
     const area = attribute(tag, "data-fill-crop")?.split(" ").map(Number);
     if (area && (area.length !== 4 || !area.every(Number.isFinite))) continue;
     const crop = area ? `crop=iw*${area[2]}:ih*${area[3]}:iw*${area[0]}:ih*${area[1]},` : "";
-    const result = await execute([
-      "/usr/bin/ffmpeg",
-      "-nostdin",
-      "-v",
-      "error",
-      "-y",
-      "-ss",
-      String(played.from),
-      "-i",
-      input,
-      "-t",
-      String(duration),
-      "-an",
-      "-vf",
-      `${crop}scale=${w}:${h}:force_original_aspect_ratio=increase:flags=area,crop=${w}:${h},gblur=sigma=${Number(filter[1]) / SHRINK},colorlevels=romax=${level}:gomax=${level}:bomax=${level},format=yuv420p`,
-      "-c:v",
-      "libx264",
-      "-preset",
-      "veryfast",
-      "-crf",
-      "8",
-      join(projectDir, small),
-    ]);
+    const result = await execute(
+      [
+        "/usr/bin/ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-y",
+        "-ss",
+        String(played.from),
+        "-i",
+        input,
+        "-t",
+        String(duration),
+        "-an",
+        "-vf",
+        `${crop}scale=${w}:${h}:force_original_aspect_ratio=increase:flags=area,crop=${w}:${h},gblur=sigma=${Number(filter[1]) / SHRINK},colorlevels=romax=${level}:gomax=${level}:bomax=${level},format=yuv420p`,
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "8",
+        join(projectDir, small),
+      ],
+      remaining(),
+    );
     if (!result.ok) continue;
     let replaced = tag.replace(FILL_FILTER, "");
     if (area) replaced = withAttribute(replaced, "style", "object-fit:cover;transform:scale(1.12)");

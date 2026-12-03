@@ -97,10 +97,6 @@ func MediaJSON(ctx context.Context, client *http.Client, endpoint string, header
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		var timeout interface{ Timeout() bool }
-		if errors.As(err, &timeout) && timeout.Timeout() {
-			return nil, ErrMediaTimeout
-		}
 		return nil, ErrUnavailable
 	}
 	defer response.Body.Close()

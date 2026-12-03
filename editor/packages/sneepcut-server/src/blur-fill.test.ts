@@ -60,6 +60,13 @@ describe("prepared blurred backgrounds", () => {
     expect((await run(["sleep", "20"], 50)).ok).toBe(false);
   });
 
+  test("leave the rest to the browser once their time is spent", async () => {
+    const directory = await project();
+    const execute = async () => ({ ok: true, output: "bt709" });
+    expect(await prepareBlurFills(directory, execute, 0)).toBe(0);
+    expect(await read(directory)).toBe(scene);
+  });
+
   test("recognise the backgrounds that the composition really writes", async () => {
     const plan = canonicalFixture();
     plan.width = 180;
