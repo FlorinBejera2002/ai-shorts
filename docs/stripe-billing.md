@@ -178,9 +178,10 @@ Configure the runtime with the manifest's `STRIPE_PRICE_CREATOR`,
 `STRIPE_MODE=test`, `STRIPE_EXPECTED_ACCOUNT_ID` and the securely injected secrets.
 The frontend needs no secret or publishable Stripe key for hosted redirects.
 No pack price variables are set for the launch policy.
-To sell the publishing plans, create their prices, add their products to the
-Customer Portal configuration and set `STRIPE_PRICE_PUBLISH_1`,
-`STRIPE_PRICE_PUBLISH_3` and `STRIPE_PRICE_PUBLISH_5`.
+The sandbox policy includes the publishing plans. Their prices go in
+`STRIPE_PRICE_PUBLISH_1`, `STRIPE_PRICE_PUBLISH_3` and `STRIPE_PRICE_PUBLISH_5`.
+When the policy gains a plan, apply also adds its product to the existing Portal;
+any other Portal difference still stops for manual review.
 
 ## Webhooks, monitoring and recovery
 

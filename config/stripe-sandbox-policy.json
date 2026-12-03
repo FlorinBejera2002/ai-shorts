@@ -36,6 +36,39 @@
       "intervalCount": 1,
       "productId": "prod_sneepcutAgencyV1",
       "priceId": "price_1USzDlIBapm0ztYVkparwEHN"
+    },
+    {
+      "key": "publish_1",
+      "name": "Sneep Cut Publish 1",
+      "currency": "eur",
+      "unitAmount": 1000,
+      "taxBehavior": "inclusive",
+      "interval": "month",
+      "intervalCount": 1,
+      "productId": "prod_Vjz2tcngQ1LkA6",
+      "priceId": "price_1UiV45IBapm0ztYVbZ2fispm"
+    },
+    {
+      "key": "publish_3",
+      "name": "Sneep Cut Publish 3",
+      "currency": "eur",
+      "unitAmount": 2000,
+      "taxBehavior": "inclusive",
+      "interval": "month",
+      "intervalCount": 1,
+      "productId": "prod_Vjz2s7w7cMe5CP",
+      "priceId": "price_1UiV46IBapm0ztYVLy3KkOck"
+    },
+    {
+      "key": "publish_5",
+      "name": "Sneep Cut Publish 5+",
+      "currency": "eur",
+      "unitAmount": 3000,
+      "taxBehavior": "inclusive",
+      "interval": "month",
+      "intervalCount": 1,
+      "productId": "prod_Vjz2n4FEQtRHBc",
+      "priceId": "price_1UiV46IBapm0ztYVNDlbEccy"
     }
   ],
   "portal": {

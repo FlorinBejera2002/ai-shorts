@@ -29,6 +29,12 @@ function fixture() {
       }
       assert.ok(idempotencyKey)
       if (keys.has(idempotencyKey)) return structuredClone(keys.get(idempotencyKey))
+      const portalId = /^\/billing_portal\/configurations\/(.+)$/.exec(resource)?.[1]
+      if (portalId) {
+        const portal = resources.get('/billing_portal/configurations').find(item => item.id === portalId)
+        Object.assign(portal.features, structuredClone(form.features))
+        return structuredClone(portal)
+      }
       const prefix = { '/products': 'prod', '/prices': 'price', '/billing_portal/configurations': 'bpc', '/webhook_endpoints': 'we' }[resource]
       const result = { ...structuredClone(form), id: `${prefix}_${resources.get(resource).length + 1}`, livemode: false, active: true }
       if (resource === '/prices') Object.assign(result, { billing_scheme: 'per_unit', type: form.recurring ? 'recurring' : 'one_time', transform_quantity: null, custom_unit_amount: null })
@@ -158,6 +164,27 @@ test('explicit resource adoption verifies immutable amount and portal settings',
   await assert.rejects(prepare(client, value, environment), /Existing price creator differs/)
   resources.get('/prices')[0].unit_amount -= 1
   resources.get('/billing_portal/configurations')[0].features.subscription_cancel.mode = 'immediately'
+  await assert.rejects(prepare(client, value, environment), /Existing portal differs/)
+})
+
+test('new catalog plans are added to the existing portal without other changes', async () => {
+  const { client, resources, calls } = fixture()
+  const value = policy()
+  await apply(client, value, environment, await prepare(client, value, environment))
+  const portal = resources.get('/billing_portal/configurations')[0]
+  const cancellation = structuredClone(portal.features.subscription_cancel)
+  value.catalog.push({ key: 'publish_1', name: 'Synthetic publishing', currency: 'eur', unitAmount: 1000, taxBehavior: 'exclusive', interval: 'month', intervalCount: 1 })
+  const reviewed = await prepare(client, value, environment)
+  assert.deepEqual(reviewed.actions, ['create product publish_1', 'create price publish_1', 'add products to portal configuration'])
+  const manifest = await apply(client, value, environment, reviewed)
+  assert.equal(manifest.environmentVariables.STRIPE_PRICE_PUBLISH_1, 'price_4')
+  assert.equal(manifest.portalConfigurationId, 'bpc_1')
+  assert.equal(portal.features.subscription_update.products.length, 4)
+  assert.deepEqual(portal.features.subscription_cancel, cancellation)
+  assert.deepEqual(Object.keys(calls.at(-1).form.features), ['subscription_update'])
+  assert.deepEqual((await prepare(client, value, environment)).actions, [])
+  portal.features.subscription_update.products[0].prices = ['price_unreviewed']
+  portal.features.subscription_update.products.pop()
   await assert.rejects(prepare(client, value, environment), /Existing portal differs/)
 })
 

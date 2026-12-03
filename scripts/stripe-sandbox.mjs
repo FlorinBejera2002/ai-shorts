@@ -151,6 +151,20 @@ function project(actual, wanted) {
 }
 function matchSettings(actual, wanted) { return stable(project(actual, wanted)) === stable(project(wanted, wanted)) }
 
+/** True when the portal matches the policy except for catalog products it does not offer yet. */
+function portalMissesProducts(portal, wanted) {
+  const withoutProducts = settings => {
+    const copy = structuredClone(settings)
+    delete copy.features?.subscription_update?.products
+    return copy
+  }
+  const offered = portal.features?.subscription_update?.products
+  const expected = wanted.features.subscription_update.products
+  return Array.isArray(offered) && Array.isArray(expected) && offered.length < expected.length &&
+    matchSettings(withoutProducts(portal), withoutProducts(wanted)) &&
+    offered.every(item => expected.some(entry => matchSettings(item, entry)))
+}
+
 export function createStripeClient(secret, fetcher = fetch) {
   // Live/restricted-live keys never reach the network, including in prepare mode.
   if (!/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(secret ?? '') || secret.includes('...')) fail('A securely supplied Stripe test secret or restricted test key is required')
@@ -220,7 +234,8 @@ export async function prepare(client, input, environment) {
     : single(portals.filter(item => owned(item, policy, 'portal')), 'portal configuration')
   if (policy.portal.configurationId && !portal) fail('Explicit portal configuration was not found')
   const wantedPortal = portalSettings(policy, catalog)
-  if (portal && (!portal.active || portal.application || !matchSettings(portal, wantedPortal) || portal.features?.subscription_update?.schedule_at_period_end?.conditions?.length)) fail('Existing portal differs from policy; review changes manually before applying')
+  const addPortalProducts = Boolean(portal) && portalMissesProducts(portal, wantedPortal)
+  if (portal && (!portal.active || portal.application || !(addPortalProducts || matchSettings(portal, wantedPortal)) || portal.features?.subscription_update?.schedule_at_period_end?.conditions?.length)) fail('Existing portal differs from policy; review changes manually before applying')
   if (!portal && portals.some(item => item.default_return_url === wantedPortal.default_return_url)) fail('Unmanaged portal matches return URL; supply its configurationId after review')
   const endpoint = policy.webhookUrl ? single(endpoints.filter(item => item.url === policy.webhookUrl || owned(item, policy, 'webhook')), 'webhook endpoint') : undefined
   if (endpoint && (endpoint.url !== policy.webhookUrl || endpoint.api_version !== API_VERSION || endpoint.status !== 'enabled' || stable([...endpoint.enabled_events].sort()) !== stable([...WEBHOOK_EVENTS].sort()) || endpoint.application)) fail('Existing webhook differs from the required snapshot events, API version, URL, scope or status')
@@ -229,7 +244,7 @@ export async function prepare(client, input, environment) {
     policyDigest: hash(policy), configuration: structuredClone(policy), apiVersion: API_VERSION,
     catalog, portalConfigurationId: portal?.id ?? null, webhookEndpointId: endpoint?.id ?? null,
     webhookUrl: policy.webhookUrl ?? null,
-    actions: [...catalog.flatMap(entry => [!entry.productId && `create product ${entry.key}`, !entry.priceId && `create price ${entry.key}`].filter(Boolean)), ...(!portal ? ['create portal configuration'] : []), ...(policy.webhookUrl && !endpoint ? ['create webhook endpoint'] : [])],
+    actions: [...catalog.flatMap(entry => [!entry.productId && `create product ${entry.key}`, !entry.priceId && `create price ${entry.key}`].filter(Boolean)), ...(!portal ? ['create portal configuration'] : []), ...(addPortalProducts ? ['add products to portal configuration'] : []), ...(policy.webhookUrl && !endpoint ? ['create webhook endpoint'] : [])],
   }
   return { ...plan, reviewDigest: hash(plan) }
 }
@@ -258,6 +273,10 @@ export async function apply(client, policy, environment, reviewed, checkpoint = 
     await checkpoint(manifest)
   }
   if (!manifest.portalConfigurationId) manifest.portalConfigurationId = await create('/billing_portal/configurations', { ...portalSettings(policy, manifest.catalog), metadata: metadata(policy, 'portal') }, 'portal')
+  else if (current.actions.includes('add products to portal configuration')) {
+    const { subscription_update } = portalSettings(policy, manifest.catalog).features
+    await create(`/billing_portal/configurations/${manifest.portalConfigurationId}`, { features: { subscription_update } }, 'portal products')
+  }
   if (policy.webhookUrl && !manifest.webhookEndpointId) manifest.webhookEndpointId = await create('/webhook_endpoints', {
     url: policy.webhookUrl, api_version: API_VERSION, enabled_events: WEBHOOK_EVENTS, metadata: metadata(policy, 'webhook'),
     description: `Sneep Cut isolated sandbox: ${policy.configurationKey}`,
