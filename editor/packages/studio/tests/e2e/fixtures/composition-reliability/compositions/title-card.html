@@ -1,0 +1,30 @@
+<template id="title-card-template">
+  <div data-composition-id="title-card" data-width="480" data-height="220" data-duration="4">
+    <style>
+      [data-composition-id="title-card"] {
+        position: relative;
+        width: 480px;
+        height: 220px;
+        color: #ffffff;
+        font-family: Arial, sans-serif;
+      }
+      .hl-mask {
+        position: absolute;
+        left: 24px;
+        top: 24px;
+        width: 432px;
+        height: 172px;
+        overflow: hidden;
+        background: transparent;
+      }
+      .hl-text {
+        margin: 0;
+        font-size: 44px;
+        line-height: 1.15;
+      }
+    </style>
+    <div id="title-mask" class="hl-mask" data-hf-id="title-mask">
+      <h1 id="title-text" class="hl-text" data-hf-id="title-text">Reliable compositions</h1>
+    </div>
+  </div>
+</template>

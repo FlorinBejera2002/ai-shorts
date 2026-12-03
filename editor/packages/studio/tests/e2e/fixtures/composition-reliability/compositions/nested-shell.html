@@ -1,0 +1,27 @@
+<template id="nested-shell-template">
+  <div data-composition-id="nested-shell" data-width="480" data-height="220" data-duration="6">
+    <style>
+      [data-composition-id="nested-shell"] {
+        position: relative;
+        width: 480px;
+        height: 220px;
+      }
+      #nested-title {
+        position: absolute;
+        inset: 0;
+        width: 480px;
+        height: 220px;
+      }
+    </style>
+    <div
+      id="nested-title"
+      class="clip"
+      data-hf-id="nested-title"
+      data-composition-id="title-card"
+      data-composition-src="compositions/title-card.html"
+      data-start="0"
+      data-duration="4"
+      data-track-index="0"
+    ></div>
+  </div>
+</template>

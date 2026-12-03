@@ -11,3 +11,8 @@ Compact, media-free Studio project for validating composition editing as one sta
 Copy this directory to scratch before browser acceptance. Exercise open, composition insert,
 single/multi move, collision placement, overlap layering, cut, headline color/font-size, and one-step
 undo. The checked-in fixture must remain unchanged.
+
+Composition references are project-root-relative, including the host inside `nested-shell.html`.
+The child compositions are tracked explicitly in `editor/.gitignore`; keep them with the fixture
+when copying or packaging it. The short host windows and their trailing blanks are intentional
+timing cases, so the linter's `subcomposition_blanks_before_host` warnings are expected here.

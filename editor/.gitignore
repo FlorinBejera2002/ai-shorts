@@ -163,6 +163,10 @@ launch-video*/
 !skills/launch-video/
 ab-test/
 compositions/
+!packages/studio/tests/e2e/fixtures/composition-reliability/compositions/
+!packages/studio/tests/e2e/fixtures/composition-reliability/compositions/*.html
+!packages/studio/tests/e2e/fixtures/design-panel-qa/compositions/
+!packages/studio/tests/e2e/fixtures/design-panel-qa/compositions/*.html
 video-6-2-patched/
 claude-design-hyperframes-video/
 # Per-site video work at the repo root (huly-*, raycast-*, etc.)

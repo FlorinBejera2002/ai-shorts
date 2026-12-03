@@ -457,148 +457,159 @@ function representativeElement() {
 }
 
 describe("classic PropertyPanel input coverage", () => {
-  it("emits only named, known-section events across body inputs and header/footer chrome", async () => {
-    vi.resetModules();
-    vi.doMock("./manualEditingAvailability", async () => {
-      const actual = await vi.importActual<typeof import("./manualEditingAvailability")>(
-        "./manualEditingAvailability",
+  // These integration cases cold-import the complete Inspector after resetModules.
+  // Leave time for Vite's transform rather than allowing a timeout to leak the
+  // still-running classic case into the flat case's mocks.
+  it(
+    "emits only named, known-section events across body inputs and header/footer chrome",
+    { timeout: 30_000 },
+    async () => {
+      vi.resetModules();
+      vi.doMock("./manualEditingAvailability", async () => {
+        const actual = await vi.importActual<typeof import("./manualEditingAvailability")>(
+          "./manualEditingAvailability",
+        );
+        return { ...actual, STUDIO_FLAT_INSPECTOR_ENABLED: false };
+      });
+      const { PropertyPanel } = await import("./PropertyPanel");
+      const host = render(
+        <PropertyPanel
+          {...({
+            element: representativeElement(),
+            assets: [],
+            onSetStyle: vi.fn(),
+            onSetText: vi.fn(),
+            onSetAttributeLive: vi.fn(),
+            onSetManualOffset: vi.fn(),
+            onSetManualSize: vi.fn(),
+            onSetManualRotation: vi.fn(),
+            onClearSelection: vi.fn(),
+            onAskAgent: vi.fn(),
+            onToggleElementHidden: vi.fn(),
+            recordingState: "idle",
+            onToggleRecording: vi.fn(),
+          } as unknown as PropertyPanelProps)}
+        />,
       );
-      return { ...actual, STUDIO_FLAT_INSPECTOR_ENABLED: false };
-    });
-    const { PropertyPanel } = await import("./PropertyPanel");
-    const host = render(
-      <PropertyPanel
-        {...({
-          element: representativeElement(),
-          assets: [],
-          onSetStyle: vi.fn(),
-          onSetText: vi.fn(),
-          onSetAttributeLive: vi.fn(),
-          onSetManualOffset: vi.fn(),
-          onSetManualSize: vi.fn(),
-          onSetManualRotation: vi.fn(),
-          onClearSelection: vi.fn(),
-          onAskAgent: vi.fn(),
-          onToggleElementHidden: vi.fn(),
-          recordingState: "idle",
-          onToggleRecording: vi.fn(),
-        } as unknown as PropertyPanelProps)}
-      />,
-    );
 
-    // Fire every body text input across the WHOLE panel (not just the layout
-    // section): a section rendered without a <DesignPanelInputProvider section="X">
-    // would surface here as section "unknown" and fail the invariant below.
-    const bodyInputs = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="text"]'));
-    expect(bodyInputs.length).toBeGreaterThan(0);
-    for (const [index, input] of bodyInputs.entries()) {
-      act(() => changeInput(input, String(100 + index)));
-      act(() => blurInput(input));
-    }
+      // Fire every body text input across the WHOLE panel (not just the layout
+      // section): a section rendered without a <DesignPanelInputProvider section="X">
+      // would surface here as section "unknown" and fail the invariant below.
+      const bodyInputs = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="text"]'));
+      expect(bodyInputs.length).toBeGreaterThan(0);
+      for (const [index, input] of bodyInputs.entries()) {
+        act(() => changeInput(input, String(100 + index)));
+        act(() => blurInput(input));
+      }
 
-    // Header + footer chrome — the classic siblings of the flat header/footer.
-    // (Copy is skipped: its handler reaches for the clipboard, unavailable here.
-    // The visibility toggle is store-gated on a live selection this unit mock does
-    // not model; Clear selection already exercises the header section.)
-    const clear = host.querySelector<HTMLButtonElement>('[aria-label="Clear selection"]');
-    if (!clear) throw new Error("expected classic Clear selection control");
-    act(() => clear.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    const recordButton = Array.from(host.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Record gesture"),
-    );
-    if (!recordButton) throw new Error("expected classic gesture record button");
-    act(() => recordButton.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+      // Header + footer chrome — the classic siblings of the flat header/footer.
+      // (Copy is skipped: its handler reaches for the clipboard, unavailable here.
+      // The visibility toggle is store-gated on a live selection this unit mock does
+      // not model; Clear selection already exercises the header section.)
+      const clear = host.querySelector<HTMLButtonElement>('[aria-label="Clear selection"]');
+      if (!clear) throw new Error("expected classic Clear selection control");
+      act(() => clear.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+      const recordButton = Array.from(host.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes("Record gesture"),
+      );
+      if (!recordButton) throw new Error("expected classic gesture record button");
+      act(() => recordButton.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
-    expect(trackStudioEvent).toHaveBeenCalled();
-    const sections = new Set<string>();
-    for (const [, payload] of trackStudioEvent.mock.calls) {
-      expect(payload.ui).toBe("classic");
-      expect(payload.name).not.toBe("");
-      expect(payload.name).not.toBe("unnamed");
-      expect(payload.section).not.toBe("");
-      expect(payload.section).not.toBe("unknown");
-      sections.add(payload.section as string);
-    }
-    // A body section plus both chrome regions: proves coverage beyond one section
-    // and that classic chrome is wired in parallel with the flat header/footer.
-    expect(sections.has("header")).toBe(true);
-    expect(sections.has("footer")).toBe(true);
-    expect(sections.size).toBeGreaterThan(2);
-  });
+      expect(trackStudioEvent).toHaveBeenCalled();
+      const sections = new Set<string>();
+      for (const [, payload] of trackStudioEvent.mock.calls) {
+        expect(payload.ui).toBe("classic");
+        expect(payload.name).not.toBe("");
+        expect(payload.name).not.toBe("unnamed");
+        expect(payload.section).not.toBe("");
+        expect(payload.section).not.toBe("unknown");
+        sections.add(payload.section as string);
+      }
+      // A body section plus both chrome regions: proves coverage beyond one section
+      // and that classic chrome is wired in parallel with the flat header/footer.
+      expect(sections.has("header")).toBe(true);
+      expect(sections.has("footer")).toBe(true);
+      expect(sections.size).toBeGreaterThan(2);
+    },
+  );
 });
 
 describe("flat PropertyPanel input coverage", () => {
-  it("emits only named flat events from known sections for every visible layout input", async () => {
-    vi.resetModules();
-    vi.doMock("./manualEditingAvailability", async () => {
-      const actual = await vi.importActual<typeof import("./manualEditingAvailability")>(
-        "./manualEditingAvailability",
+  it(
+    "emits only named flat events from known sections for every visible layout input",
+    { timeout: 30_000 },
+    async () => {
+      vi.resetModules();
+      vi.doMock("./manualEditingAvailability", async () => {
+        const actual = await vi.importActual<typeof import("./manualEditingAvailability")>(
+          "./manualEditingAvailability",
+        );
+        return { ...actual, STUDIO_FLAT_INSPECTOR_ENABLED: true };
+      });
+      const { PropertyPanel } = await import("./PropertyPanel");
+      const host = render(
+        <PropertyPanel
+          {...({
+            element: representativeElement(),
+            assets: [],
+            onSetStyle: vi.fn(),
+            onSetText: vi.fn(),
+            onSetAttributeLive: vi.fn(),
+            onSetManualOffset: vi.fn(),
+            onSetManualSize: vi.fn(),
+            onSetManualRotation: vi.fn(),
+            // Header/footer controls render only when their callbacks are wired —
+            // supply them so the coverage guard exercises the header + footer sections.
+            selectedElementId: "el-1",
+            selectedElementHidden: false,
+            onToggleElementHidden: vi.fn(),
+            onCopyElementInfo: vi.fn(),
+            onClearSelection: vi.fn(),
+            onAskAgent: vi.fn(),
+            onToggleRecording: vi.fn(),
+          } as unknown as PropertyPanelProps)}
+        />,
       );
-      return { ...actual, STUDIO_FLAT_INSPECTOR_ENABLED: true };
-    });
-    const { PropertyPanel } = await import("./PropertyPanel");
-    const host = render(
-      <PropertyPanel
-        {...({
-          element: representativeElement(),
-          assets: [],
-          onSetStyle: vi.fn(),
-          onSetText: vi.fn(),
-          onSetAttributeLive: vi.fn(),
-          onSetManualOffset: vi.fn(),
-          onSetManualSize: vi.fn(),
-          onSetManualRotation: vi.fn(),
-          // Header/footer controls render only when their callbacks are wired —
-          // supply them so the coverage guard exercises the header + footer sections.
-          selectedElementId: "el-1",
-          selectedElementHidden: false,
-          onToggleElementHidden: vi.fn(),
-          onCopyElementInfo: vi.fn(),
-          onClearSelection: vi.fn(),
-          onAskAgent: vi.fn(),
-          onToggleRecording: vi.fn(),
-        } as unknown as PropertyPanelProps)}
-      />,
-    );
-    const layout = host.querySelector('[data-flat-group-open="true"]');
-    if (!layout || !layout.textContent?.includes("Layout")) {
-      throw new Error("expected open flat Layout group");
-    }
-    const inputs = Array.from(layout.querySelectorAll<HTMLInputElement>('input[type="text"]'));
-    expect(inputs.length).toBeGreaterThan(0);
+      const layout = host.querySelector('[data-flat-group-open="true"]');
+      if (!layout || !layout.textContent?.includes("Layout")) {
+        throw new Error("expected open flat Layout group");
+      }
+      const inputs = Array.from(layout.querySelectorAll<HTMLInputElement>('input[type="text"]'));
+      expect(inputs.length).toBeGreaterThan(0);
 
-    for (const [index, input] of inputs.entries()) {
-      act(() => changeInput(input, String(200 + index)));
-      act(() => blurInput(input));
-    }
-    // Header (Clear selection) and footer (ask + record) controls — exercises the
-    // "header" and "footer" sections. The visibility toggle is intentionally omitted:
-    // it renders only when the dispatcher forwards a live selection handle, which this
-    // unit-level mock does not model. Clear selection already covers the header section.
-    for (const selector of [
-      '[aria-label="Clear selection"]',
-      '[data-flat-footer-ask="true"]',
-      '[data-flat-footer-record="true"]',
-    ]) {
-      const button = host.querySelector<HTMLButtonElement>(selector);
-      if (!button) throw new Error(`expected flat panel control ${selector}`);
-      act(() => button.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    }
+      for (const [index, input] of inputs.entries()) {
+        act(() => changeInput(input, String(200 + index)));
+        act(() => blurInput(input));
+      }
+      // Header (Clear selection) and footer (ask + record) controls — exercises the
+      // "header" and "footer" sections. The visibility toggle is intentionally omitted:
+      // it renders only when the dispatcher forwards a live selection handle, which this
+      // unit-level mock does not model. Clear selection already covers the header section.
+      for (const selector of [
+        '[aria-label="Clear selection"]',
+        '[data-flat-footer-ask="true"]',
+        '[data-flat-footer-record="true"]',
+      ]) {
+        const button = host.querySelector<HTMLButtonElement>(selector);
+        if (!button) throw new Error(`expected flat panel control ${selector}`);
+        act(() => button.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+      }
 
-    expect(trackStudioEvent).toHaveBeenCalled();
-    expect(new Set(trackStudioEvent.mock.calls.map(([, payload]) => payload.section))).toEqual(
-      new Set(["layout", "header", "footer"]),
-    );
-    for (const [, payload] of trackStudioEvent.mock.calls) {
-      expect(payload).toEqual(
-        expect.objectContaining({
-          ui: "flat",
-        }),
+      expect(trackStudioEvent).toHaveBeenCalled();
+      expect(new Set(trackStudioEvent.mock.calls.map(([, payload]) => payload.section))).toEqual(
+        new Set(["layout", "header", "footer"]),
       );
-      expect(payload.name).not.toBe("");
-      expect(payload.name).not.toBe("unnamed");
-      expect(payload.section).not.toBe("");
-      expect(payload.section).not.toBe("unknown");
-    }
-  });
+      for (const [, payload] of trackStudioEvent.mock.calls) {
+        expect(payload).toEqual(
+          expect.objectContaining({
+            ui: "flat",
+          }),
+        );
+        expect(payload.name).not.toBe("");
+        expect(payload.name).not.toBe("unnamed");
+        expect(payload.section).not.toBe("");
+        expect(payload.section).not.toBe("unknown");
+      }
+    },
+  );
 });

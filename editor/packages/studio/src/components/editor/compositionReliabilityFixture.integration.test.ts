@@ -44,12 +44,10 @@ describe("composition reliability acceptance fixture", () => {
     ).toBeTruthy();
 
     const nested = parse(nestedSource);
-    const nestedHost = inTemplate(nested, '[data-composition-src="title-card.html"]');
+    const nestedHost = inTemplate(nested, '[data-composition-src="compositions/title-card.html"]');
     expect(nestedHost).toBeTruthy();
     const nestedDependency = nestedHost?.getAttribute("data-composition-src");
-    expect(
-      nestedDependency ? existsSync(resolve(fixtureDir, "compositions", nestedDependency)) : false,
-    ).toBe(true);
+    expect(nestedDependency ? existsSync(resolve(fixtureDir, nestedDependency)) : false).toBe(true);
 
     const title = parse(titleSource);
     const mask = inTemplate(title, ".hl-mask");

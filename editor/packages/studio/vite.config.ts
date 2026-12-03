@@ -276,5 +276,15 @@ export default defineConfig({
   test: {
     exclude: ["data/**", "node_modules/**"],
     setupFiles: ["src/test-setup.ts"],
+    environmentOptions: {
+      happyDOM: {
+        settings: {
+          // Component tests must not fetch font stylesheets from the network.
+          // Actual fonts and layout are verified in the Chromium workflows.
+          disableCSSFileLoading: true,
+          handleDisabledFileLoadingAsSuccess: true,
+        },
+      },
+    },
   },
 });
