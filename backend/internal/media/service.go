@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path"
@@ -287,10 +288,24 @@ func (s *Service) stageValidated(ctx context.Context, body io.Reader, maximum, e
 	return filename, n, nil
 }
 
+// timedReader records when the last bytes of an upload arrived.
+type timedReader struct {
+	io.Reader
+	last time.Time
+}
+
+func (r *timedReader) Read(p []byte) (int, error) {
+	n, err := r.Reader.Read(p)
+	r.last = time.Now()
+	return n, err
+}
+
 func (s *Service) storeVideo(ctx context.Context, userID string, intent UploadIntent, body io.Reader, expected int64) (UploadResult, error) {
 	var result UploadResult
 	suffix := strings.ToLower(path.Ext(intent.FileName))
-	filename, size, e := s.stage(ctx, body, s.cfg.MaxUploadBytes, expected, suffix, true)
+	started := time.Now()
+	received := &timedReader{Reader: body}
+	filename, size, e := s.stage(ctx, received, s.cfg.MaxUploadBytes, expected, suffix, true)
 	if e != nil {
 		return result, e
 	}
@@ -304,9 +319,11 @@ func (s *Service) storeVideo(ctx context.Context, userID string, intent UploadIn
 	}
 	storedName := id + "-" + safeSlug(strings.TrimSuffix(intent.FileName, path.Ext(intent.FileName))) + suffix
 	key := "uploads/" + userID + "/" + storedName
+	staged := time.Now()
 	if e = s.Storage.Save(ctx, filename, key, intent.ContentType); e != nil {
 		return result, failure(503, "Upload could not be stored")
 	}
+	slog.Info("Video upload stored", "bytes", size, "receive_ms", received.last.Sub(started).Milliseconds(), "scan_ms", staged.Sub(received.last).Milliseconds(), "store_ms", time.Since(staged).Milliseconds())
 	if e = s.accountActive(ctx, userID, true); e != nil {
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
