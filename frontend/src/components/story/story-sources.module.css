@@ -231,8 +231,8 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 8px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -303,11 +303,11 @@
 
 .badge {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 4px;
+  left: 4px;
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   place-items: center;
   border-radius: 999px;
   background: var(--publish-surface);
@@ -362,9 +362,9 @@
 }
 
 /* Larger touch target than the visible circle. */
-.cardAction::before {
+.removeAction::before {
   position: absolute;
-  inset: -6px;
+  inset: -4px;
   content: '';
 }
 
@@ -374,17 +374,18 @@
 }
 
 .removeAction {
-  top: 6px;
-  right: 6px;
-  width: 24px;
-  height: 24px;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
 }
 
 .recoverAction {
   top: 50%;
   left: 50%;
-  width: 36px;
-  height: 36px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
   transform: translate(-50%, -50%);
 }
 
@@ -412,8 +413,8 @@
 
 @media (min-width: 768px) {
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 10px;
   }
 }
 

@@ -93,7 +93,7 @@ export function SourceCard({
           className={styles.recoverAction}
           onClick={onRetry}
         >
-          <RefreshCw size={16} aria-hidden="true" />
+          <RefreshCw size={14} aria-hidden="true" />
         </CardAction>
       )}
       {state === 'rejected' && (
@@ -102,7 +102,7 @@ export function SourceCard({
           className={styles.recoverAction}
           onClick={onReplace}
         >
-          <Upload size={16} aria-hidden="true" />
+          <Upload size={14} aria-hidden="true" />
         </CardAction>
       )}
       {(row.kind === 'upload' || !locked) && (
@@ -111,7 +111,7 @@ export function SourceCard({
           className={styles.removeAction}
           onClick={onRemove}
         >
-          <X size={14} aria-hidden="true" />
+          <X size={12} aria-hidden="true" />
         </CardAction>
       )}
     </li>
@@ -157,7 +157,7 @@ function SourceBadge({ row, state }: { row: SourceRow; state: SourceRowState }) 
     case 'uploaded':
       return (
         <Badge tone="success" label={text('Uploaded', 'Încărcat')}>
-          <Check size={15} strokeWidth={3} aria-hidden="true" />
+          <Check size={13} strokeWidth={3} aria-hidden="true" />
         </Badge>
       )
     case 'uploading':
@@ -175,20 +175,20 @@ function SourceBadge({ row, state }: { row: SourceRow; state: SourceRowState }) 
         : ''
       return (
         <Badge label={`${text('Retry at', 'Reîncearcă la')} ${time}`}>
-          <Clock size={14} strokeWidth={2.5} aria-hidden="true" />
+          <Clock size={12} strokeWidth={2.5} aria-hidden="true" />
         </Badge>
       )
     }
     case 'failed':
       return (
         <Badge tone="danger" alert label={text('Upload failed', 'Încărcare eșuată')}>
-          <AlertTriangle size={14} strokeWidth={2.5} aria-hidden="true" />
+          <AlertTriangle size={12} strokeWidth={2.5} aria-hidden="true" />
         </Badge>
       )
     case 'rejected':
       return (
         <Badge tone="danger" label={text('Unsupported format', 'Format neacceptat')}>
-          <AlertTriangle size={14} strokeWidth={2.5} aria-hidden="true" />
+          <AlertTriangle size={12} strokeWidth={2.5} aria-hidden="true" />
         </Badge>
       )
     case 'waiting':
@@ -240,7 +240,7 @@ function ProgressBadge({ percent }: { percent: number }) {
 /** Share of the ring that is filled; it turns while the remaining time is unknown. */
 function ProgressRing({ percent, spinning = false }: { percent: number; spinning?: boolean }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 18 18" className={styles.progressRing} data-spinning={spinning} aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 18 18" className={styles.progressRing} data-spinning={spinning} aria-hidden="true">
       <circle cx="9" cy="9" r="7" />
       {percent > 0 && (
         <circle
