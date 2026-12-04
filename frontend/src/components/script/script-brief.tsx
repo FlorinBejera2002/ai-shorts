@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { ScriptPlatformBadge } from './script-badges'
 import { ScriptChoiceChips } from './script-choice-chips'
+import { ScriptFilmingSetup } from './script-filming-setup'
 import {
   SCRIPT_DURATIONS,
   SCRIPT_LANGUAGES,
@@ -125,6 +126,7 @@ export function ScriptBrief({ workspace: w }: { workspace: ScriptsWorkspace }) {
             </select>
           </div>
         </div>
+        <ScriptFilmingSetup value={w.setup} onChange={w.updateSetup} />
         <ScriptChoiceChips
           id="script-tone"
           label={t('toneLabel')}

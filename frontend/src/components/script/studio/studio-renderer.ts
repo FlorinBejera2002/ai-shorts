@@ -1,0 +1,354 @@
+import type { CameraVisualization, CameraViewMode, Vec3 } from '@/lib/camera-visualization'
+import type { Presenter } from '@/lib/filming-setup'
+import {
+  BufferGeometry,
+  type Camera,
+  Color,
+  DoubleSide,
+  Group,
+  LineDashedMaterial,
+  LineSegments,
+  MathUtils,
+  Mesh,
+  MeshBasicMaterial,
+  NeutralToneMapping,
+  OrthographicCamera,
+  PMREMGenerator,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  SpotLight,
+  VSMShadowMap,
+  Vector3,
+  WebGLRenderer
+} from 'three'
+import { StudioCharacter } from './studio-character'
+import { TABLE, createBackdrop, createRig, createSoftbox, createTable, disposeProps } from './studio-props'
+
+export type StudioShot = {
+  visualization: CameraVisualization
+  view: CameraViewMode
+  /** Playback position, for the small moves of the person. */
+  seconds: number
+}
+
+/** The scene model looks along +z; three.js looks along -z. */
+const toStudio = ({ x, y, z }: Vec3) => new Vector3(x, y, -z)
+const BACKDROP_DISTANCE = 1.6
+/** Room left around the set for the controls laid over the stage. */
+const MARGIN = { x: 1.12, y: 1.32 }
+const DIRECTOR = { fov: 34, elevation: 12 }
+/** The softbox stands closer than the light it gives, so the set stays compact. */
+const SOFTBOX_REACH = 0.68
+/** Sides the studio is seen from, best first. */
+const DIRECTOR_AZIMUTHS = [42, 72, -42, -72]
+/** Closer than this, the camera or the softbox would stand in front of the person. */
+const DIRECTOR_CLEARANCE = { camera: 30, softbox: 50 }
+/** A camera above a table sees hands, not the head of someone leaning over them. */
+const OVERHEAD_TOP = 1.15
+
+const fieldOfViewLine = new LineDashedMaterial({
+  color: '#ffffff',
+  dashSize: 0.06,
+  gapSize: 0.045,
+  transparent: true,
+  opacity: 0.85
+})
+
+/** One WebGL studio draws every preview on the page into plain canvases. */
+export class StudioRenderer {
+  private readonly renderer: WebGLRenderer
+  private readonly scene = new Scene()
+  private readonly backdrop = createBackdrop()
+  private readonly table = createTable()
+  private readonly key = new SpotLight('#fff1e2', 38, 14, 0.6, 0.9, 2)
+  private readonly rim = new SpotLight('#fff4ea', 13, 10, 0.5, 0.8, 2)
+  private readonly characters = new Map<Presenter, StudioCharacter>()
+  /** Camera, light and field of view, for the views from outside the shot. */
+  private readonly equipment = new Group()
+  private equipmentPlacement = ''
+
+  constructor(onContextLost: () => void) {
+    this.renderer = new WebGLRenderer({ antialias: true })
+    this.renderer.domElement.addEventListener('webglcontextlost', onContextLost, { once: true })
+    this.renderer.toneMapping = NeutralToneMapping
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.type = VSMShadowMap
+    this.scene.background = new Color('#a9a6a0')
+    this.scene.environment = this.createRoomLight()
+    this.key.castShadow = true
+    this.key.shadow.mapSize.set(1024, 1024)
+    this.key.shadow.radius = 6
+    this.key.shadow.blurSamples = 16
+    this.key.shadow.bias = -0.0004
+    this.key.shadow.normalBias = 0.012
+    this.key.shadow.camera.near = 0.5
+    this.key.shadow.camera.far = 9
+    this.scene.add(this.key, this.key.target, this.rim, this.rim.target)
+    this.scene.add(this.backdrop, this.table, this.equipment)
+  }
+
+  async prepare(presenter: Presenter) {
+    if (this.characters.has(presenter)) return
+    const character = await StudioCharacter.load(presenter)
+    if (this.characters.has(presenter)) return
+    character.root.visible = false
+    this.characters.set(presenter, character)
+    this.scene.add(character.root)
+  }
+
+  isReady(presenter: Presenter) {
+    return this.characters.has(presenter)
+  }
+
+  draw(canvas: HTMLCanvasElement, width: number, height: number, shot: StudioShot) {
+    this.arrange(shot)
+    const camera = this.createViewer(shot, width / height)
+    this.renderer.setSize(width, height, false)
+    this.renderer.render(this.scene, camera)
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
+    canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0)
+  }
+
+  private arrange({ visualization, view, seconds }: StudioShot) {
+    const { scene, light } = visualization
+    const person = toStudio(scene.subjectPosition)
+    person.z -= scene.subjectAdvance
+    for (const [presenter, { root }] of this.characters) root.visible = presenter === scene.presenter
+    const character = this.characters.get(scene.presenter)
+    character?.root.position.copy(person)
+    character?.pose(scene.pose, seconds)
+    this.table.position.copy(person)
+    this.table.visible = scene.pose === 'table'
+
+    const chest = toStudio(scene.subjectPosition).setY(1.2)
+    this.key.position.copy(toStudio(light.position))
+    this.key.target.position.copy(chest)
+    this.key.intensity = light.key
+    // The edge light stands opposite the main one, behind the person.
+    this.rim.position.set(chest.x - Math.sign(light.position.x - chest.x) * 1.9, 2.7, chest.z - 1.4)
+    this.rim.target.position.copy(chest).setY(1.4)
+    this.rim.intensity = light.rim
+    this.scene.environmentIntensity = light.fill
+
+    this.equipment.visible = view !== 'camera'
+    if (this.equipment.visible) this.placeEquipment(visualization, chest)
+  }
+
+  /** Rebuilds the equipment only when it moves; most of a playback stands still. */
+  private placeEquipment(visualization: CameraVisualization, chest: Vector3) {
+    const { scene, camera, light, horizontalFov, verticalFov } = visualization
+    const placement = JSON.stringify([
+      scene.device,
+      scene.frameAspect,
+      camera,
+      light.position,
+      horizontalFov,
+      verticalFov
+    ])
+    if (placement === this.equipmentPlacement) return
+    this.equipmentPlacement = placement
+    disposeProps(this.equipment)
+    this.equipment.clear()
+    this.equipment.add(
+      createRig(scene, toStudio(camera.position), toStudio(camera.forward)),
+      createSoftbox(softboxPosition(visualization), chest),
+      createFieldOfView(visualization)
+    )
+  }
+
+  private createViewer({ visualization, view }: StudioShot, aspect: number): Camera {
+    const { scene, camera, verticalFov } = visualization
+    const person = toStudio(scene.subjectPosition)
+    const lens = toStudio(camera.position)
+    if (view === 'camera') {
+      const near = camera.forward.y < -0.7 ? Math.max(0.05, lens.y - OVERHEAD_TOP) : 0.05
+      const viewer = new PerspectiveCamera(verticalFov, aspect, near, 80)
+      viewer.position.copy(lens)
+      viewer.up.copy(toStudio(camera.up))
+      viewer.lookAt(lens.clone().add(toStudio(camera.forward)))
+      this.placeBackdrop(person, lens, BACKDROP_DISTANCE + scene.subjectAdvance)
+      return viewer
+    }
+
+    const softbox = softboxPosition(visualization)
+    const points = [lens, lens.clone().setY(0), softbox.clone().setY(0)]
+    for (const x of [-0.5, 0.5]) {
+      for (const z of [-0.5, 0.5]) {
+        points.push(softbox.clone().add(new Vector3(x, 0.4, z)))
+      }
+    }
+    for (const x of [-0.45, 0.45]) {
+      for (const y of [0, 1.8]) {
+        points.push(new Vector3(person.x + x, y, person.z - scene.subjectAdvance))
+      }
+    }
+    if (scene.pose === 'table') {
+      const edge = TABLE.z + TABLE.depth / 2
+      for (const x of [-TABLE.width / 2, TABLE.width / 2]) {
+        points.push(new Vector3(person.x + x, TABLE.top, person.z + edge))
+      }
+    }
+    if (view === 'top') {
+      this.placeBackdrop(person, person.clone().setZ(person.z + 1), 40)
+      return fitPlan(points, aspect)
+    }
+    const viewer = fitDirector(
+      points,
+      aspect,
+      directorAzimuth(azimuthFrom(person, lens), azimuthFrom(person, softbox))
+    )
+    const behind = Math.max(
+      ...points.map((point) => point.clone().sub(person).setY(0).length())
+    )
+    this.placeBackdrop(person, viewer.position, Math.max(BACKDROP_DISTANCE, behind + 0.6))
+    return viewer
+  }
+
+  /** The paper always hangs behind the person, as seen by the viewer. */
+  private placeBackdrop(person: Vector3, viewer: Vector3, distance: number) {
+    const angle = Math.atan2(viewer.x - person.x, viewer.z - person.z)
+    this.backdrop.rotation.y = angle
+    this.backdrop.position.set(
+      person.x - Math.sin(angle) * distance,
+      0,
+      person.z - Math.cos(angle) * distance
+    )
+  }
+
+  /** Soft panels around the set, as in a photo studio. */
+  private createRoomLight() {
+    const room = new Scene()
+    room.background = new Color(0.16, 0.17, 0.19)
+    const panel = (
+      size: [number, number],
+      position: [number, number, number],
+      strength: number,
+      color: string
+    ) => {
+      const material = new MeshBasicMaterial({
+        color: new Color(color).multiplyScalar(strength),
+        side: DoubleSide
+      })
+      const mesh = new Mesh(new PlaneGeometry(...size), material)
+      mesh.position.set(...position)
+      mesh.lookAt(0, 1.3, 0)
+      room.add(mesh)
+    }
+    panel([2.4, 2.4], [-2.6, 2.4, 2.4], 9, '#fff3e6')
+    panel([2, 3], [3.4, 1.8, 1.6], 2.2, '#e6efff')
+    panel([1.2, 3], [2, 2.3, -3], 5, '#ffffff')
+    panel([5, 5], [0, 5, 0], 1.2, '#ffffff')
+    const generator = new PMREMGenerator(this.renderer)
+    const { texture } = generator.fromScene(room, 0.03)
+    generator.dispose()
+    disposeProps(room)
+    return texture
+  }
+}
+
+function softboxPosition({ scene, light }: CameraVisualization) {
+  const chest = toStudio(scene.subjectPosition).setY(1.2)
+  return chest.lerp(toStudio(light.position), SOFTBOX_REACH)
+}
+
+function fitPlan(points: Vector3[], aspect: number) {
+  const xs = points.map((point) => point.x)
+  const zs = points.map((point) => point.z)
+  const border = 0.4
+  const width = (Math.max(...xs) - Math.min(...xs) + border) * MARGIN.x
+  const depth = (Math.max(...zs) - Math.min(...zs) + border) * MARGIN.y
+  const halfHeight = Math.max(depth, width / aspect) / 2
+  const viewer = new OrthographicCamera(
+    -halfHeight * aspect,
+    halfHeight * aspect,
+    halfHeight,
+    -halfHeight,
+    0.1,
+    20
+  )
+  const centre = new Vector3(
+    (Math.max(...xs) + Math.min(...xs)) / 2,
+    0,
+    (Math.max(...zs) + Math.min(...zs)) / 2
+  )
+  viewer.position.copy(centre).setY(10)
+  // The plan is read from behind the camera, with the person ahead.
+  viewer.up.set(0, 0, -1)
+  viewer.lookAt(centre)
+  return viewer
+}
+
+function azimuthFrom(person: Vector3, point: Vector3) {
+  return MathUtils.radToDeg(Math.atan2(point.x - person.x, point.z - person.z))
+}
+
+function directorAzimuth(camera: number, softbox: number) {
+  const apart = (a: number, b: number) =>
+    Math.abs(MathUtils.euclideanModulo(a - b + 180, 360) - 180)
+  return (
+    DIRECTOR_AZIMUTHS.find(
+      (side) =>
+        apart(side, camera) >= DIRECTOR_CLEARANCE.camera &&
+        apart(side, softbox) >= DIRECTOR_CLEARANCE.softbox
+    ) ?? DIRECTOR_AZIMUTHS[0]!
+  )
+}
+
+function fitDirector(points: Vector3[], aspect: number, azimuth: number) {
+  const viewer = new PerspectiveCamera(DIRECTOR.fov, aspect, 0.1, 80)
+  const direction = new Vector3().setFromSphericalCoords(
+    1,
+    MathUtils.degToRad(90 - DIRECTOR.elevation),
+    MathUtils.degToRad(azimuth)
+  )
+  viewer.position.copy(direction)
+  viewer.lookAt(0, 0, 0)
+  viewer.updateMatrixWorld()
+  const local = points.map((point) => point.clone().applyQuaternion(viewer.quaternion.clone().invert()))
+  const middle = (axis: 'x' | 'y') =>
+    (Math.max(...local.map((point) => point[axis])) + Math.min(...local.map((point) => point[axis]))) / 2
+  const centre = new Vector3(middle('x'), middle('y'), 0)
+  const slope = Math.tan(MathUtils.degToRad(DIRECTOR.fov) / 2)
+  const distance = Math.max(
+    ...local.map(
+      (point) =>
+        point.z +
+        Math.max(
+          (Math.abs(point.y - centre.y) * MARGIN.y) / slope,
+          (Math.abs(point.x - centre.x) * MARGIN.x) / (slope * aspect)
+        )
+    )
+  )
+  viewer.position.copy(centre.setZ(distance).applyQuaternion(viewer.quaternion))
+  return viewer
+}
+
+/** What the recording camera sees, drawn from the lens to the person. */
+function createFieldOfView({ camera, horizontalFov, verticalFov }: CameraVisualization) {
+  const lens = toStudio(camera.position)
+  const aim = toStudio(camera.aimPoint)
+  const distance = lens.distanceTo(aim)
+  const right = toStudio(camera.right).multiplyScalar(
+    Math.tan(MathUtils.degToRad(horizontalFov) / 2) * distance
+  )
+  const up = toStudio(camera.up).multiplyScalar(
+    Math.tan(MathUtils.degToRad(verticalFov) / 2) * distance
+  )
+  const centre = lens.clone().addScaledVector(toStudio(camera.forward), distance)
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1]
+  ].map(([x, y]) => centre.clone().addScaledVector(right, x!).addScaledVector(up, y!))
+  const lines = new LineSegments(
+    new BufferGeometry().setFromPoints(
+      corners.flatMap((corner, index) => [lens, corner, corner, corners[(index + 1) % 4]!])
+    ),
+    fieldOfViewLine
+  )
+  lines.computeLineDistances()
+  return lines
+}

@@ -108,8 +108,9 @@ func requestID(w http.ResponseWriter, r *http.Request) string {
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		ID      string        `json:"id"`
-		Options story.Options `json:"options"`
+		ID       string        `json:"id"`
+		Options  story.Options `json:"options"`
+		ScriptID string        `json:"script_id"`
 	}
 	in.Options = story.DefaultOptions()
 	if !decode(w, r, &in) {
@@ -128,14 +129,19 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := identity.Current(r).User.ID
-	if err = h.repo.Create(r.Context(), user, in.ID, options); err != nil {
+	if err = h.repo.CreateFromScript(r.Context(), user, in.ID, in.ScriptID, options); err != nil {
 		failure(w, err)
 		return
 	}
 	h.respondProject(w, r, user, in.ID, 201)
 }
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	items, err := h.repo.List(r.Context(), identity.Current(r).User.ID)
+	script := r.URL.Query().Get("script_id")
+	if script != "" && !idPattern.MatchString(script) {
+		failure(w, ErrInvalid)
+		return
+	}
+	items, err := h.repo.ListForScript(r.Context(), identity.Current(r).User.ID, script)
 	if err != nil {
 		failure(w, err)
 		return
@@ -272,6 +278,7 @@ func (h *Handler) asset(w http.ResponseWriter, r *http.Request) {
 		Order          *int   `json:"order"`
 		Kind           string `json:"kind"`
 		ReplaceAssetID string `json:"replace_asset_id"`
+		SceneID        string `json:"scene_id"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -284,10 +291,18 @@ func (h *Handler) asset(w http.ResponseWriter, r *http.Request) {
 		failure(w, ErrInvalid)
 		return
 	}
+	if in.SceneID != "" && (in.Kind == "narration" || !scenePattern.MatchString(in.SceneID)) {
+		failure(w, ErrInvalid)
+		return
+	}
 	user := identity.Current(r).User.ID
 	p, err := h.repo.Get(r.Context(), user, id)
 	if err != nil {
 		failure(w, err)
+		return
+	}
+	if in.SceneID != "" && p.ScriptID == nil {
+		failure(w, fmt.Errorf("%w: the project has no script", ErrInvalid))
 		return
 	}
 	if p.Status != "draft" && !((p.Status == "failed" || p.Status == "cancelled") && p.CurrentVersion == 0) {
@@ -357,6 +372,7 @@ func (h *Handler) asset(w http.ResponseWriter, r *http.Request) {
 	a.Key = key
 	a.Name = strings.TrimSpace(in.Name)
 	a.Kind = in.Kind
+	a.SceneID = in.SceneID
 	a.Order = -1
 	if in.Order != nil {
 		if *in.Order < 0 || *in.Order > 1000000 {

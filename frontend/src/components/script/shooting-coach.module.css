@@ -9,12 +9,55 @@
 .stage {
   position: relative;
   min-width: 0;
-  height: 520px;
+  height: 560px;
   flex: 999 1 560px;
   overflow: hidden;
   border-radius: var(--publish-card-radius);
   background: var(--script-stage, #0f172a);
   color: #fff;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* The recorded frame keeps its real proportions, clear of the controls. */
+.stage[data-view='camera'] .scene {
+  inset: 62px 14px 84px;
+}
+
+/* Rule-of-thirds guides. */
+.thirds {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(255 255 255 / 35%) 0 0) calc(100% / 3) 0 / 1px 100%,
+    linear-gradient(rgb(255 255 255 / 35%) 0 0) calc(200% / 3) 0 / 1px 100%,
+    linear-gradient(rgb(255 255 255 / 35%) 0 0) 0 calc(100% / 3) / 100% 1px,
+    linear-gradient(rgb(255 255 255 / 35%) 0 0) 0 calc(200% / 3) / 100% 1px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Sized by the frame, as text burned into the video. */
+.frameText {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  width: max-content;
+  max-width: 84%;
+  margin: 0;
+  padding: 1.4cqmax 2.5cqmax;
+  border-radius: 1.9cqmax;
+  transform: translateX(-50%);
+  background: #fff;
+  color: #152035;
+  font-size: 4.4cqmax;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .views {
@@ -25,7 +68,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 10%);
+  background: rgb(15 23 42 / 70%);
 }
 
 .views button {
@@ -71,14 +114,12 @@
   border-radius: 999px;
   background: rgb(15 23 42 / 70%);
   color: rgb(255 255 255 / 88%);
-  text-transform: capitalize;
 }
 
 .overlayText {
   background: #fff;
   color: #152035;
   font-weight: 700;
-  text-transform: none;
 }
 
 .playback {
@@ -350,9 +391,13 @@
   }
 
   .stage {
-    height: 330px;
+    height: 440px;
     flex-basis: 100%;
     border-radius: 22px;
+  }
+
+  .stage[data-view='camera'] .scene {
+    inset: 92px 10px 72px;
   }
 
   .views {
@@ -369,7 +414,7 @@
   .readouts {
     top: 60px;
     right: 10px;
-    max-width: 60%;
+    max-width: calc(100% - 20px);
     font-size: 11px;
   }
 

@@ -7,6 +7,13 @@ import {
   buildCameraVisualization,
   projectCameraSceneAtElapsed
 } from '@/lib/camera-visualization'
+import {
+  type FilmingSetup,
+  type SceneRole,
+  type ShotId,
+  placeCamera,
+  resolveShot
+} from '@/lib/filming-setup'
 import { useReducedMotion } from 'framer-motion'
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { type KeyboardEvent, useMemo, useRef } from 'react'
@@ -15,18 +22,21 @@ import { ShootingCoachStage } from './shooting-coach-stage'
 import {
   clamp,
   formatLabel,
-  formatMeasure,
   formatTime,
   sceneDuration
 } from './shooting-coach-utils'
 import { useCoachPlayback } from './use-coach-playback'
+import { useFilmingLabels } from './use-filming-labels'
 import styles from './shooting-coach.module.css'
 
 export type CoachScene = {
   scene_number: number
   duration_seconds: number
   visual_description: string
-  camera_angle: string
+  shot?: ShotId
+  role?: SceneRole
+  /** Free-text camera of scripts written before the shot library. */
+  camera_angle?: string
   camera_movement: string
   camera_movement_type: CameraMovementType
   camera_movement_direction: CameraMovementDirection
@@ -35,13 +45,8 @@ export type CoachScene = {
   music_mood: string
   transition: string
   shot_type?: string
-  camera_height?: number
-  camera_distance?: number
   camera_yaw?: number
-  camera_pitch?: number
-  lens_mm?: number
   subject_action?: string
-  subject_position?: number[]
   lighting?: string
   voice_emotion?: string
   voice_pace?: number
@@ -108,12 +113,13 @@ const DEFAULT_SHOOTING_COACH_LABELS: ShootingCoachLabels = {
   visualizationLabel:
     'Projected studio plan showing the camera, subject and field of view',
   focalLength: 'Lens and field of view',
-  cameraReadout: '{distance}m away · {height}m high',
-  fovReadout: '{lens}mm · {fov}° FOV'
+  cameraReadout: '{distance} m away · {height} m high',
+  fovReadout: '{lens} · {fov}° FOV'
 }
 
 type ShootingCoachProps = {
   scenes: CoachScene[]
+  setup: FilmingSetup
   labels?: Partial<ShootingCoachLabels>
   speechLanguage?: string
   active?: boolean
@@ -122,6 +128,7 @@ type ShootingCoachProps = {
 /** Dark 3D stage with view modes and playback, scene details and timeline. */
 export function ShootingCoach({
   scenes,
+  setup,
   labels,
   speechLanguage = 'en',
   active = true
@@ -131,6 +138,7 @@ export function ShootingCoach({
     [labels]
   )
   const reduceMotion = useReducedMotion() ?? false
+  const filming = useFilmingLabels()
   const playback = useCoachPlayback(scenes, active, speechLanguage)
   const timelineButtons = useRef<Array<HTMLButtonElement | null>>([])
   const { scene, activeIndex, elapsed, view, sceneStarts } = playback
@@ -170,15 +178,23 @@ export function ShootingCoach({
   }
 
   const duration = sceneDuration(scene)
+  const shot = resolveShot(scene)
+  const placement = placeCamera(shot, setup)
   const projectedScene = projectCameraSceneAtElapsed(
-    scene,
+    {
+      ...placement.scene,
+      lighting: scene.lighting,
+      camera_movement: scene.camera_movement,
+      camera_movement_type: scene.camera_movement_type,
+      camera_movement_direction: scene.camera_movement_direction
+    },
     elapsed,
     sceneStarts[activeIndex] ?? 0,
     duration
   )
-  const visualization = buildCameraVisualization(projectedScene, view)
+  const visualization = buildCameraVisualization(projectedScene)
   const lensReadout = formatLabel(copy.fovReadout, {
-    lens: formatMeasure(visualization.effectiveLensMm),
+    lens: filming.lens(shot, setup),
     fov: Math.round(visualization.horizontalFov)
   })
   const views: [CameraViewMode, string][] = [
@@ -200,6 +216,9 @@ export function ShootingCoach({
           label={copy.visualizationLabel}
           reduceMotion={reduceMotion}
           sceneNumber={scene.scene_number}
+          overlay={scene.text_overlay}
+          view={view}
+          seconds={elapsed}
           visualization={visualization}
         />
         <div className={styles.views} role="group" aria-label={copy.viewControls}>
@@ -217,10 +236,10 @@ export function ShootingCoach({
         </div>
         <div className={styles.readouts}>
           <span className={styles.readout}>
-            {(scene.shot_type ?? scene.camera_angle).replace(/_/g, ' ')}
+            {filming.shot(shot)}
           </span>
           <span className={styles.readout}>{lensReadout}</span>
-          {scene.text_overlay ? (
+          {scene.text_overlay && view !== 'camera' ? (
             <span className={styles.overlayText}>{scene.text_overlay}</span>
           ) : null}
         </div>
@@ -273,10 +292,11 @@ export function ShootingCoach({
         labels={copy}
         lensReadout={lensReadout}
         cameraReadout={formatLabel(copy.cameraReadout, {
-          distance: formatMeasure(visualization.scene.cameraDistance),
-          height: formatMeasure(visualization.scene.cameraHeight)
+          distance: filming.metres(placement.distance),
+          height: filming.metres(placement.height)
         })}
-        lighting={visualization.scene.lighting.replace(/_/g, ' ')}
+        lighting={filming.lighting(visualization.scene.lighting)}
+        emotion={filming.emotion(scene.voice_emotion ?? 'confident')}
       />
 
       <nav className={styles.timeline} aria-label={copy.timeline}>

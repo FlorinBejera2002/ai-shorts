@@ -1942,7 +1942,6 @@
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",
     "visualLabel": "Visual",
-    "cameraLabel": "Camera",
     "dialogueLabel": "Dialogue",
     "overlayLabel": "Text overlay",
     "musicLabel": "Music",
@@ -2069,11 +2068,141 @@
       "timelineScene": "Scene {number}",
       "visualizationLabel": "Projected studio plan showing the camera, subject and field of view",
       "focalLength": "Lens and field of view",
-      "cameraReadout": "{distance}m away · {height}m high",
-      "fovReadout": "{lens}mm · {fov}° FOV",
+      "cameraReadout": "{distance} m away · {height} m high",
+      "fovReadout": "{lens} · {fov}° FOV",
       "sceneCounter": "Scene {current} / {total}",
       "stage": "3D studio plan",
       "details": "Scene details"
+    },
+    "filmingDay": {
+      "title": "Filming day",
+      "back": "Scripts",
+      "addScript": "Add script",
+      "chooseScripts": "Choose scripts",
+      "removeScript": "Remove {title}",
+      "close": "Close",
+      "start": "Start filming",
+      "resume": "Continue filming",
+      "progress": "{done} of {total} filmed",
+      "edit": "Edit video",
+      "openEdit": "Open the edit",
+      "filmAgain": "Film again",
+      "scene": "Scene {number}",
+      "takeCount": "{current} of {total}",
+      "position": "Position {number}",
+      "moveDevice": {
+        "phone": "Move the phone",
+        "other": "Move the camera"
+      },
+      "keepDevice": {
+        "phone": "Phone stays put",
+        "other": "Camera stays put"
+      },
+      "placement": "{distance} m away · {height} m high",
+      "views": {
+        "label": "Preview",
+        "frame": "Frame",
+        "take": "Your video"
+      },
+      "frameLabel": "How the person sits in the frame",
+      "film": "Film",
+      "chooseVideo": "Choose a video",
+      "next": "Next scene",
+      "finish": "Done",
+      "retry": "Try again",
+      "status": {
+        "empty": "Not filmed",
+        "preparing": "Preparing",
+        "uploading": "Uploading {percent}%",
+        "checking": "Checking",
+        "failed": "Upload failed",
+        "done": "Filmed"
+      },
+      "alreadyUsed": "This video is already used for another scene.",
+      "loadError": "The filming day could not load",
+      "emptyTitle": "Choose what you film today",
+      "noScripts": "No scripts with scenes yet",
+      "openFailed": "The edit could not open. Try again.",
+      "leaveTitle": "A video is still uploading",
+      "stay": "Stay here",
+      "leave": "Leave anyway"
+    },
+    "filming": {
+      "deviceLabel": "Filming with",
+      "presenterLabel": "Character",
+      "presenter": {
+        "ana": "Ana",
+        "radu": "Radu"
+      },
+      "previewError": "3D preview unavailable",
+      "formatLabel": "Format",
+      "lensLabel": "Lens",
+      "sensorLabel": "Sensor",
+      "shotLabel": "Shot",
+      "roleLabel": "Role",
+      "sceneDurationLabel": "Duration (seconds)",
+      "speechTime": "~{count} s of speech",
+      "speechTooLong": "~{count} s of speech, too long",
+      "staticCamera": "Static camera",
+      "device": {
+        "phone": "Phone",
+        "camera": "Photo/video camera",
+        "pocket": "Pocket camera",
+        "action": "Action camera",
+        "webcam": "Webcam"
+      },
+      "phoneLens": {
+        "auto": "Automatic",
+        "front": "Front camera",
+        "tele": "Tele"
+      },
+      "sensor": {
+        "full_frame": "Full frame",
+        "aps_c": "APS-C",
+        "mft": "Micro 4/3",
+        "one_inch": "1 inch"
+      },
+      "shot": {
+        "direct": "Direct",
+        "close": "Close",
+        "three_quarter": "Three-quarter",
+        "interview": "Interview",
+        "low": "Slightly low",
+        "high": "Slightly high",
+        "hands": "With hands",
+        "product": "Product in hand",
+        "detail": "Detail",
+        "overhead": "Overhead",
+        "over_shoulder": "Over the shoulder",
+        "context": "Context",
+        "walk_in": "Walk in",
+        "selfie": "Selfie"
+      },
+      "role": {
+        "hook": "Hook",
+        "context": "Context",
+        "explanation": "Explanation",
+        "demonstration": "Demonstration",
+        "proof": "Proof",
+        "emotion": "Emotion",
+        "cta": "Call to action"
+      },
+      "lighting": {
+        "soft_key_left": "Soft light from the left",
+        "window_right": "Window on the right",
+        "dramatic_backlight": "Backlight",
+        "flat_daylight": "Even daylight",
+        "product_softbox": "Softbox on the product"
+      },
+      "emotion": {
+        "confident": "Confident",
+        "warm": "Warm",
+        "excited": "Excited",
+        "calm": "Calm",
+        "urgent": "Urgent",
+        "playful": "Playful",
+        "authoritative": "Authoritative"
+      }
     }
   },
   "contentCalendar": {

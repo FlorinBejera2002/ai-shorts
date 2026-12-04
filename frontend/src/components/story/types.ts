@@ -136,7 +136,9 @@ export function storyOptionsEqual(current: StoryOptions, saved: StoryOptions) {
   )
 }
 
-export function canEditStorySources(project: StoryProject) {
+export function canEditStorySources(
+  project: Pick<StoryProject, 'status' | 'current_version'> & Partial<Pick<StoryProject, 'versions'>>
+) {
   return (
     ['draft', 'failed', 'cancelled'].includes(project.status) &&
     !project.current_version &&
@@ -198,6 +200,8 @@ export interface StoryAsset {
   include: string
   order: number
   kind?: 'narration' | 'video'
+  /** Script scene this source was filmed for. */
+  scene_id?: string
   source_url?: string
   proxy_url?: string
   thumbnail_url?: string
@@ -295,6 +299,9 @@ export interface StoryProject {
   operation_status?: 'succeeded' | 'failed' | 'unchanged' | 'cancelled'
   expected_state?: string
   id: string
+  /** The script this project films. */
+  script_id?: string
+  script_version?: number
   options: StoryOptions
   status: string
   stage?: string

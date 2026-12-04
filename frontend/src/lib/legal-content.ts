@@ -36,12 +36,6 @@ export type LegalDocumentCopy = {
 }
 
 const updated = {
-  en: 'Last updated: November 17, 2026',
-  ro: 'Ultima actualizare: 17 noiembrie 2026',
-  es: 'Última actualización: 17 de noviembre de 2026'
-}
-
-const privacyUpdated = {
   en: 'Last updated: December 4, 2026',
   ro: 'Ultima actualizare: 4 decembrie 2026',
   es: 'Última actualización: 4 de diciembre de 2026'
@@ -50,7 +44,7 @@ const privacyUpdated = {
 export const PRIVACY_COPY: Record<SiteLocale, LegalDocumentCopy> = {
   en: {
     title: 'Privacy Policy',
-    updated: privacyUpdated.en,
+    updated: updated.en,
     intro:
       'This policy explains how Sneep Cut collects, uses, shares, and protects personal data when you visit the website, create an account, upload media, use AI-assisted tools, connect social accounts, publish content, or manage a plan.',
     sections: [
@@ -210,7 +204,7 @@ export const PRIVACY_COPY: Record<SiteLocale, LegalDocumentCopy> = {
   },
   ro: {
     title: 'Politica de confidențialitate',
-    updated: privacyUpdated.ro,
+    updated: updated.ro,
     intro:
       'Această politică explică modul în care Sneep Cut colectează, folosește, transmite și protejează datele cu caracter personal când vizitezi site-ul, creezi un cont, încarci fișiere media, folosești instrumente asistate de AI, conectezi conturi sociale, publici conținut sau administrezi un plan.',
     sections: [
@@ -370,7 +364,7 @@ export const PRIVACY_COPY: Record<SiteLocale, LegalDocumentCopy> = {
   },
   es: {
     title: 'Política de privacidad',
-    updated: privacyUpdated.es,
+    updated: updated.es,
     intro:
       'Esta política explica cómo Sneep Cut recopila, utiliza, comparte y protege los datos personales cuando visitas el sitio web, creas una cuenta, subes contenido multimedia, usas herramientas asistidas por IA, conectas cuentas sociales, publicas contenido o gestionas un plan.',
     sections: [
@@ -619,7 +613,8 @@ export const TERMS_COPY: Record<SiteLocale, LegalDocumentCopy> = {
       {
         title: '9. Third-party services',
         paragraphs: [
-          'Authentication, payment, AI, hosting, social platforms, and other integrations are third-party services governed by their own terms. We are not responsible for their independent content, outages, account decisions, or policy enforcement. The Privacy Policy explains how data is shared when you use an integration.'
+          'Authentication, payment, AI, hosting, social platforms, and other integrations are third-party services governed by their own terms. We are not responsible for their independent content, outages, account decisions, or policy enforcement. The Privacy Policy explains how data is shared when you use an integration.',
+          'The 3D characters Ana and Radu in the Scripts preview were generated with Meshy (https://www.meshy.ai), are licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) and were modified by us.'
         ]
       },
       {
@@ -754,7 +749,8 @@ export const TERMS_COPY: Record<SiteLocale, LegalDocumentCopy> = {
       {
         title: '9. Servicii terțe',
         paragraphs: [
-          'Autentificarea, plata, AI-ul, găzduirea, platformele sociale și alte integrări sunt servicii terțe supuse propriilor termeni. Nu răspundem pentru conținutul lor independent, întreruperi, decizii privind contul ori aplicarea politicilor. Politica de confidențialitate explică transmiterea datelor când folosești o integrare.'
+          'Autentificarea, plata, AI-ul, găzduirea, platformele sociale și alte integrări sunt servicii terțe supuse propriilor termeni. Nu răspundem pentru conținutul lor independent, întreruperi, decizii privind contul ori aplicarea politicilor. Politica de confidențialitate explică transmiterea datelor când folosești o integrare.',
+          'Personajele 3D Ana și Radu din previzualizarea scenariilor au fost generate cu Meshy (https://www.meshy.ai), sunt licențiate CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) și au fost modificate de noi.'
         ]
       },
       {
@@ -889,7 +885,8 @@ export const TERMS_COPY: Record<SiteLocale, LegalDocumentCopy> = {
       {
         title: '9. Servicios de terceros',
         paragraphs: [
-          'La autenticación, los pagos, la IA, el alojamiento, las plataformas sociales y otras integraciones son servicios de terceros regidos por sus propias condiciones. No somos responsables de su contenido independiente, de sus interrupciones, de sus decisiones sobre cuentas ni de la aplicación de sus políticas. La Política de privacidad explica cómo se comparten los datos cuando usas una integración.'
+          'La autenticación, los pagos, la IA, el alojamiento, las plataformas sociales y otras integraciones son servicios de terceros regidos por sus propias condiciones. No somos responsables de su contenido independiente, de sus interrupciones, de sus decisiones sobre cuentas ni de la aplicación de sus políticas. La Política de privacidad explica cómo se comparten los datos cuando usas una integración.',
+          'Los personajes 3D Ana y Radu de la vista previa de los guiones se generaron con Meshy (https://www.meshy.ai), tienen licencia CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) y fueron modificados por nosotros.'
         ]
       },
       {

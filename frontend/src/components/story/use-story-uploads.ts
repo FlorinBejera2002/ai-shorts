@@ -10,11 +10,14 @@ export interface PendingUpload {
   status: 'queued' | 'uploading' | 'validating' | 'failed' | 'complete'
   bytes: number
   order: number
+  sceneId?: string
   reference?: string
   error?: string
   retryAt?: number
   duration?: number
 }
+
+export type UploadRequest = Pick<PendingUpload, 'projectId' | 'file' | 'order' | 'sceneId'>
 
 /** Two transfers, with up to two more files waiting for server validation. */
 export function useStoryUploads(
@@ -95,7 +98,8 @@ export function useStoryUploads(
               id: item.id,
               reference,
               name: item.file.name,
-              order: item.order
+              order: item.order,
+              ...(item.sceneId ? { scene_id: item.sceneId } : {})
             },
             controller.signal
           ))
@@ -123,25 +127,22 @@ export function useStoryUploads(
     }
   }, [items, refresh, update])
 
+  /** Queues files that already know their project and place. */
+  const enqueue = useCallback((requests: UploadRequest[]) => {
+    const additions = requests.map((request): PendingUpload => {
+      const id = crypto.randomUUID()
+      const preview = URL.createObjectURL(request.file)
+      urls.current.set(id, preview)
+      return { ...request, id, preview, status: 'queued', bytes: 0 }
+    })
+    setItems((current) => [...current, ...additions])
+  }, [])
+
   const add = useCallback((files: File[], startingOrder = 0) => {
     if (!projectID) return
     nextOrder.current = Math.max(nextOrder.current, startingOrder)
-    const additions = files.map((file): PendingUpload => {
-      const id = crypto.randomUUID()
-      const preview = URL.createObjectURL(file)
-      urls.current.set(id, preview)
-      return {
-        id,
-        projectId: projectID,
-        file,
-        preview,
-        status: 'queued',
-        bytes: 0,
-        order: nextOrder.current++
-      }
-    })
-    setItems((current) => [...current, ...additions])
-  }, [projectID])
+    enqueue(files.map((file) => ({ projectId: projectID, file, order: nextOrder.current++ })))
+  }, [enqueue, projectID])
 
   const forget = useCallback((id: string) => {
     active.current.get(id)?.abort()
@@ -164,6 +165,7 @@ export function useStoryUploads(
   return {
     items,
     add,
+    enqueue,
     forget,
     retry,
     update,

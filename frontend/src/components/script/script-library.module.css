@@ -131,6 +131,11 @@
   font-size: 14px;
 }
 
+.filmLink.filmLink {
+  background: var(--publish-surface);
+  box-shadow: inset 0 0 0 1px var(--publish-border-strong);
+}
+
 .newButton svg {
   width: 16px;
   height: 16px;

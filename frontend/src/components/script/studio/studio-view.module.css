@@ -1,0 +1,43 @@
+.view {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+}
+
+/* As large as the space allows, in the proportions of the recorded frame. */
+.frame {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  container-type: size;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.loading {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+}
+
+.error {
+  position: absolute;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+  text-align: center;
+}

@@ -1942,7 +1942,6 @@
     "expandAll": "Extinde toate",
     "collapseAll": "Restrânge toate",
     "visualLabel": "Vizual",
-    "cameraLabel": "Cameră",
     "dialogueLabel": "Dialog",
     "overlayLabel": "Text pe Ecran",
     "musicLabel": "Muzică",
@@ -2069,11 +2068,141 @@
       "timelineScene": "Scena {number}",
       "visualizationLabel": "Plan de studio proiectat care arată camera, subiectul și câmpul vizual",
       "focalLength": "Obiectiv și câmp vizual",
-      "cameraReadout": "la {distance}m · înălțime {height}m",
-      "fovReadout": "{lens}mm · câmp {fov}°",
+      "cameraReadout": "la {distance} m · înălțime {height} m",
+      "fovReadout": "{lens} · câmp {fov}°",
       "sceneCounter": "Scena {current} / {total}",
       "stage": "Plan de studio 3D",
       "details": "Detalii scenă"
+    },
+    "filmingDay": {
+      "title": "Ziua de filmare",
+      "back": "Scenarii",
+      "addScript": "Adaugă scenariu",
+      "chooseScripts": "Alege scenariile",
+      "removeScript": "Scoate {title}",
+      "close": "Închide",
+      "start": "Începe filmarea",
+      "resume": "Continuă filmarea",
+      "progress": "{done} din {total} filmate",
+      "edit": "Montează",
+      "openEdit": "Deschide montajul",
+      "filmAgain": "Filmează din nou",
+      "scene": "Scena {number}",
+      "takeCount": "{current} din {total}",
+      "position": "Poziția {number}",
+      "moveDevice": {
+        "phone": "Mută telefonul",
+        "other": "Mută camera"
+      },
+      "keepDevice": {
+        "phone": "Telefonul rămâne pe loc",
+        "other": "Camera rămâne pe loc"
+      },
+      "placement": "{distance} m distanță · {height} m înălțime",
+      "views": {
+        "label": "Previzualizare",
+        "frame": "Cadru",
+        "take": "Filmarea ta"
+      },
+      "frameLabel": "Cum stă persoana în cadru",
+      "film": "Filmează",
+      "chooseVideo": "Alege un video",
+      "next": "Scena următoare",
+      "finish": "Gata",
+      "retry": "Reîncearcă",
+      "status": {
+        "empty": "Nefilmată",
+        "preparing": "Se pregătește",
+        "uploading": "Se încarcă {percent}%",
+        "checking": "Se verifică",
+        "failed": "Încărcarea a eșuat",
+        "done": "Filmată"
+      },
+      "alreadyUsed": "Videoul este deja folosit la altă scenă.",
+      "loadError": "Ziua de filmare nu s-a încărcat",
+      "emptyTitle": "Alege ce filmezi azi",
+      "noScripts": "Nu ai încă scenarii cu scene",
+      "openFailed": "Montajul nu s-a deschis. Reîncearcă.",
+      "leaveTitle": "Un video încă se încarcă",
+      "stay": "Rămân aici",
+      "leave": "Ies oricum"
+    },
+    "filming": {
+      "deviceLabel": "Cu ce filmezi",
+      "presenterLabel": "Personaj",
+      "presenter": {
+        "ana": "Ana",
+        "radu": "Radu"
+      },
+      "previewError": "Previzualizarea 3D nu este disponibilă",
+      "formatLabel": "Format",
+      "lensLabel": "Obiectiv",
+      "sensorLabel": "Senzor",
+      "shotLabel": "Cadru",
+      "roleLabel": "Rol",
+      "sceneDurationLabel": "Durată (secunde)",
+      "speechTime": "~{count} s de vorbit",
+      "speechTooLong": "~{count} s de vorbit, prea lung",
+      "staticCamera": "Cameră fixă",
+      "device": {
+        "phone": "Telefon",
+        "camera": "Cameră foto/video",
+        "pocket": "Cameră de buzunar",
+        "action": "Cameră de acțiune",
+        "webcam": "Webcam"
+      },
+      "phoneLens": {
+        "auto": "Automat",
+        "front": "Camera frontală",
+        "tele": "Tele"
+      },
+      "sensor": {
+        "full_frame": "Full-frame",
+        "aps_c": "APS-C",
+        "mft": "Micro 4/3",
+        "one_inch": "1 inch"
+      },
+      "shot": {
+        "direct": "Direct",
+        "close": "Aproape",
+        "three_quarter": "Semiprofil",
+        "interview": "Interviu",
+        "low": "Ușor de jos",
+        "high": "Ușor de sus",
+        "hands": "Cu mâinile",
+        "product": "Produs în mână",
+        "detail": "Detaliu",
+        "overhead": "De sus",
+        "over_shoulder": "Peste umăr",
+        "context": "Context",
+        "walk_in": "Intrare în cadru",
+        "selfie": "Selfie"
+      },
+      "role": {
+        "hook": "Hook",
+        "context": "Context",
+        "explanation": "Explicație",
+        "demonstration": "Demonstrație",
+        "proof": "Dovadă",
+        "emotion": "Emoție",
+        "cta": "Îndemn"
+      },
+      "lighting": {
+        "soft_key_left": "Lumină moale din stânga",
+        "window_right": "Fereastră în dreapta",
+        "dramatic_backlight": "Lumină din spate",
+        "flat_daylight": "Lumină de zi uniformă",
+        "product_softbox": "Softbox pe produs"
+      },
+      "emotion": {
+        "confident": "Încrezător",
+        "warm": "Cald",
+        "excited": "Entuziast",
+        "calm": "Calm",
+        "urgent": "Urgent",
+        "playful": "Jucăuș",
+        "authoritative": "Ferm"
+      }
     }
   },
   "contentCalendar": {

@@ -103,6 +103,8 @@ type Asset struct {
 	Order                   int                      `json:"order"`
 	Role                    string                   `json:"role"`
 	Include                 string                   `json:"include"` // auto, required, excluded
+	// SceneID names the script scene this source was filmed for.
+	SceneID                 string                   `json:"scene_id,omitempty"`
 	ProxyKey                string                   `json:"proxy_key,omitempty"`
 	ThumbnailKey            string                   `json:"thumbnail_key,omitempty"`
 	Mapping                 TimeMap                  `json:"mapping"`

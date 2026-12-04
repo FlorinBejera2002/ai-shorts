@@ -1,0 +1,256 @@
+// Start local Vite first. Every API call is synthetic: nothing is uploaded, no
+// database is read and no edit is generated.
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { libraryRecords } from './fixtures/scripts-workspace.mjs'
+import { projectAccess } from './publishing-project-fixture.mjs'
+
+assert.ok(process.env.PLAYWRIGHT_MODULE, 'Set PLAYWRIGHT_MODULE to installed Playwright entry point')
+const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href)
+const origin = process.env.FRONTEND_ORIGIN || 'http://127.0.0.1:5173'
+assert.ok(['localhost', '127.0.0.1'].includes(new URL(origin).hostname), 'Use a local Vite server')
+const output = new URL('../test-results/filming-day/', import.meta.url)
+await mkdir(output, { recursive: true })
+const browser = await chromium.launch({ channel: (process.env.PLAYWRIGHT_CHANNEL ?? 'chrome') || undefined })
+const runtimeErrors = []
+const limits = {
+  max_files: 0, max_file_bytes: 2 ** 31, max_total_bytes: 2 ** 33, max_source_seconds: 900, max_total_seconds: 3600
+}
+const user = {
+  id: '00000000-0000-4000-8000-000000004299', name: 'Alex Morgan',
+  email: 'filming-day@example.invalid', credits: 1000, plan: 'pro', access_role: 'member'
+}
+
+async function fixture({ phone = true, dark = false } = {}) {
+  const context = await browser.newContext({
+    viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 1000 },
+    hasTouch: phone, isMobile: phone, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce'
+  })
+  const page = await context.newPage()
+  page.setDefaultTimeout(20000)
+  page.setDefaultNavigationTimeout(120000)
+  page.on('pageerror', (error) => runtimeErrors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !/^Failed to load resource:/.test(message.text()))
+      runtimeErrors.push(message.text())
+  })
+  const scripts = structuredClone(libraryRecords()).slice(0, 2)
+  const projects = [], calls = { create: [], assets: [], patch: [] }
+  let failUploads = 0, gate
+  await context.route('**/v1/**', (route) =>
+    route.fulfill({ json: { access_token: 'synthetic-token', user } }))
+  await context.route('**/api/**', async (route) => {
+    const request = route.request(), url = new URL(request.url()), path = url.pathname, method = request.method()
+    const script = scripts.find((item) => path === `/api/scripts/items/${item.id}`)
+    if (script) return route.fulfill({ json: { script } })
+    if (path === '/api/scripts/items') return route.fulfill({ json: { scripts } })
+    if (path === '/api/upload/authorize')
+      return route.fulfill({ json: { uploadUrl: `${origin}/api/synthetic-upload`, token: 'synthetic-upload' } })
+    if (path === '/api/synthetic-upload') {
+      if (gate) await gate.promise
+      if (failUploads > 0) {
+        failUploads -= 1
+        return route.fulfill({ status: 500, json: { detail: 'Synthetic upload failure' } })
+      }
+      return route.fulfill({ json: { file_path: `uploads/${crypto.randomUUID()}.mp4` } })
+    }
+    if (path === '/api/stories' && method === 'GET') {
+      const scriptId = url.searchParams.get('script_id')
+      return route.fulfill({ json: { stories: projects.filter((item) => !scriptId || item.script_id === scriptId), limits } })
+    }
+    if (path === '/api/stories' && method === 'POST') {
+      const body = request.postDataJSON()
+      calls.create.push(body)
+      const project = {
+        id: body.id, script_id: body.script_id, script_version: 1, options: body.options, status: 'draft',
+        current_version: 0, assets: [], versions: [], attempts: [], limits
+      }
+      projects.unshift(project)
+      return route.fulfill({ status: 201, json: project })
+    }
+    const project = projects.find((item) => path.startsWith(`/api/stories/${item.id}`))
+    if (project && path.endsWith('/assets')) {
+      const body = request.postDataJSON()
+      calls.assets.push(body)
+      project.assets = [
+        ...project.assets.filter((asset) => asset.scene_id !== body.scene_id),
+        { id: body.id, name: body.name, scene_id: body.scene_id, order: body.order, size: 10, duration: 4, role: 'auto', include: 'auto' }
+      ]
+      return route.fulfill({ status: 201, json: project })
+    }
+    if (project && method === 'PATCH') {
+      calls.patch.push(request.postDataJSON())
+      return route.fulfill({ json: project })
+    }
+    if (project) return route.fulfill({ json: project })
+    const responses = {
+      '/api/projects': { projects: [] },
+      '/api/publishing': { providers: [], accounts: [], clips: [], posts: [], ...projectAccess },
+      '/api/calendar': { posts: [], clips: [] },
+      '/api/workspace-agent/runs': { runs: [], has_more: false },
+      '/api/workspace-agent/suggestions': { suggestions: [], capabilities: [] }
+    }
+    return route.fulfill({ json: responses[path] || {} })
+  })
+  return {
+    page, context, scripts, projects, calls,
+    failUploads: (count) => { failUploads = count },
+    holdUploads() { let release; const promise = new Promise((done) => { release = done }); gate = { promise, release } },
+    releaseUploads() { gate?.release(); gate = undefined },
+    open: (ids, locale = '') => page.goto(
+      `${origin}${locale}/dashboard/script-generator/film?scripts=${ids.join(',')}`, { waitUntil: 'networkidle' }),
+    choose: (name) => page.locator('[data-filming-file]').setInputFiles({
+      name, mimeType: 'video/mp4', buffer: Buffer.from(`synthetic ${name}`)
+    }),
+    status: (value) => page.locator(`footer [data-filming-status="${value}"]`).waitFor(),
+    async shot(name) {
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-studio]')].every((view) => view.dataset.studio === 'ready'))
+      const width = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
+      assert.ok(width[0] <= width[1] + 1, `${name}: horizontal overflow ${width}`)
+      await page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, output)) })
+    }
+  }
+}
+
+async function filmOneScriptOnAPhone() {
+  const f = await fixture()
+  const [script] = f.scripts
+  await f.open([script.id], '/ro')
+  await f.page.locator('[data-filming-start]').waitFor()
+  assert.equal(await f.page.locator('[data-filming-take]').count(), 3)
+  assert.equal(f.calls.create.length, 0, 'Opening the day creates nothing')
+  await f.shot('phone-overview')
+
+  await f.page.locator('[data-filming-start]').click()
+  await f.page.locator('[data-filming-scene]').waitFor()
+  assert.equal(await f.page.locator('[data-filming-camera]').count(), 1, 'A phone offers its own camera')
+  assert.equal(await f.page.locator('footer input[capture]').getAttribute('capture'), 'environment')
+  await f.shot('phone-scene')
+
+  f.failUploads(1)
+  await f.choose('first.mp4')
+  await f.status('failed')
+  await f.shot('phone-failed')
+  await f.page.getByRole('button', { name: 'Reîncearcă', exact: true }).click()
+  await f.status('done')
+  assert.equal(f.calls.create.length, 1)
+  assert.equal(f.calls.create[0].script_id, script.id)
+  assert.equal(f.calls.create[0].options.aspect_ratio, '9:16')
+  await f.shot('phone-filmed')
+
+  // The next scene opens while the previous upload keeps going.
+  await f.page.locator('[data-filming-next]').click()
+  await f.page.locator('footer [data-filming-status]').waitFor({ state: 'detached' })
+  f.holdUploads()
+  await f.choose('second.mp4')
+  await f.status('uploading')
+  await f.page.locator('[data-filming-next]').click()
+  await f.page.locator('footer [data-filming-status]').waitFor({ state: 'detached' })
+  f.releaseUploads()
+  await f.choose('third.mp4')
+  await f.status('done')
+  await f.page.locator('[data-filming-next]').click()
+  const edit = f.page.locator('[data-filming-edit]')
+  await edit.waitFor()
+  await f.page.locator('[data-filming-edit]:enabled').waitFor()
+  assert.equal(f.calls.create.length, 1, 'One project collects every scene')
+  assert.deepEqual(new Set(f.calls.assets.map((asset) => asset.scene_id)), new Set(['scene-1', 'scene-2', 'scene-3']))
+  for (const asset of f.calls.assets) assert.equal(asset.scene_id, `scene-${asset.order + 1}`)
+  assert.equal(await f.page.locator('[data-filming-start]').count(), 0)
+  await f.shot('phone-complete')
+
+  // A new video replaces the old one, also after the page was closed.
+  await f.page.reload({ waitUntil: 'networkidle' })
+  await f.page.locator('[data-filming-take]').first().click()
+  await f.status('done')
+  await f.choose('first-again.mp4')
+  await f.status('done')
+  assert.equal(f.projects[0].assets.length, 3)
+  await f.page.goBack()
+  await f.page.locator('[data-filming-edit]:enabled').click()
+  await f.page.waitForURL((url) => url.pathname.endsWith('/dashboard/create'))
+  assert.equal(new URL(f.page.url()).searchParams.get('story'), f.projects[0].id)
+  await f.context.close()
+}
+
+async function groupTwoScriptsOnADesktop() {
+  const f = await fixture({ phone: false, dark: true })
+  await f.open([f.scripts[0].id])
+  await f.page.getByRole('button', { name: 'Add script' }).click()
+  await f.page.getByRole('checkbox', { name: f.scripts[1].title }).check()
+  await f.shot('desktop-picker')
+  await f.page.getByRole('button', { name: 'Done', exact: true }).click()
+  await f.page.waitForFunction(() => document.querySelectorAll('[data-filming-take]').length === 6)
+  const order = await f.page.locator('[data-filming-take]').evaluateAll((rows) => rows.map((row) => row.dataset.filmingTake.split('.')[1]))
+  assert.deepEqual(order, ['scene-1', 'scene-3', 'scene-1', 'scene-3', 'scene-2', 'scene-2'], 'Scenes share a camera position')
+  await f.shot('desktop-overview')
+
+  await f.page.locator('[data-filming-start]').click()
+  await f.page.locator('[data-filming-moves="true"]').waitFor()
+  assert.equal(await f.page.locator('[data-filming-camera]').count(), 0, 'A computer has no camera to open')
+  await f.shot('desktop-scene')
+
+  // Leaving while a video uploads needs a decision.
+  f.holdUploads()
+  await f.choose('desk.mp4')
+  await f.status('uploading')
+  const here = f.page.url()
+  await f.page.locator('a[href$="/dashboard/clips"]').filter({ visible: true }).first().click()
+  await f.page.getByRole('dialog').waitFor()
+  assert.equal(f.page.url(), here)
+  await f.shot('desktop-leave')
+  await f.page.getByRole('button', { name: 'Stay here' }).click()
+  f.releaseUploads()
+  await f.status('done')
+  await f.page.locator('[data-filming-next]').click()
+  await f.page.locator('[data-filming-moves="false"]').waitFor()
+  await f.page.locator('a[href$="/dashboard/clips"]').filter({ visible: true }).first().click()
+  await f.page.waitForURL((url) => url.pathname.endsWith('/dashboard/clips'))
+  await f.context.close()
+}
+
+async function startFromTheEditor() {
+  const f = await fixture({ phone: false })
+  await f.page.goto(`${origin}/dashboard/script-generator`, { waitUntil: 'networkidle' })
+  await f.shot('library')
+  await f.page.locator(`[data-script-card="${f.scripts[0].id}"]`).click()
+  await f.page.locator('[data-script-editor] [data-script-film]').scrollIntoViewIfNeeded()
+  await f.shot('editor')
+  await f.page.locator('[data-script-editor] [data-script-film]').click()
+  await f.page.locator('[data-filming-start]').waitFor()
+  await f.context.close()
+}
+
+async function reopenAnEditedScript() {
+  const f = await fixture()
+  const [script] = f.scripts
+  f.projects.push({
+    id: crypto.randomUUID(), script_id: script.id, options: {}, status: 'ready', current_version: 1,
+    assets: [], versions: [], attempts: [], limits
+  })
+  await f.open([script.id])
+  await f.page.getByRole('link', { name: 'Open the edit' }).waitFor()
+  assert.equal(await f.page.locator('[data-filming-take]').count(), 0)
+  await f.shot('phone-edited')
+  await f.page.getByRole('button', { name: 'Film again' }).click()
+  await f.page.locator('[data-filming-start]').click()
+  await f.choose('again.mp4')
+  await f.status('done')
+  assert.equal(f.calls.create.length, 1, 'Filming again starts a new project')
+  await f.context.close()
+}
+
+try {
+  for (const scenario of [filmOneScriptOnAPhone, groupTwoScriptsOnADesktop, startFromTheEditor, reopenAnEditedScript]) {
+    await scenario().catch(async (error) => {
+      const page = browser.contexts().at(-1)?.pages()[0]
+      console.error(page?.url(), (await page?.locator('body').innerText())?.slice(0, 400), runtimeErrors)
+      throw error
+    })
+    console.log(`ok ${scenario.name}`)
+  }
+  assert.deepEqual(runtimeErrors, [])
+} finally {
+  await browser.close()
+}

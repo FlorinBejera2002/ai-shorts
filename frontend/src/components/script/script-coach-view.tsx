@@ -84,6 +84,7 @@ export function ScriptCoachView({
       </header>
       <ShootingCoach
         scenes={w.script.scenes}
+        setup={w.setup}
         labels={labels}
         active={active}
         speechLanguage={w.language}

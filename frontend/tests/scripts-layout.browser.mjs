@@ -221,6 +221,7 @@ async function noOverflow(page, label) {
 }
 async function capture(f, name, target) {
   await noOverflow(f.page, name)
+  await f.page.waitForFunction(() => [...document.querySelectorAll('[data-studio]')].every((view) => view.dataset.studio === 'ready'))
   await f.page.mouse.move(0, 0)
   const menuOpen = await f.page.locator('[role="listbox"], [role="menu"], [role="dialog"]').count() > 0
   if (!menuOpen) await f.page.evaluate(() => window.scrollTo(0, 0))
@@ -455,7 +456,8 @@ async function briefAndGeneration() {
     await until(() => f.calls.save.some(call => call.payload.summary === 'AI generation'))
     assert.deepEqual(f.calls.generation.at(-1), {
       topic: 'A calm morning routine for busy creators', platform: 'instagram', duration: 45,
-      tone: 'educational', target_audience: 'Busy creators', language: 'ro', style: 'tutorial'
+      tone: 'educational', target_audience: 'Busy creators', language: 'ro', style: 'tutorial',
+      format: '9:16', device: 'phone'
     })
     // Generation finishes asynchronously: wait for the third scene before counting.
     await f.editor.locator('[data-script-scene]').nth(2).waitFor()
@@ -517,7 +519,7 @@ async function documentEditing() {
     assert.equal(await sceneToggle(f, 2).getAttribute('aria-expanded'), 'false', 'Other scenes are collapsed rows')
     await first.getByLabel('Visual', { exact: true }).fill('Open the curtains slowly')
     await first.getByLabel('Dialogue', { exact: true }).fill('Take one quiet breath.')
-    await first.getByLabel('Camera', { exact: true }).fill('wide shot')
+    await first.getByLabel('Role', { exact: true }).selectOption('hook')
     await first.getByLabel('Transition', { exact: true }).fill('Dissolve')
     await first.getByLabel('Text overlay', { exact: true }).fill('A calm start')
     await first.getByLabel('Music', { exact: true }).fill('Soft piano')
@@ -592,6 +594,50 @@ async function documentEditing() {
   } finally { await f.close() }
 }
 
+async function filmingSetup() {
+  const f = await fixture({ light: true, viewport: { width: 1440, height: 1000 } })
+  const snapshot = () => f.records.find(record => record.id === scriptId(0)).snapshot
+  try {
+    await f.open()
+    await openCard(f)
+    const shot = scene(f, 1).locator('[data-field="shot"] button')
+    const dialogue = scene(f, 1).locator('[data-field="dialogue"]')
+    assert.equal(await shot.getAttribute('data-shot'), 'hands', 'Older free-text framing maps to the library')
+    assert.equal(f.calls.save.length, 0, 'Opening an older script does not save it')
+
+    await shot.click()
+    assert.equal(await f.page.locator('[data-shot-option]').count(), 14)
+    await capture(f, 'desktop-shot-picker')
+    await f.page.locator('[data-shot-option="three_quarter"]').click()
+    await f.page.locator('[data-shot-option]').first().waitFor({ state: 'detached' })
+    await dialogue.locator('[data-too-long="false"]').waitFor()
+    await scene(f, 1).locator('[data-field="duration_seconds"] input').fill('1')
+    await dialogue.locator('[data-too-long="true"]').waitFor()
+    await f.page.getByRole('radio', { name: 'Webcam', exact: true }).click()
+    await f.page.getByRole('radio', { name: '16:9', exact: true }).click()
+    await until(() => snapshot().setup?.format === '16:9' && snapshot().scenes[0].duration_seconds === 1)
+    assert.equal(snapshot().setup.device, 'webcam')
+    assert.equal(snapshot().scenes[0].shot, 'three_quarter')
+    await shot.click()
+    assert.equal(await f.page.locator('[data-shot-option]').count(), 5, 'A webcam offers only shots it can film')
+    await f.page.keyboard.press('Escape')
+
+    await f.workspace.locator('[data-script-coach-open]').click()
+    await f.workspace.locator('[data-coach-view="camera"]').click()
+    const frame = await f.workspace.locator('[data-coach-stage] [data-studio="ready"] [data-studio-frame]').boundingBox()
+    assert.ok(Math.abs(frame.width / frame.height - 16 / 9) < 0.02, 'The camera view keeps the chosen format')
+    await f.workspace.getByRole('button', { name: 'Edit script', exact: true }).click()
+
+    await f.workspace.getByRole('button', { name: 'Regenerate', exact: true }).click()
+    await until(() => f.calls.generation.length === 1)
+    assert.equal(f.calls.generation[0].device, 'webcam')
+    assert.equal(f.calls.generation[0].format, '16:9')
+    await until(() => snapshot().scenes[0].duration_seconds === 10)
+    assert.equal(snapshot().setup.device, 'webcam', 'Regeneration keeps the equipment')
+    checks.push('Equipment, format, shot library, scene duration and speech length reach the saved script, the coach and generation')
+  } finally { await f.close() }
+}
+
 async function versionsAndCoach() {
   const f = await fixture({ light: true, viewport: { width: 1440, height: 1000 } })
   try {
@@ -617,12 +663,13 @@ async function versionsAndCoach() {
     await coach.waitFor()
     await f.workspace.getByRole('heading', { level: 1, name: 'A better morning routine' }).waitFor()
     await expectStyle(coach.locator('[data-coach-stage]'), {
-      'background-color': 'rgb(15, 23, 42)', 'border-top-left-radius': '24px', height: '520px'
+      'background-color': 'rgb(15, 23, 42)', 'border-top-left-radius': '24px', height: '560px'
     }, 'Coach stage')
     for (const [mode, name] of [['director', 'studio'], ['camera', 'camera'], ['top', 'plan']]) {
       await coach.locator(`[data-coach-view="${mode}"]`).click()
       assert.equal(await coach.locator(`[data-coach-view="${mode}"]`).getAttribute('aria-pressed'), 'true')
       assert.equal(await coach.locator('[data-coach-stage]').getAttribute('data-view'), mode)
+      await coach.locator('[data-studio="ready"]').waitFor()
       await capture(f, `desktop-coach-${name}`, coach)
       await capture(f, `desktop-coach-${name}-page`)
     }
@@ -808,6 +855,7 @@ try {
   if (run('library')) await libraryAndShell()
   if (run('generation')) await briefAndGeneration()
   if (run('document')) await documentEditing()
+  if (run('filming')) await filmingSetup()
   if (run('coach')) await versionsAndCoach()
   if (run('responsive')) await responsiveVariants()
   if (run('refresh')) await fastRefresh()

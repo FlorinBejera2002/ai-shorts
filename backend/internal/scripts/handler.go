@@ -57,9 +57,24 @@ type Request struct {
 	Audience string `json:"target_audience"`
 	Language string `json:"language"`
 	Style    string `json:"style"`
+	Format   string `json:"format"`
+	Device   string `json:"device"`
+}
+
+// withSetupDefaults covers callers that do not choose equipment.
+func (input Request) withSetupDefaults() Request {
+	if input.Format == "" {
+		input.Format = defaultFormat
+	}
+	if input.Device == "" {
+		input.Device = defaultDevice
+	}
+	return input
 }
 
 func BuildPrompt(input Request) string {
+	input = input.withSetupDefaults()
+	wordBudget := strconv.Itoa(int(float64(input.Duration) * spokenWordsPerSecond))
 	platform := map[string]string{"tiktok": "TikTok", "instagram": "Instagram Reels", "facebook": "Facebook Reels", "youtube": "YouTube Shorts"}[input.Platform]
 	if platform == "" {
 		platform = input.Platform
@@ -72,7 +87,7 @@ func BuildPrompt(input Request) string {
 	if audience == "" {
 		audience = "general audience"
 	}
-	return strings.NewReplacer("{topic}", input.Topic, "{platform}", platform, "{duration}", strconv.Itoa(input.Duration), "{tone}", input.Tone, "{target_audience}", audience, "{language_name}", language, "{style}", input.Style, "{{", "{", "}}", "}").Replace(promptTemplate)
+	return strings.NewReplacer("{topic}", input.Topic, "{platform}", platform, "{duration}", strconv.Itoa(input.Duration), "{tone}", input.Tone, "{target_audience}", audience, "{language_name}", language, "{style}", input.Style, "{format}", filmingFormats[input.Format], "{device}", filmingDevices[input.Device], "{shots}", describeShots(input.Device), "{word_budget}", wordBudget, "{{", "{", "}}", "}").Replace(promptTemplate)
 }
 func (h *Handler) generate(w http.ResponseWriter, r *http.Request) {
 	input := Request{Platform: "tiktok", Duration: 30, Tone: "entertaining", Language: "en", Style: "talking_head"}
@@ -101,11 +116,11 @@ func (h *Handler) generate(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 502, "Script generation returned an invalid response")
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"script": Normalize(object), "credits_charged": 0})
+	httpx.JSON(w, 200, map[string]any{"script": Normalize(object, input.Device), "credits_charged": 0})
 }
 
 func (input Request) Validate() error {
-	if utf8.RuneCountInString(input.Topic) < 3 || utf8.RuneCountInString(input.Topic) > 1000 || input.Duration < 15 || input.Duration > 180 || len(input.Audience) > 2000 || !validPlatforms[input.Platform] || len(input.Tone) > 200 || len(input.Language) > 100 || len(input.Style) > 100 {
+	if utf8.RuneCountInString(input.Topic) < 3 || utf8.RuneCountInString(input.Topic) > 1000 || input.Duration < 15 || input.Duration > 180 || len(input.Audience) > 2000 || !validPlatforms[input.Platform] || len(input.Tone) > 200 || len(input.Language) > 100 || len(input.Style) > 100 || input.Format != "" && filmingFormats[input.Format] == "" || input.Device != "" && filmingDevices[input.Device] == "" {
 		return errors.New("Script parameters are invalid")
 	}
 	return nil
@@ -129,5 +144,5 @@ func GenerateDraft(ctx context.Context, generator gemini.Generator, input Reques
 	if err != nil {
 		return nil, err
 	}
-	return Normalize(object), nil
+	return Normalize(object, input.Device), nil
 }

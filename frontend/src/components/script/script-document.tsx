@@ -121,6 +121,7 @@ export function ScriptDocument({ workspace: w }: { workspace: ScriptsWorkspace }
             <ScriptSceneEditor
               key={sceneId}
               scene={scene}
+              setup={w.setup}
               index={index}
               count={scenes.length}
               expanded={expanded}

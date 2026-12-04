@@ -297,8 +297,8 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 				return h.failCalendar(ctx, tx, id, "The selected clip has no clean TikTok export. Regenerate it and schedule the post again.")
 			}
 		}
-		_, e = tx.ExecContext(ctx, `INSERT INTO social_posts(id,user_id,account_id,clip_id,provider,caption,options,idempotency_key,request_hash,media_reference,scheduled_post_id,agent_account_binding)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+		_, e = tx.ExecContext(ctx, `INSERT INTO social_posts(id,user_id,account_id,clip_id,provider,caption,options,idempotency_key,request_hash,media_reference,scheduled_post_id,agent_account_binding,script_id,script_version)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,`+clipScript+`)
 			ON CONFLICT (scheduled_post_id,account_id) WHERE scheduled_post_id IS NOT NULL DO NOTHING`, postID, userID, accountID, clipID, providers[i], caption, options, id, requestHash, publishReference, id, agentBinding)
 		if e != nil {
 			return e

@@ -19,6 +19,7 @@ var (
 	ErrCredits   = errors.New("Insufficient credits; each story clip costs 10 credits including automatic repairs")
 	ErrInactive  = creditledger.ErrInactive
 	ErrInvalid   = errors.New("Invalid story request")
+	scenePattern = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
 	idPattern    = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 )
 
@@ -52,13 +53,28 @@ type Project struct {
 	Limits          story.Limits    `json:"limits"`
 	AICalls         int             `json:"ai_calls"`
 	Metrics         json.RawMessage `json:"metrics"`
+	ScriptID        *string         `json:"script_id,omitempty"`
+	ScriptVersion   *int            `json:"script_version,omitempty"`
 }
 
 func (r *Repository) Create(ctx context.Context, user, id string, options story.Options) error {
-	if !idPattern.MatchString(id) {
+	return r.CreateFromScript(ctx, user, id, "", options)
+}
+
+// CreateFromScript links the project to the script it films; an empty scriptID
+// creates an unlinked project.
+func (r *Repository) CreateFromScript(ctx context.Context, user, id, scriptID string, options story.Options) error {
+	if !idPattern.MatchString(id) || scriptID != "" && !idPattern.MatchString(scriptID) {
 		return ErrInvalid
 	}
-	result, err := r.db.ExecContext(ctx, `INSERT INTO story_projects(id,user_id,options) SELECT $1,$2,$3 WHERE EXISTS(SELECT 1 FROM users WHERE id=$2 AND access_role IN ('member','admin') AND NOT EXISTS(SELECT 1 FROM account_deletion_requests WHERE user_id=$2)) ON CONFLICT(id) DO NOTHING`, id, user, encoded(options))
+	var script sql.NullString
+	var scriptVersion sql.NullInt64
+	if scriptID != "" {
+		if err := r.db.QueryRowContext(ctx, `SELECT id,revision FROM scripts WHERE id=$1 AND user_id=$2`, scriptID, user).Scan(&script, &scriptVersion); err != nil {
+			return err
+		}
+	}
+	result, err := r.db.ExecContext(ctx, `INSERT INTO story_projects(id,user_id,options,script_id,script_version) SELECT $1,$2,$3,$4::uuid,$5::integer WHERE EXISTS(SELECT 1 FROM users WHERE id=$2 AND access_role IN ('member','admin') AND NOT EXISTS(SELECT 1 FROM account_deletion_requests WHERE user_id=$2)) ON CONFLICT(id) DO NOTHING`, id, user, encoded(options), script, scriptVersion)
 	if err != nil {
 		return err
 	}
@@ -67,7 +83,7 @@ func (r *Repository) Create(ctx context.Context, user, id string, options story.
 		return nil
 	}
 	var exists bool
-	if err = r.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM story_projects WHERE id=$1 AND user_id=$2 AND options=$3::jsonb)`, id, user, encoded(options)).Scan(&exists); err != nil {
+	if err = r.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM story_projects WHERE id=$1 AND user_id=$2 AND options=$3::jsonb AND script_id IS NOT DISTINCT FROM $4::uuid)`, id, user, encoded(options), script).Scan(&exists); err != nil {
 		return err
 	}
 	if !exists {
@@ -87,7 +103,7 @@ func (r *Repository) Get(ctx context.Context, user, id string) (Project, error) 
 func readProject(ctx context.Context, q projectReader, limits story.Limits, user, id string) (Project, error) {
 	p := Project{Assets: []story.Asset{}, Versions: []story.Version{}, Attempts: []story.Attempt{}, Limits: limits}
 	var options []byte
-	err := q.QueryRowContext(ctx, `SELECT id,options,status,message,current_version,ai_calls,stage_metrics,coalesce(request->>'outcome','') FROM story_projects WHERE id=$1 AND user_id=$2`, id, user).Scan(&p.ID, &options, &p.Status, &p.Message, &p.CurrentVersion, &p.AICalls, &p.Metrics, &p.OperationStatus)
+	err := q.QueryRowContext(ctx, `SELECT id,options,status,message,current_version,ai_calls,stage_metrics,coalesce(request->>'outcome',''),script_id,script_version FROM story_projects WHERE id=$1 AND user_id=$2`, id, user).Scan(&p.ID, &options, &p.Status, &p.Message, &p.CurrentVersion, &p.AICalls, &p.Metrics, &p.OperationStatus, &p.ScriptID, &p.ScriptVersion)
 	if err != nil {
 		return p, err
 	}
@@ -165,7 +181,13 @@ func readProject(ctx context.Context, q projectReader, limits story.Limits, user
 }
 
 func (r *Repository) List(ctx context.Context, user string) ([]map[string]any, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id,status,message,current_version,options,updated_at FROM story_projects WHERE user_id=$1 AND status<>'deleting' ORDER BY updated_at DESC LIMIT 100`, user)
+	return r.ListForScript(ctx, user, "")
+}
+
+// ListForScript returns the latest projects filmed from one script, or every
+// project when scriptID is empty.
+func (r *Repository) ListForScript(ctx context.Context, user, scriptID string) ([]map[string]any, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id,status,message,current_version,options,updated_at,script_id FROM story_projects WHERE user_id=$1 AND status<>'deleting' AND ($2::text='' OR script_id=nullif($2::text,'')::uuid) ORDER BY updated_at DESC LIMIT 100`, user, scriptID)
 	if err != nil {
 		return nil, err
 	}
@@ -176,10 +198,11 @@ func (r *Repository) List(ctx context.Context, user string) ([]map[string]any, e
 		var version int
 		var options json.RawMessage
 		var updated any
-		if err = rows.Scan(&id, &status, &message, &version, &options, &updated); err != nil {
+		var script *string
+		if err = rows.Scan(&id, &status, &message, &version, &options, &updated, &script); err != nil {
 			return nil, err
 		}
-		result = append(result, map[string]any{"id": id, "status": status, "message": message, "current_version": version, "options": options, "updated_at": updated})
+		result = append(result, map[string]any{"id": id, "status": status, "message": message, "current_version": version, "options": options, "updated_at": updated, "script_id": script})
 	}
 	return result, rows.Err()
 }
@@ -267,12 +290,16 @@ func (r *Repository) AddOrReplaceAsset(ctx context.Context, user, id string, a s
 	var replaced bool
 	var duplicate *story.Asset
 	videoCount := 0
+	var earlierTakes []string
 	for _, old := range assets {
 		if old.ID == replaceID {
 			if old.Kind != "narration" {
 				return a, ErrInvalid
 			}
 			replaced = true
+		} else if a.SceneID != "" && old.SceneID == a.SceneID && old.Hash != a.Hash {
+			// A scene keeps its latest take.
+			earlierTakes = append(earlierTakes, old.ID)
 		} else {
 			kept = append(kept, old)
 			if old.Kind == "narration" && a.Kind == "narration" && old.Hash != a.Hash {
@@ -293,6 +320,9 @@ func (r *Repository) AddOrReplaceAsset(ctx context.Context, user, id string, a s
 	if replaceID != "" && !replaced {
 		return a, ErrConflict
 	}
+	if duplicate != nil && duplicate.SceneID != a.SceneID && a.SceneID != "" {
+		return a, fmt.Errorf("%w: this video is already used in the project", ErrInvalid)
+	}
 	if duplicate != nil {
 		return *duplicate, tx.Commit()
 	}
@@ -312,9 +342,19 @@ func (r *Repository) AddOrReplaceAsset(ctx context.Context, user, id string, a s
 			return a, err
 		}
 	}
+	for _, take := range earlierTakes {
+		if _, err = tx.ExecContext(ctx, `DELETE FROM story_assets WHERE project_id=$1 AND id=$2`, id, take); err != nil {
+			return a, err
+		}
+	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO story_assets(project_id,id,hash,asset) VALUES($1,$2,$3,$4)`, id, a.ID, a.Hash, encoded(a))
 	if err != nil {
 		return a, err
+	}
+	if a.SceneID != "" {
+		if _, err = tx.ExecContext(ctx, `UPDATE story_projects p SET script_version=s.revision,updated_at=now() FROM scripts s WHERE p.id=$1 AND s.id=p.script_id`, id); err != nil {
+			return a, err
+		}
 	}
 	return a, tx.Commit()
 }

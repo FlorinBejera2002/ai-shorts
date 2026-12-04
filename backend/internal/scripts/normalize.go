@@ -139,7 +139,8 @@ func normalizeMovement(scene map[string]any) (string, string) {
 	return kind, direction
 }
 
-func Normalize(raw map[string]any) map[string]any {
+// Normalize completes a generated script. device limits the shots a scene may use.
+func Normalize(raw map[string]any, device string) map[string]any {
 	scenes := []map[string]any{}
 	total := 0
 	input, _ := raw["scenes"].([]any)
@@ -166,13 +167,21 @@ func Normalize(raw map[string]any) map[string]any {
 				lens = candidate
 			}
 		}
-		scenes = append(scenes, map[string]any{
+		normalized := map[string]any{
 			"scene_number": integer(scene["scene_number"], i+1), "duration_seconds": duration,
 			"visual_description": text(scene["visual_description"], ""), "camera_angle": text(scene["camera_angle"], "eye-level"), "camera_movement": text(scene["camera_movement"], "static"),
 			"camera_movement_type": kind, "camera_movement_direction": direction, "dialogue": text(scene["dialogue"], ""), "text_overlay": text(scene["text_overlay"], ""), "music_mood": text(scene["music_mood"], ""), "transition": text(scene["transition"], "cut"), "shot_type": text(scene["shot_type"], "medium_shot"),
 			"camera_height": bounded(scene["camera_height"], .4, 2.6, 1.55), "camera_distance": bounded(scene["camera_distance"], .5, 6, 1.8), "camera_yaw": bounded(scene["camera_yaw"], -45, 45, 0), "camera_pitch": bounded(scene["camera_pitch"], -25, 25, 0), "lens_mm": lens, "subject_position": position,
 			"subject_action": text(scene["subject_action"], "Speak naturally to camera"), "lighting": text(scene["lighting"], "soft_key_left"), "voice_emotion": text(scene["voice_emotion"], "confident"), "voice_pace": bounded(scene["voice_pace"], .75, 1.35, 1), "voice_emphasis": textList(scene["voice_emphasis"], 5),
-		})
+		}
+		if role, id, ok := normalizeShot(scene, device); ok {
+			normalized["role"], normalized["shot"] = role, id
+			// The shot decides the camera, so no second description may contradict it.
+			for _, key := range []string{"camera_angle", "shot_type", "camera_height", "camera_distance", "camera_yaw", "camera_pitch", "lens_mm", "subject_position"} {
+				delete(normalized, key)
+			}
+		}
+		scenes = append(scenes, normalized)
 	}
 	return map[string]any{"title": text(raw["title"], "Untitled Script"), "hook": text(raw["hook"], ""), "scenes": scenes, "call_to_action": text(raw["call_to_action"], ""), "caption": text(raw["caption"], ""), "hashtags": textList(raw["hashtags"], 10), "total_duration_seconds": total, "equipment_suggestions": textList(raw["equipment_suggestions"], 20), "filming_tips": textList(raw["filming_tips"], 20)}
 }

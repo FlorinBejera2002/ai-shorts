@@ -412,7 +412,7 @@ func (h *Handler) enqueue(ctx context.Context, user string, in postInput) ([]Pos
 		p.AccountID = id
 		p.Provider = a.Provider
 		p.Status = "queued"
-		e = tx.QueryRowContext(ctx, `INSERT INTO social_posts(id,user_id,account_id,clip_id,provider,caption,options,idempotency_key,request_hash,media_reference) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING created_at`, p.ID, user, id, in.ClipID, a.Provider, in.Caption, options, in.IdempotencyKey, hash, publishRef).Scan(&p.CreatedAt)
+		e = tx.QueryRowContext(ctx, `INSERT INTO social_posts(id,user_id,account_id,clip_id,provider,caption,options,idempotency_key,request_hash,media_reference,script_id,script_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,`+clipScript+`) RETURNING created_at`, p.ID, user, id, in.ClipID, a.Provider, in.Caption, options, in.IdempotencyKey, hash, publishRef).Scan(&p.CreatedAt)
 		if e != nil {
 			return nil, e
 		}

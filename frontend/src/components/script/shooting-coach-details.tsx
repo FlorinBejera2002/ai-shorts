@@ -19,7 +19,8 @@ export function ShootingCoachDetails({
   labels,
   lensReadout,
   cameraReadout,
-  lighting
+  lighting,
+  emotion
 }: {
   scene: CoachScene
   index: number
@@ -27,6 +28,7 @@ export function ShootingCoachDetails({
   lensReadout: string
   cameraReadout: string
   lighting: string
+  emotion: string
 }) {
   const dialogue = cleanDialogue(scene.dialogue)
   const rows: DetailRow[] = [
@@ -36,7 +38,7 @@ export function ShootingCoachDetails({
     { label: labels.lighting, value: lighting, icon: Lightbulb },
     {
       label: labels.performance,
-      value: (scene.voice_emotion ?? 'confident') + ' · ' + formatMeasure(scene.voice_pace ?? 1) + '×',
+      value: emotion + ' · ' + formatMeasure(scene.voice_pace ?? 1) + '×',
       icon: Video
     },
     { label: labels.creatorAction, value: scene.subject_action ?? scene.visual_description, icon: User }

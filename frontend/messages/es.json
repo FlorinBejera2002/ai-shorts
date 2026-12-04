@@ -1942,7 +1942,6 @@
     "expandAll": "Expandir todo",
     "collapseAll": "Contraer todo",
     "visualLabel": "Visual",
-    "cameraLabel": "Cámara",
     "dialogueLabel": "Diálogo",
     "overlayLabel": "Texto superpuesto",
     "musicLabel": "Música",
@@ -2070,10 +2069,140 @@
       "visualizationLabel": "Plan de estudio proyectado que muestra la cámara, el sujeto y el campo de visión",
       "focalLength": "Objetivo y campo de visión",
       "cameraReadout": "a {distance} m · altura {height} m",
-      "fovReadout": "{lens} mm · {fov}° FOV",
+      "fovReadout": "{lens} · {fov}° FOV",
       "sceneCounter": "Escena {current} / {total}",
       "stage": "Plan de estudio 3D",
       "details": "Detalles de la escena"
+    },
+    "filmingDay": {
+      "title": "Día de rodaje",
+      "back": "Guiones",
+      "addScript": "Añadir guion",
+      "chooseScripts": "Elige los guiones",
+      "removeScript": "Quitar {title}",
+      "close": "Cerrar",
+      "start": "Empezar a grabar",
+      "resume": "Seguir grabando",
+      "progress": "{done} de {total} grabadas",
+      "edit": "Montar el video",
+      "openEdit": "Abrir el montaje",
+      "filmAgain": "Grabar de nuevo",
+      "scene": "Escena {number}",
+      "takeCount": "{current} de {total}",
+      "position": "Posición {number}",
+      "moveDevice": {
+        "phone": "Mueve el teléfono",
+        "other": "Mueve la cámara"
+      },
+      "keepDevice": {
+        "phone": "El teléfono no se mueve",
+        "other": "La cámara no se mueve"
+      },
+      "placement": "{distance} m de distancia · {height} m de altura",
+      "views": {
+        "label": "Vista previa",
+        "frame": "Encuadre",
+        "take": "Tu video"
+      },
+      "frameLabel": "Cómo queda la persona en el encuadre",
+      "film": "Grabar",
+      "chooseVideo": "Elegir un video",
+      "next": "Escena siguiente",
+      "finish": "Listo",
+      "retry": "Reintentar",
+      "status": {
+        "empty": "Sin grabar",
+        "preparing": "Preparando",
+        "uploading": "Subiendo {percent} %",
+        "checking": "Comprobando",
+        "failed": "Error al subir",
+        "done": "Grabada"
+      },
+      "alreadyUsed": "Este video ya se usa en otra escena.",
+      "loadError": "No se pudo cargar el día de rodaje",
+      "emptyTitle": "Elige qué grabas hoy",
+      "noScripts": "Aún no tienes guiones con escenas",
+      "openFailed": "No se pudo abrir el montaje. Inténtalo de nuevo.",
+      "leaveTitle": "Un video todavía se está subiendo",
+      "stay": "Quedarme aquí",
+      "leave": "Salir igualmente"
+    },
+    "filming": {
+      "deviceLabel": "Grabas con",
+      "presenterLabel": "Personaje",
+      "presenter": {
+        "ana": "Ana",
+        "radu": "Radu"
+      },
+      "previewError": "Vista 3D no disponible",
+      "formatLabel": "Formato",
+      "lensLabel": "Objetivo",
+      "sensorLabel": "Sensor",
+      "shotLabel": "Plano",
+      "roleLabel": "Función",
+      "sceneDurationLabel": "Duración (segundos)",
+      "speechTime": "~{count} s de voz",
+      "speechTooLong": "~{count} s de voz, demasiado largo",
+      "staticCamera": "Cámara fija",
+      "device": {
+        "phone": "Teléfono",
+        "camera": "Cámara de foto/vídeo",
+        "pocket": "Cámara de bolsillo",
+        "action": "Cámara de acción",
+        "webcam": "Webcam"
+      },
+      "phoneLens": {
+        "auto": "Automático",
+        "front": "Cámara frontal",
+        "tele": "Tele"
+      },
+      "sensor": {
+        "full_frame": "Full frame",
+        "aps_c": "APS-C",
+        "mft": "Micro 4/3",
+        "one_inch": "1 pulgada"
+      },
+      "shot": {
+        "direct": "Directo",
+        "close": "Cerca",
+        "three_quarter": "Tres cuartos",
+        "interview": "Entrevista",
+        "low": "Un poco desde abajo",
+        "high": "Un poco desde arriba",
+        "hands": "Con las manos",
+        "product": "Producto en mano",
+        "detail": "Detalle",
+        "overhead": "Cenital",
+        "over_shoulder": "Sobre el hombro",
+        "context": "Contexto",
+        "walk_in": "Entrada en plano",
+        "selfie": "Selfie"
+      },
+      "role": {
+        "hook": "Gancho",
+        "context": "Contexto",
+        "explanation": "Explicación",
+        "demonstration": "Demostración",
+        "proof": "Prueba",
+        "emotion": "Emoción",
+        "cta": "Llamada a la acción"
+      },
+      "lighting": {
+        "soft_key_left": "Luz suave desde la izquierda",
+        "window_right": "Ventana a la derecha",
+        "dramatic_backlight": "Contraluz",
+        "flat_daylight": "Luz de día uniforme",
+        "product_softbox": "Softbox sobre el producto"
+      },
+      "emotion": {
+        "confident": "Seguro",
+        "warm": "Cálido",
+        "excited": "Entusiasta",
+        "calm": "Tranquilo",
+        "urgent": "Urgente",
+        "playful": "Divertido",
+        "authoritative": "Firme"
+      }
     }
   },
   "contentCalendar": {

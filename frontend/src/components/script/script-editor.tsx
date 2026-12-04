@@ -1,6 +1,8 @@
 'use client'
 
-import { ChevronRight, Video } from 'lucide-react'
+import { useRouter } from '@/i18n/navigation'
+import { filmingHref } from '@/lib/filming-day'
+import { Clapperboard, ChevronRight, Video } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { ScriptBrief } from './script-brief'
@@ -15,7 +17,13 @@ export function ScriptEditor({ workspace: w }: { workspace: ScriptsWorkspace }) 
   const t = useTranslations('scriptGenerator')
   const compact = useCompactLayout()
   const [coachOpen, setCoachOpen] = useState(false)
+  const router = useRouter()
   const sceneCount = w.script.scenes.length
+
+  async function film(scriptId: string) {
+    await w.saveNow()
+    router.push(filmingHref([scriptId]))
+  }
 
   function showCoach(open: boolean) {
     setCoachOpen(open)
@@ -39,6 +47,23 @@ export function ScriptEditor({ workspace: w }: { workspace: ScriptsWorkspace }) 
           />
           <div className={styles.aside}>
             <ScriptBrief workspace={w} />
+            {sceneCount > 0 && w.activeId && (
+              <button
+                type="button"
+                className={styles.coachCard}
+                disabled={w.saveState === 'saving'}
+                onClick={() => w.activeId && void film(w.activeId)}
+                data-script-film=""
+              >
+                <span className={styles.coachIcon} aria-hidden="true">
+                  <Clapperboard />
+                </span>
+                <span className={styles.coachText}>
+                  <span className={styles.coachTitle}>{t('filmingDay.title')}</span>
+                </span>
+                <ChevronRight className={styles.coachChevron} aria-hidden="true" />
+              </button>
+            )}
             {sceneCount > 0 && (
               <button
                 type="button"
