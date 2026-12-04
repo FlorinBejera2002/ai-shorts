@@ -28,6 +28,8 @@ export type PublishingAccount = {
   scopes?: string[]
   tokenExpiresAt?: string
   tokenExpired?: boolean
+  /** True when Reels can use music from Instagram's library. */
+  musicReady?: boolean
 }
 export type PublishingPost = {
   id: string
@@ -50,6 +52,8 @@ export type PublishingPost = {
 export type PublishingData = {
   projects: PublishingProject[]
   access: PublishingAccess
+  /** True when connecting Instagram or Facebook also asks for statistics and comments. */
+  engagement?: boolean
   providers: {
     id: PublishingProvider
     name: string

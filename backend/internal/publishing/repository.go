@@ -26,6 +26,7 @@ type Account struct {
 	Scopes         pq.StringArray `json:"scopes"`
 	TokenExpiresAt *time.Time     `json:"tokenExpiresAt,omitempty"`
 	TokenExpired   bool           `json:"tokenExpired"`
+	MusicReady     bool           `json:"musicReady,omitempty"`
 	UserID         string         `json:"-"`
 	RemoteID       string         `json:"-"`
 	Encrypted      string         `json:"-"`
@@ -221,13 +222,13 @@ func (h *Handler) DeletePublishedPosts(ctx context.Context, user, scheduledPostI
 
 func (h *Handler) list(ctx context.Context, user string) ([]Account, []Clip, []Post, error) {
 	accounts, clips, posts := []Account{}, []Clip{}, []Post{}
-	rows, e := h.db.QueryContext(ctx, `SELECT id,project_id,provider,name,username,avatar_url,status,scopes,token_expires_at,(CASE WHEN provider='youtube' THEN NOT ('video_publish'=ANY(scopes)) ELSE COALESCE(token_expires_at<=now(),false) END) FROM social_accounts WHERE user_id=$1 AND provider IN ('instagram','facebook','tiktok','youtube') AND status='connected' AND (provider<>'youtube' OR youtube_verified_at>now()-interval '6 days') ORDER BY provider,name`, user)
+	rows, e := h.db.QueryContext(ctx, `SELECT id,project_id,provider,name,username,avatar_url,status,scopes,token_expires_at,(CASE WHEN provider='youtube' THEN NOT ('video_publish'=ANY(scopes)) ELSE COALESCE(token_expires_at<=now(),false) END),(music_credentials<>'' AND music_expires_at>now()) IS TRUE FROM social_accounts WHERE user_id=$1 AND provider IN ('instagram','facebook','tiktok','youtube') AND status='connected' AND (provider<>'youtube' OR youtube_verified_at>now()-interval '6 days') ORDER BY provider,name`, user)
 	if e != nil {
 		return accounts, clips, posts, e
 	}
 	for rows.Next() {
 		var a Account
-		if e = rows.Scan(&a.ID, &a.ProjectID, &a.Provider, &a.Name, &a.Username, &a.AvatarURL, &a.Status, &a.Scopes, &a.TokenExpiresAt, &a.TokenExpired); e != nil {
+		if e = rows.Scan(&a.ID, &a.ProjectID, &a.Provider, &a.Name, &a.Username, &a.AvatarURL, &a.Status, &a.Scopes, &a.TokenExpiresAt, &a.TokenExpired, &a.MusicReady); e != nil {
 			break
 		}
 		accounts = append(accounts, a)

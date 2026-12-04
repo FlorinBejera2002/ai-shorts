@@ -2,8 +2,9 @@ import { ProjectSwitcher } from '@/components/publishing/projects/project-switch
 import type { PublishingProjectsController } from '@/components/publishing/projects/use-publishing-projects'
 import { Button } from '@/components/ui/button'
 import { Link } from '@/i18n/navigation'
+import { commentsAvailable } from '@/lib/post-comments'
 import type { PublishingData, PublishingProvider } from '@/lib/publishing'
-import { Plus } from 'lucide-react'
+import { MessageCircle, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { CalendarAccountAvatars } from './calendar-account-avatars'
 import styles from './calendar-publishing.module.css'
@@ -28,6 +29,7 @@ export function PublishHeader({
 }) {
   const t = useTranslations('contentCalendar')
   const projectT = useTranslations('publishingProjects')
+  const commentsT = useTranslations('comments')
   const freePosts = projects.access?.freePosts
 
   if (data && !projects.project)
@@ -56,6 +58,11 @@ export function PublishHeader({
         {freePosts && (
           <Link href="/dashboard/billing" className={styles.freePosts} data-free-posts="">
             {projectT('freePosts', freePosts)}
+          </Link>
+        )}
+        {commentsAvailable(projects.scoped) && (
+          <Link href="/dashboard/publish/comments" className={styles.openComments} aria-label={commentsT('title')} title={commentsT('title')}>
+            <MessageCircle aria-hidden="true" />
           </Link>
         )}
         <Button onClick={onCreatePost} className={styles.newPost} aria-label={t('actions.newPost')}>

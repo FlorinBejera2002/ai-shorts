@@ -27,7 +27,20 @@ export type PublishingDestinationStatus =
   | 'unknown'
   | 'cancelled'
 
+/** Figures a network reported; a missing one is unknown, not zero. */
+export type PublishingStats = {
+  views?: number
+  reach?: number
+  likes?: number
+  comments?: number
+  shares?: number
+  saves?: number
+}
+
 export type PublishingDestination = {
+  id?: string
+  accountId?: string
+  stats?: PublishingStats
   provider: ContentPlatform
   accountName: string
   status: PublishingDestinationStatus
@@ -99,6 +112,15 @@ export type YouTubePublishingOptions = {
   embeddable?: boolean
 }
 
+/** A track from Instagram's audio library, with volumes from 1 to 100. */
+export type InstagramMusic = {
+  id: string
+  title: string
+  artist?: string
+  volume: number
+  videoVolume: number
+}
+
 export type InstagramPublishingOptions = {
   format?: 'story'
   /** Accounts mentioned on a story; feed photos use positioned user tags. */
@@ -112,6 +134,7 @@ export type InstagramPublishingOptions = {
   audioName?: string
   isAiGenerated?: boolean
   trialReel?: 'MANUAL' | 'SS_PERFORMANCE'
+  music?: InstagramMusic
 }
 
 export type FacebookPublishingOptions = {

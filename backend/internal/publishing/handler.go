@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,6 +27,11 @@ type Config struct {
 	ProviderConfig
 	EncryptionKey string
 	Enabled       bool
+	// MetaEngagementApproved asks every user for statistics and comments. Until
+	// Meta approves those permissions only administrators and the listed test
+	// accounts (by email) can grant them.
+	MetaEngagementApproved bool
+	MetaEngagementTesters  []string
 }
 type Handler struct {
 	db     *sql.DB
@@ -34,10 +40,12 @@ type Handler struct {
 	cfg    Config
 	vault  cipher.AEAD
 	client *ProviderClient
+	// history caches how earlier posts performed, for the recommended times.
+	history *historyCache
 }
 
 func New(db *sql.DB, auth *identity.Handler, media Media, cfg Config) (*Handler, error) {
-	h := &Handler{db: db, auth: auth, media: media, cfg: cfg, client: NewProviderClient(cfg.ProviderConfig)}
+	h := &Handler{db: db, auth: auth, media: media, cfg: cfg, client: NewProviderClient(cfg.ProviderConfig), history: newHistoryCache()}
 	if cfg.EncryptionKey != "" {
 		var e error
 		h.vault, e = newCipher(cfg.EncryptionKey)
@@ -60,6 +68,12 @@ func (h *Handler) Register(r *httprouter.Router) {
 	r.Handler("DELETE", "/api/publishing/projects/:id", h.auth.RequireMember(h.auth.Limit(h.deleteProject, "publishing-projects", 60, time.Hour)))
 	r.Handler("PUT", "/api/publishing/projects/:id/accounts/:accountId", h.auth.RequireMember(h.auth.Limit(h.chooseAccount, "publishing-projects", 60, time.Hour)))
 	r.Handler("GET", "/api/publishing/accounts/:id/options", h.auth.RequireMember(h.options))
+	r.Handler("GET", "/api/publishing/accounts/:id/music", h.auth.RequireMember(h.auth.Limit(h.searchMusic, "social:music", 300, time.Hour)))
+	r.Handler("GET", "/api/publishing/best-times", h.auth.RequireMember(h.auth.Limit(h.bestTimes, "social:best-times", 120, time.Hour)))
+	r.Handler("GET", "/api/publishing/comments", h.auth.RequireMember(h.auth.Limit(h.listComments, "social:comments", 240, time.Hour)))
+	r.Handler("POST", "/api/publishing/accounts/:id/comments/:commentId/replies", h.auth.RequireMember(h.auth.Limit(h.replyToComment, "social:comment-actions", 120, time.Hour)))
+	r.Handler("PATCH", "/api/publishing/accounts/:id/comments/:commentId", h.auth.RequireMember(h.auth.Limit(h.hideComment, "social:comment-actions", 120, time.Hour)))
+	r.Handler("DELETE", "/api/publishing/accounts/:id/comments/:commentId", h.auth.RequireMember(h.auth.Limit(h.deleteComment, "social:comment-actions", 120, time.Hour)))
 	r.Handler("POST", "/api/publishing/posts", h.auth.RequireMember(h.auth.Limit(h.createPosts, "social:posts", 50, time.Hour)))
 }
 func respond(w http.ResponseWriter, status int, v any) {
@@ -133,7 +147,7 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
 		fail(w, 503, "Publishing is temporarily unavailable. Apply the latest database migration.")
 		return
 	}
-	respond(w, 200, map[string]any{"providers": providers, "projects": projects, "access": access, "accounts": accounts, "clips": clips, "posts": posts})
+	respond(w, 200, map[string]any{"providers": providers, "projects": projects, "access": access, "engagement": h.cfg.engagementAvailable(user.AccessRole, user.Email), "accounts": accounts, "clips": clips, "posts": posts})
 }
 func (h *Handler) connect(w http.ResponseWriter, r *http.Request) {
 	p := param(r, "provider")
@@ -149,12 +163,18 @@ func (h *Handler) connect(w http.ResponseWriter, r *http.Request) {
 		Locale         string `json:"locale"`
 		ProjectID      string `json:"projectId"`
 		YouTubeConsent bool   `json:"youtubeConsent"`
+		// Purpose "instagram_music" adds the audio library to connected accounts.
+		Purpose string `json:"purpose"`
 	}
 	if !decode(w, r, &input) {
 		return
 	}
 	if p == "youtube" && !input.YouTubeConsent {
 		fail(w, 400, "Accept the privacy policy and YouTube Terms before connecting.")
+		return
+	}
+	if input.Purpose != "" && (input.Purpose != purposeMusic || p != "facebook") {
+		fail(w, 400, "Invalid request.")
 		return
 	}
 	input.Locale = locale.Normalize(input.Locale)
@@ -164,12 +184,16 @@ func (h *Handler) connect(w http.ResponseWriter, r *http.Request) {
 		projectFailure(w, e)
 		return
 	}
-	target, e := h.client.Authorize(p, state, verifier)
+	requested := input.Purpose
+	if requested == "" && h.cfg.engagementAvailable(user.AccessRole, user.Email) {
+		requested = purposeEngagement
+	}
+	target, e := h.client.Authorize(p, state, verifier, requested)
 	if e != nil {
 		fail(w, 503, "Provider unavailable.")
 		return
 	}
-	_, e = h.db.ExecContext(r.Context(), `INSERT INTO social_oauth_states(state_hash,user_id,provider,browser_hash,verifier,locale,session_version,project_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+interval '10 minutes')`, digest(state), user.ID, p, digest(browser), verifier, input.Locale, user.SessionVersion, input.ProjectID)
+	_, e = h.db.ExecContext(r.Context(), `INSERT INTO social_oauth_states(state_hash,user_id,provider,browser_hash,verifier,locale,session_version,project_id,purpose,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,now()+interval '10 minutes')`, digest(state), user.ID, p, digest(browser), verifier, input.Locale, user.SessionVersion, input.ProjectID, input.Purpose)
 	if e != nil {
 		fail(w, 503, "Could not start connection.")
 		return
@@ -193,9 +217,9 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: "social_oauth_" + p, Value: "", Path: "/api/publishing/callback/" + p, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
-	var user, verifier, project string
+	var user, verifier, project, purpose string
 	var version int
-	e = h.db.QueryRowContext(r.Context(), `DELETE FROM social_oauth_states WHERE state_hash=$1 AND provider=$2 AND browser_hash=$3 AND expires_at>now() RETURNING user_id,verifier,locale,session_version,COALESCE(project_id::text,'')`, digest(r.URL.Query().Get("state")), p, digest(cookie.Value)).Scan(&user, &verifier, &uiLocale, &version, &project)
+	e = h.db.QueryRowContext(r.Context(), `DELETE FROM social_oauth_states WHERE state_hash=$1 AND provider=$2 AND browser_hash=$3 AND expires_at>now() RETURNING user_id,verifier,locale,session_version,COALESCE(project_id::text,''),purpose`, digest(r.URL.Query().Get("state")), p, digest(cookie.Value)).Scan(&user, &verifier, &uiLocale, &version, &project, &purpose)
 	if e != nil {
 		redirect("connectionError", "invalid_state")
 		return
@@ -218,6 +242,18 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		redirect("connectionError", "session_expired")
 		return
 	}
+	if purpose == purposeMusic {
+		if code := h.connectMusic(ctx, tx, user, r.URL.Query().Get("code")); code != "" {
+			redirect("connectionError", code)
+			return
+		}
+		if tx.Commit() != nil {
+			redirect("connectionError", "unavailable")
+			return
+		}
+		redirect("connected", p)
+		return
+	}
 	accounts, e := h.client.Exchange(ctx, p, r.URL.Query().Get("code"), verifier)
 	if e != nil || len(accounts) == 0 {
 		redirect("connectionError", "authorization_failed")
@@ -238,7 +274,7 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		if !a.Credentials.ExpiresAt.IsZero() {
 			expiresAt = a.Credentials.ExpiresAt
 		}
-		_, e = tx.ExecContext(ctx, `INSERT INTO social_accounts(id,user_id,provider,remote_id,name,username,avatar_url,credentials,scopes,token_expires_at) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(user_id,provider,remote_id) DO UPDATE SET name=excluded.name,username=excluded.username,avatar_url=excluded.avatar_url,credentials=excluded.credentials,scopes=excluded.scopes,token_expires_at=excluded.token_expires_at,status='connected',updated_at=now()`, user, p, a.ID, a.Name, a.Username, a.AvatarURL, encrypted, pq.Array(providerScopes(p)), expiresAt)
+		_, e = tx.ExecContext(ctx, `INSERT INTO social_accounts(id,user_id,provider,remote_id,name,username,avatar_url,credentials,scopes,token_expires_at) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(user_id,provider,remote_id) DO UPDATE SET name=excluded.name,username=excluded.username,avatar_url=excluded.avatar_url,credentials=excluded.credentials,scopes=excluded.scopes,token_expires_at=excluded.token_expires_at,status='connected',updated_at=now()`, user, p, a.ID, a.Name, a.Username, a.AvatarURL, encrypted, pq.Array(append(providerScopes(p), a.EngagementScopes...)), expiresAt)
 		if e != nil {
 			redirect("connectionError", "unavailable")
 			return
@@ -267,6 +303,12 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirect("connected", p)
+}
+
+// engagementAvailable reports whether connecting a Meta account may ask for
+// statistics and comments.
+func (c Config) engagementAvailable(role, email string) bool {
+	return c.MetaEngagementApproved || role == "admin" || slices.ContainsFunc(c.MetaEngagementTesters, func(tester string) bool { return strings.EqualFold(tester, email) })
 }
 func (h *Handler) options(w http.ResponseWriter, r *http.Request) {
 	options, status, err := h.creatorOptions(r.Context(), identity.Current(r).User.ID, param(r, "id"))

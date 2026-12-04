@@ -27,6 +27,8 @@ type InstagramOptions struct {
 	AudioName      string   `json:"audioName,omitempty"`
 	IsAIGenerated  bool     `json:"isAiGenerated,omitempty"`
 	TrialReel      string   `json:"trialReel,omitempty"`
+	// Music is a track from Instagram's audio library, for Reels only.
+	Music *InstagramMusic `json:"music,omitempty"`
 	// Resolved only immediately before the provider request, never persisted.
 	CoverURL string `json:"-"`
 }
@@ -88,6 +90,12 @@ func ValidateInstagramOptions(options InstagramOptions) error {
 	if options.TrialReel != "" && options.TrialReel != "MANUAL" && options.TrialReel != "SS_PERFORMANCE" {
 		return errors.New("Choose a valid trial Reel sharing strategy")
 	}
+	if options.Music != nil {
+		if options.AudioName != "" {
+			return errors.New("An audio name applies only to the original sound of a Reel")
+		}
+		return options.Music.validate()
+	}
 	return nil
 }
 
@@ -96,7 +104,7 @@ func ValidateInstagramMedia(media []PublishMedia, options InstagramOptions) erro
 		return err
 	}
 	if options.Format == StoryFormat {
-		if options.LocationID != "" || len(options.Collaborators) > 0 || options.CoverReference != "" || options.ThumbOffset != nil || options.AudioName != "" || options.TrialReel != "" {
+		if options.LocationID != "" || len(options.Collaborators) > 0 || options.CoverReference != "" || options.ThumbOffset != nil || options.AudioName != "" || options.TrialReel != "" || options.Music != nil {
 			return errors.New("Instagram stories support only mentions")
 		}
 		return validateStoryItems(media)
@@ -105,8 +113,8 @@ func ValidateInstagramMedia(media []PublishMedia, options InstagramOptions) erro
 		return errors.New("Manage comment settings in Instagram. Reset the saved comments setting before publishing")
 	}
 	reel := len(media) == 1 && media[0].Type == "video"
-	if !reel && (options.CoverReference != "" || options.CoverURL != "" || options.ThumbOffset != nil || options.AudioName != "" || options.TrialReel != "") {
-		return errors.New("Cover, audio name and trial settings are available only for a single Instagram Reel")
+	if !reel && (options.CoverReference != "" || options.CoverURL != "" || options.ThumbOffset != nil || options.AudioName != "" || options.TrialReel != "" || options.Music != nil) {
+		return errors.New("Cover, audio and trial settings are available only for a single Instagram Reel")
 	}
 	var cropRatio string
 	for _, item := range media {

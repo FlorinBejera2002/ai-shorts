@@ -7,6 +7,8 @@ import { Switch } from '@/components/ui/switch'
 import type { InstagramPostSettings } from '@/lib/instagram-post-settings'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
+import type { PublishingAccount } from '@/lib/publishing'
+import { InstagramMusicField } from './instagram-music-field'
 import theme from './publishing-theme.module.css'
 import { InstagramCoverPicker } from './instagram-cover-picker'
 import { OptionsGroup, OptionsRow } from './post-options-ui'
@@ -174,7 +176,7 @@ function LegacyComments({ disabled, settings, onChange }: { disabled: boolean; s
 }
 
 function CompactInstagramSettings({
-  disabled, idPrefix, isReel, onChange, onUploadingChange, previewUrl, settings
+  account, disabled, idPrefix, isReel, onChange, onUploadingChange, previewUrl, settings
 }: Omit<InstagramSettingsProps, 'presentation'>) {
   const t = useTranslations('publishing')
   const fieldProps = { compact: true, disabled, idPrefix, settings, onChange }
@@ -189,7 +191,11 @@ function CompactInstagramSettings({
           <CollaboratorsField {...fieldProps} />
           <LocationField {...fieldProps} />
           {!settings.coverReference && <CoverFrameField {...fieldProps} />}
-          <AudioField {...fieldProps} />
+          {account && (
+            <InstagramMusicField account={account} idPrefix={idPrefix} disabled={disabled} value={settings.music}
+              onChange={music => onChange('music', music)} />
+          )}
+          {!settings.music && <AudioField {...fieldProps} />}
           <TrialReelField {...fieldProps} />
         </OptionsGroup>
       ) : (
@@ -248,6 +254,8 @@ function SectionInstagramSettings({
 }
 
 interface InstagramSettingsProps {
+  /** The chosen account; without it the music row is hidden. */
+  account?: PublishingAccount
   disabled: boolean
   idPrefix: string
   isReel?: boolean

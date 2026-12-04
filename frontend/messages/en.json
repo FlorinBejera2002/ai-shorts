@@ -2216,7 +2216,8 @@
       },
       "addMusic": "Add music in Instagram",
       "openInstagram": "Open Instagram",
-      "musicError": "The file could not be prepared. Try again."
+      "musicError": "The file could not be prepared. Try again.",
+      "recommendedTimes": "Recommended times"
     },
     "publishing": {
       "description": "Manage and schedule your social posts.",
@@ -2570,6 +2571,15 @@
     "page": {
       "description": "Choose your content, accounts and publishing schedule.",
       "back": "Back to publishing"
+    },
+    "stats": {
+      "views": "Views",
+      "reach": "People",
+      "likes": "Likes",
+      "comments": "Comments",
+      "shares": "Shares",
+      "saves": "Saves",
+      "openComments": "View comments"
     }
   },
   "assistant": {
@@ -2755,7 +2765,21 @@
     "tiktokCoverInvalid": "Choose an existing cover photo or a cover frame within the video duration.",
     "youtubeAdvancedInvalid": "Check the tags and license. Tags allow up to 500 characters, including separators and quotes around tags containing spaces.",
     "instagramMentions": "Mentions",
-    "instagramMentionsInvalid": "Enter up to 20 different Instagram usernames, separated by commas."
+    "instagramMentionsInvalid": "Enter up to 20 different Instagram usernames, separated by commas.",
+    "music": {
+      "label": "Music",
+      "choose": "Choose a track",
+      "connect": "Connect music",
+      "remove": "Remove track",
+      "volume": "Track volume",
+      "videoVolume": "Video volume",
+      "search": "Search tracks or artists",
+      "empty": "No tracks found",
+      "error": "Music could not be loaded",
+      "retry": "Try again",
+      "play": "Play {title}",
+      "pause": "Stop {title}"
+    }
   },
   "youtubePublishing": {
     "heading": "YouTube upload",
@@ -3031,7 +3055,39 @@
       "project_name_invalid": "The name must be between 1 and 40 characters.",
       "project_name_taken": "You already have a project with this name.",
       "account_in_other_project": "This account is already connected in another project.",
-      "project_unavailable": "This project is no longer available."
+      "project_unavailable": "This project is no longer available.",
+      "music_account_missing": "The Instagram account is not linked to a Facebook Page you manage."
     }
+  },
+  "comments": {
+    "title": "Comments",
+    "filterLabel": "Filter comments",
+    "filters": {
+      "all": "All",
+      "unanswered": "Unanswered"
+    },
+    "refresh": "Refresh",
+    "reply": "Reply",
+    "replyTo": "Reply to {author}",
+    "send": "Send",
+    "sending": "Sending…",
+    "hide": "Hide",
+    "show": "Show",
+    "hidden": "Hidden",
+    "delete": "Delete",
+    "deleteTitle": "Delete this comment?",
+    "confirmDelete": "Delete permanently",
+    "deleting": "Deleting…",
+    "keep": "Keep",
+    "untitled": "Post without text",
+    "unknownAuthor": "Visitor",
+    "openPost": "Open post",
+    "empty": "No comments",
+    "emptyUnanswered": "You answered every comment",
+    "reconnectTitle": "Reconnect {account} for comments and statistics",
+    "reconnect": "Reconnect",
+    "loadFailed": "Some comments could not be loaded",
+    "retry": "Try again",
+    "actionFailed": "The network did not confirm. Try again."
   }
 }

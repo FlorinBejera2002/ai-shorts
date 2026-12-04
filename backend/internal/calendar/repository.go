@@ -75,14 +75,16 @@ type Post struct {
 	Facebook               *publishing.FacebookOptions  `json:"facebook,omitempty"`
 }
 type PublishingDestination struct {
-	AccountID   string `json:"accountId"`
-	Provider    string `json:"provider"`
-	AccountName string `json:"accountName"`
-	Status      string `json:"status"`
-	Error       string `json:"error,omitempty"`
-	URL         string `json:"url,omitempty"`
-	CreatedAt   string `json:"createdAt"`
-	UpdatedAt   string `json:"updatedAt"`
+	ID          string                `json:"id"`
+	Stats       *publishing.PostStats `json:"stats,omitempty"`
+	AccountID   string                `json:"accountId"`
+	Provider    string                `json:"provider"`
+	AccountName string                `json:"accountName"`
+	Status      string                `json:"status"`
+	Error       string                `json:"error,omitempty"`
+	URL         string                `json:"url,omitempty"`
+	CreatedAt   string                `json:"createdAt"`
+	UpdatedAt   string                `json:"updatedAt"`
 }
 type Repository struct {
 	db               *sql.DB
@@ -126,9 +128,11 @@ const supportedAccountIDs = `ARRAY(SELECT a.id FROM social_accounts a WHERE a.us
 const postSelect = `SELECT p.id,p.title,p.caption,p.notes,p.platforms,` + supportedAccountIDs + `,p.status,p.publishing_error,p.scheduled_at,p.created_at,p.updated_at,p.media,p.tiktok_options,p.instagram_options,p.youtube_options,p.facebook_options,
 	c.id,c.title,c.viral_score,c.duration,COALESCE(NULLIF(c.tiktok_file_storage_key,''),NULLIF(c.file_storage_key,''),NULLIF(c.file_path,''),c.file_url,'')<>'',c.thumbnail_storage_key,c.thumbnail_path,c.thumbnail_url,
 	COALESCE((SELECT jsonb_agg(jsonb_build_object(
+		'id',sp.id,'stats',CASE WHEN st.synced_at IS NULL THEN NULL ELSE jsonb_strip_nulls(jsonb_build_object(
+			'views',st.views,'reach',st.reach,'likes',st.likes,'comments',st.comments,'shares',st.shares,'saves',st.saves)) END,
 		'provider',sp.provider,'accountId',sp.account_id,'accountName',COALESCE(NULLIF(a.username,''),NULLIF(a.name,''),sp.provider),
 		'status',sp.status,'error',sp.error,'url',sp.url,'createdAt',sp.created_at,'updatedAt',sp.updated_at
-	) ORDER BY sp.created_at) FROM social_posts sp LEFT JOIN social_accounts a ON a.id=sp.account_id
+	) ORDER BY sp.created_at) FROM social_posts sp LEFT JOIN social_accounts a ON a.id=sp.account_id LEFT JOIN social_post_stats st ON st.post_id=sp.id
 	WHERE sp.scheduled_post_id=p.id AND sp.provider IN ('instagram','facebook','tiktok','youtube')),'[]'::jsonb)
 	FROM scheduled_posts p LEFT JOIN clips c ON c.id=p.clip_id AND c.user_id=p.user_id`
 

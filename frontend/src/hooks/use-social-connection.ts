@@ -46,7 +46,7 @@ export function useSocialConnection(onComplete: () => void, projectId: string | 
 
   useEffect(() => () => activeRequest.current?.abort(), [])
 
-  async function connect(provider: PublishingProvider, providerConsent = false) {
+  async function connect(provider: PublishingProvider, providerConsent = false, purpose?: 'instagram_music') {
     activeRequest.current?.abort()
     const controller = new AbortController()
     activeRequest.current = controller
@@ -72,6 +72,7 @@ export function useSocialConnection(onComplete: () => void, projectId: string | 
         body: JSON.stringify({
           locale,
           projectId,
+          ...(purpose ? { purpose } : {}),
           ...(provider === 'youtube' ? { youtubeConsent: providerConsent } : {})
         }),
         signal: controller.signal

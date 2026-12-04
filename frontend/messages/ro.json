@@ -2216,7 +2216,8 @@
       },
       "addMusic": "Adaugă muzică în Instagram",
       "openInstagram": "Deschide Instagram",
-      "musicError": "Fișierul nu a putut fi pregătit. Încearcă din nou."
+      "musicError": "Fișierul nu a putut fi pregătit. Încearcă din nou.",
+      "recommendedTimes": "Ore recomandate"
     },
     "publishing": {
       "description": "Gestionează și programează postările sociale.",
@@ -2570,6 +2571,15 @@
     "page": {
       "description": "Alege conținutul, conturile și programul de publicare.",
       "back": "Înapoi la publicare"
+    },
+    "stats": {
+      "views": "Vizualizări",
+      "reach": "Persoane",
+      "likes": "Aprecieri",
+      "comments": "Comentarii",
+      "shares": "Distribuiri",
+      "saves": "Salvări",
+      "openComments": "Vezi comentariile"
     }
   },
   "assistant": {
@@ -2755,7 +2765,21 @@
     "tiktokCoverInvalid": "Alege o fotografie existentă sau un cadru de copertă din durata videoclipului.",
     "youtubeAdvancedInvalid": "Verifică etichetele și licența. Etichetele permit cel mult 500 de caractere, inclusiv separatori și ghilimele pentru etichetele cu spații.",
     "instagramMentions": "Mențiuni",
-    "instagramMentionsInvalid": "Introdu până la 20 de utilizatori Instagram diferiți, separați prin virgulă."
+    "instagramMentionsInvalid": "Introdu până la 20 de utilizatori Instagram diferiți, separați prin virgulă.",
+    "music": {
+      "label": "Muzică",
+      "choose": "Alege o melodie",
+      "connect": "Conectează muzica",
+      "remove": "Scoate melodia",
+      "volume": "Volumul melodiei",
+      "videoVolume": "Volumul clipului",
+      "search": "Caută melodii sau artiști",
+      "empty": "Nicio melodie găsită",
+      "error": "Muzica nu a putut fi încărcată",
+      "retry": "Încearcă din nou",
+      "play": "Ascultă {title}",
+      "pause": "Oprește {title}"
+    }
   },
   "youtubePublishing": {
     "heading": "Încărcare pe YouTube",
@@ -3031,7 +3055,39 @@
       "project_name_invalid": "Numele trebuie să aibă între 1 și 40 de caractere.",
       "project_name_taken": "Ai deja un proiect cu acest nume.",
       "account_in_other_project": "Contul este deja conectat în alt proiect.",
-      "project_unavailable": "Proiectul nu mai este disponibil."
+      "project_unavailable": "Proiectul nu mai este disponibil.",
+      "music_account_missing": "Contul de Instagram nu este legat de o pagină de Facebook pe care o administrezi."
     }
+  },
+  "comments": {
+    "title": "Comentarii",
+    "filterLabel": "Filtrează comentariile",
+    "filters": {
+      "all": "Toate",
+      "unanswered": "Fără răspuns"
+    },
+    "refresh": "Reîncarcă",
+    "reply": "Răspunde",
+    "replyTo": "Răspunde-i lui {author}",
+    "send": "Trimite",
+    "sending": "Se trimite…",
+    "hide": "Ascunde",
+    "show": "Arată",
+    "hidden": "Ascuns",
+    "delete": "Șterge",
+    "deleteTitle": "Ștergi comentariul?",
+    "confirmDelete": "Șterge definitiv",
+    "deleting": "Se șterge…",
+    "keep": "Păstrează",
+    "untitled": "Postare fără text",
+    "unknownAuthor": "Vizitator",
+    "openPost": "Deschide postarea",
+    "empty": "Niciun comentariu",
+    "emptyUnanswered": "Ai răspuns la toate comentariile",
+    "reconnectTitle": "Reconectează {account} pentru comentarii și statistici",
+    "reconnect": "Reconectează",
+    "loadFailed": "Unele comentarii nu au putut fi încărcate",
+    "retry": "Încearcă din nou",
+    "actionFailed": "Rețeaua nu a confirmat. Încearcă din nou."
   }
 }

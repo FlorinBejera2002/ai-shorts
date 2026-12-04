@@ -1,4 +1,4 @@
-import type { InstagramPublishingOptions } from './content-calendar'
+import type { InstagramMusic, InstagramPublishingOptions } from './content-calendar'
 
 export type InstagramPostSettings = {
   commentEnabled: boolean
@@ -11,6 +11,7 @@ export type InstagramPostSettings = {
   audioName: string
   isAiGenerated: boolean
   trialReel: 'off' | 'MANUAL' | 'SS_PERFORMANCE'
+  music: InstagramMusic | null
 }
 
 export const INITIAL_INSTAGRAM_SETTINGS: InstagramPostSettings = {
@@ -23,7 +24,8 @@ export const INITIAL_INSTAGRAM_SETTINGS: InstagramPostSettings = {
   thumbOffsetSeconds: '',
   audioName: '',
   isAiGenerated: false,
-  trialReel: 'off'
+  trialReel: 'off',
+  music: null
 }
 
 function collaboratorNames(text: string) {
@@ -57,7 +59,9 @@ export function createInstagramPublishingOptions(
     ...(isReel && settings.coverReference ? { coverReference: settings.coverReference } : {}),
     ...(isReel && !settings.coverReference && settings.thumbOffsetSeconds.trim()
       ? { thumbOffset: Math.round(Number(settings.thumbOffsetSeconds) * 1000) } : {}),
-    ...(isReel && settings.audioName.trim() ? { audioName: settings.audioName.trim() } : {}),
+    // Instagram names the sound itself when the Reel uses a library track.
+    ...(isReel && settings.music ? { music: settings.music } : {}),
+    ...(isReel && !settings.music && settings.audioName.trim() ? { audioName: settings.audioName.trim() } : {}),
     ...(isReel && settings.trialReel !== 'off' ? { trialReel: settings.trialReel } : {})
   }
 }
@@ -76,6 +80,7 @@ export function settingsFromInstagramPublishingOptions(
     thumbOffsetSeconds: options?.thumbOffset === undefined ? '' : String(options.thumbOffset / 1000),
     audioName: options?.audioName ?? '',
     isAiGenerated: options?.isAiGenerated ?? false,
-    trialReel: options?.trialReel ?? 'off'
+    trialReel: options?.trialReel ?? 'off',
+    music: options?.music ?? null
   }
 }

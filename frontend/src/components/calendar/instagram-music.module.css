@@ -1,0 +1,150 @@
+/* The music row of the Reel options, and the track search it opens. */
+.choose.choose {
+  max-width: 240px;
+  height: 36px;
+  gap: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: var(--publish-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.choose svg,
+.clear svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.choose span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clear.clear {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 999px;
+}
+
+.volume {
+  width: 140px;
+}
+
+.volumeValue {
+  width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.searchIcon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-left: 4px;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+}
+
+.tracks {
+  display: flex;
+  height: min(420px, 50dvh);
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 14px;
+  padding-right: 8px;
+}
+
+.track:hover {
+  background: var(--publish-inset);
+}
+
+.trackChoice {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  padding: 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cover {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--publish-border);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover svg {
+  width: 18px;
+  height: 18px;
+}
+
+.trackText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.trackText > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trackText strong {
+  font-weight: 600;
+}
+
+.trackText span {
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+}
+
+.play {
+  width: 40px;
+  height: 40px;
+}

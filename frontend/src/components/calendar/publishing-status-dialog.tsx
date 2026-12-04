@@ -9,11 +9,14 @@ import {
 } from '@/components/shared/reference-overlay'
 import overlay from '@/components/shared/reference-ui.module.css'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { Link } from '@/i18n/navigation'
 import type {
   PublishingDestination,
   ScheduledPostRecord
 } from '@/lib/content-calendar'
+import { isStoryPost } from '@/lib/story-post'
 import { useTranslations } from 'next-intl'
+import { PostStats } from './post-stats'
 import { CalendarPostThumbnail } from './calendar-post-media'
 import styles from './publishing-status-dialog.module.css'
 
@@ -23,6 +26,8 @@ function isActive(status: PublishingDestination['status']) {
 
 interface PublishingStatusDialogProps {
   post: ScheduledPostRecord
+  /** Accounts whose comments can be read and answered. */
+  commentAccountIds: string[]
   onClose: () => void
   onDelete: () => void
   onEdit?: () => void
@@ -30,6 +35,7 @@ interface PublishingStatusDialogProps {
 
 export function PublishingStatusDialog({
   post,
+  commentAccountIds,
   onClose,
   onDelete,
   onEdit
@@ -100,6 +106,13 @@ export function PublishingStatusDialog({
               {destination.error && (
                 <p className={styles.destinationError}>{destination.error}</p>
               )}
+              {destination.stats && <PostStats stats={destination.stats} />}
+              {destination.id && destination.status === 'published' && !isStoryPost(post) &&
+                commentAccountIds.includes(destination.accountId ?? '') && (
+                  <Link href={`/dashboard/publish/comments?post=${destination.id}`} className={`${styles.comments} ${overlay.focus}`}>
+                    {calendarT('stats.openComments')}
+                  </Link>
+                )}
               {destination.status === 'published' && !destination.url && (
                 <p className={styles.note}>
                   {t(

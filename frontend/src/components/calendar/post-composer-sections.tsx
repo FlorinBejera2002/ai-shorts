@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import { formatDuration } from '@/lib/utils'
 import { parseLocalDateKey } from './calendar-utils'
 import type { PostComposerErrors, PostComposerForm } from './post-composer-types'
+import { RecommendedTimes } from './recommended-times'
 import { SchedulePicker } from './schedule-picker'
 import styles from './post-composer.module.css'
 import theme from './publishing-theme.module.css'
@@ -220,6 +221,13 @@ export function ComposerScheduling({
               </Select>
             </div>
           </div>
+          {(selectedPlatforms.has('instagram') || selectedPlatforms.has('facebook')) && (
+            <RecommendedTimes accountIds={form.accountIds} timeZone={timeZone} date={form.date} time={form.time} disabled={busy}
+              onSelect={choice => {
+                onFieldChange('date', choice.date)
+                onFieldChange('time', choice.time)
+              }} />
+          )}
           {form.date && platforms && (
             <p className={styles.scheduleSummary}>
               {t('composer.scheduleSummary', { date: formatScheduleDay(form.date, locale), time: form.time, zone: timeZone, platforms })}

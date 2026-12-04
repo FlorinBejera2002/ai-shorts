@@ -3,11 +3,13 @@
 import { PlatformBrandIcon } from '@/components/publishing/platform-brand-icon'
 import type { ScheduledPostRecord } from '@/lib/content-calendar'
 import type { PublishingData } from '@/lib/publishing'
+import { totalPostStats } from '@/lib/post-stats'
 import { isStoryPost, storyMedia } from '@/lib/story-post'
 import { ArrowLeft, CalendarDays, Pencil, Send, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { CalendarPostMedia } from './calendar-post-media'
+import { PostStats } from './post-stats'
 import { CalendarStatusBadge } from './calendar-status-badge'
 import { safeTimeZone } from './calendar-utils'
 import styles from './calendar-post-preview.module.css'
@@ -123,6 +125,7 @@ export function CalendarPostPreview({
           {isStoryPost(post) && <span className={styles.format}>{t('composer.formats.story')}</span>}
         </div>
       </div>
+      {post.status === 'published' && <PostStats stats={totalPostStats(post.publishingDestinations ?? [])} className={styles.stats} />}
       {post.status === 'failed' && (
         <div className={styles.error} role="status">
           {post.publishingError && <p>{post.publishingError}</p>}

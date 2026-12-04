@@ -2216,7 +2216,8 @@
       },
       "addMusic": "Añadir música en Instagram",
       "openInstagram": "Abrir Instagram",
-      "musicError": "No se pudo preparar el archivo. Inténtalo de nuevo."
+      "musicError": "No se pudo preparar el archivo. Inténtalo de nuevo.",
+      "recommendedTimes": "Horas recomendadas"
     },
     "publishing": {
       "description": "Gestiona y programa tus publicaciones en redes sociales.",
@@ -2570,6 +2571,15 @@
     "page": {
       "description": "Elige tu contenido, tus cuentas y tu programación de publicación.",
       "back": "Volver a Publicar"
+    },
+    "stats": {
+      "views": "Visualizaciones",
+      "reach": "Personas",
+      "likes": "Me gusta",
+      "comments": "Comentarios",
+      "shares": "Compartidos",
+      "saves": "Guardados",
+      "openComments": "Ver comentarios"
     }
   },
   "assistant": {
@@ -2755,7 +2765,21 @@
     "tiktokCoverInvalid": "Elige una foto de portada existente o un fotograma de portada dentro de la duración del video.",
     "youtubeAdvancedInvalid": "Revisa las etiquetas y la licencia. Las etiquetas admiten hasta 500 caracteres, incluidos los separadores y las comillas para etiquetas con espacios.",
     "instagramMentions": "Menciones",
-    "instagramMentionsInvalid": "Introduce hasta 20 usuarios de Instagram distintos, separados por comas."
+    "instagramMentionsInvalid": "Introduce hasta 20 usuarios de Instagram distintos, separados por comas.",
+    "music": {
+      "label": "Música",
+      "choose": "Elige una canción",
+      "connect": "Conecta la música",
+      "remove": "Quitar la canción",
+      "volume": "Volumen de la canción",
+      "videoVolume": "Volumen del vídeo",
+      "search": "Busca canciones o artistas",
+      "empty": "No hay canciones",
+      "error": "No se pudo cargar la música",
+      "retry": "Inténtalo de nuevo",
+      "play": "Escuchar {title}",
+      "pause": "Parar {title}"
+    }
   },
   "youtubePublishing": {
     "heading": "Subida a YouTube",
@@ -3031,7 +3055,39 @@
       "project_name_invalid": "El nombre debe tener entre 1 y 40 caracteres.",
       "project_name_taken": "Ya tienes un proyecto con este nombre.",
       "account_in_other_project": "La cuenta ya está conectada en otro proyecto.",
-      "project_unavailable": "Este proyecto ya no está disponible."
+      "project_unavailable": "Este proyecto ya no está disponible.",
+      "music_account_missing": "La cuenta de Instagram no está vinculada a una página de Facebook que administres."
     }
+  },
+  "comments": {
+    "title": "Comentarios",
+    "filterLabel": "Filtrar comentarios",
+    "filters": {
+      "all": "Todos",
+      "unanswered": "Sin respuesta"
+    },
+    "refresh": "Actualizar",
+    "reply": "Responder",
+    "replyTo": "Responder a {author}",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "hidden": "Oculto",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar este comentario?",
+    "confirmDelete": "Eliminar definitivamente",
+    "deleting": "Eliminando…",
+    "keep": "Conservar",
+    "untitled": "Publicación sin texto",
+    "unknownAuthor": "Visitante",
+    "openPost": "Abrir la publicación",
+    "empty": "No hay comentarios",
+    "emptyUnanswered": "Has respondido a todos los comentarios",
+    "reconnectTitle": "Vuelve a conectar {account} para ver comentarios y estadísticas",
+    "reconnect": "Volver a conectar",
+    "loadFailed": "No se pudieron cargar algunos comentarios",
+    "retry": "Inténtalo de nuevo",
+    "actionFailed": "La red no lo ha confirmado. Inténtalo de nuevo."
   }
 }

@@ -1020,6 +1020,7 @@ export function PostDialog({
               ) : (
                 <InstagramPostSettingsComponent
                   presentation="drawer"
+                  account={selectedInstagramAccount}
                   previewUrl={selectableClips.find(clip => clip.id === form.clipId)?.thumbnailUrl || undefined}
                   disabled={busy}
                   idPrefix={`${titleId}-instagram`}

@@ -18,6 +18,7 @@ import (
 func (h *Handler) Start(parent context.Context) func() {
 	ctx, cancel := context.WithCancel(parent)
 	done := make(chan struct{})
+	stopStats := h.startStats(ctx)
 	go func() {
 		defer close(done)
 		ticker := time.NewTicker(5 * time.Second)
@@ -48,7 +49,7 @@ func (h *Handler) Start(parent context.Context) func() {
 			}
 		}
 	}()
-	return func() { cancel(); <-done }
+	return func() { cancel(); <-done; stopStats() }
 }
 
 func (h *Handler) reconcileCalendar(ctx context.Context) error {
@@ -486,6 +487,11 @@ func (h *Handler) process(ctx context.Context, job workItem, action string) erro
 		}
 		if _, e = tx.ExecContext(ctx, `UPDATE social_accounts SET credentials=$2,token_expires_at=$3,updated_at=now() WHERE id=$1`, a.ID, encrypted, creds.ExpiresAt); e != nil {
 			return e
+		}
+	}
+	if a.Provider == "instagram" && job.IGOptions.Music != nil {
+		if creds, e = h.musicCredentials(ctx, tx, a); e != nil {
+			return set("failed", "Connect Instagram music again, then publish the Reel.", job.RemoteID, "")
 		}
 	}
 	if action == "carousel" {

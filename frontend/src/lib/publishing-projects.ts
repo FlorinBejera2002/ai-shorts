@@ -27,7 +27,8 @@ export const PROJECT_ERROR_CODES = [
   'project_name_invalid',
   'project_name_taken',
   'account_in_other_project',
-  'project_unavailable'
+  'project_unavailable',
+  'music_account_missing'
 ] as const
 export type ProjectErrorCode = (typeof PROJECT_ERROR_CODES)[number]
 

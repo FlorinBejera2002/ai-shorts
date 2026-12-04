@@ -28,6 +28,8 @@ type Credentials struct {
 type RemoteAccount struct {
 	ID, Name, Username, AvatarURL string
 	Credentials                   Credentials
+	// EngagementScopes are the optional features this connection may use.
+	EngagementScopes []string
 }
 type TikTokOptions struct {
 	PhotoCoverIndex       *int   `json:"photoCoverIndex,omitempty"`
@@ -111,7 +113,11 @@ func (p *ProviderClient) graph(provider, path string) string {
 	}
 	return host + p.config.GraphVersion + "/" + path
 }
-func (p *ProviderClient) Authorize(provider, state, verifier string) (string, error) {
+
+// Authorize builds the consent address. An optional purpose asks Meta for more
+// than publishing needs.
+func (p *ProviderClient) Authorize(provider, state, verifier string, purposes ...string) (string, error) {
+	purpose := strings.Join(purposes, "")
 	if !p.Configured(provider) {
 		return "", errors.New("provider is not configured")
 	}
@@ -121,13 +127,13 @@ func (p *ProviderClient) Authorize(provider, state, verifier string) (string, er
 	case "instagram":
 		endpoint = "https://www.instagram.com/oauth/authorize"
 		q.Set("client_id", p.config.InstagramAppID)
-		q.Set("scope", "instagram_business_basic,instagram_business_content_publish")
+		q.Set("scope", metaScopes(provider, purpose))
 		q.Set("enable_fb_login", "0")
 		q.Set("force_authentication", "1")
 	case "facebook":
 		endpoint = "https://www.facebook.com/" + p.config.GraphVersion + "/dialog/oauth"
 		q.Set("client_id", p.config.MetaAppID)
-		q.Set("scope", "pages_show_list,pages_read_engagement,pages_manage_posts")
+		q.Set("scope", metaScopes(provider, purpose))
 	case "tiktok":
 		endpoint = "https://www.tiktok.com/v2/auth/authorize/"
 		q.Set("client_key", p.config.TikTokClientKey)
@@ -278,6 +284,7 @@ type tokenResponse struct {
 	RefreshToken string          `json:"refresh_token"`
 	ExpiresIn    int64           `json:"expires_in"`
 	OpenID       string          `json:"open_id"`
+	Permissions  json.RawMessage `json:"permissions"`
 }
 
 func (t tokenResponse) credentials() Credentials {
@@ -287,9 +294,12 @@ func (t tokenResponse) credentials() Credentials {
 	}
 	return c
 }
-func (p *ProviderClient) Exchange(ctx context.Context, provider, code, verifier string) ([]RemoteAccount, error) {
+
+// exchangeToken trades an authorization code for the token kept with an account.
+func (p *ProviderClient) exchangeToken(ctx context.Context, provider, code, verifier string) (tokenResponse, error) {
+	var none tokenResponse
 	if !p.Configured(provider) {
-		return nil, errors.New("provider is not configured")
+		return none, errors.New("provider is not configured")
 	}
 	form := url.Values{"code": {code}, "redirect_uri": {p.callback(provider)}, "grant_type": {"authorization_code"}}
 	var tok tokenResponse
@@ -314,16 +324,16 @@ func (p *ProviderClient) Exchange(ctx context.Context, provider, code, verifier 
 		form.Set("code_verifier", verifier)
 	}
 	if err := p.request(ctx, "POST", endpoint, "", form, nil, &tok); err != nil {
-		return nil, err
+		return none, err
 	}
 	if provider == "instagram" && tok.AccessToken == "" && len(tok.Data) == 1 {
 		tok = tok.Data[0]
 	}
 	if tok.AccessToken == "" {
-		return nil, errors.New("provider did not return an access token")
+		return none, errors.New("provider did not return an access token")
 	}
 	if provider == "youtube" && (!youtubeScopesGranted(tok.Scope) || tok.RefreshToken == "") {
-		return nil, errors.New("grant YouTube channel and upload permissions with offline access; reconnect YouTube")
+		return none, errors.New("grant YouTube channel and upload permissions with offline access; reconnect YouTube")
 	}
 	if provider == "tiktok" {
 		publishingGranted := false
@@ -333,7 +343,7 @@ func (p *ProviderClient) Exchange(ctx context.Context, provider, code, verifier 
 			}
 		}
 		if !publishingGranted {
-			return nil, errors.New("TikTok publishing permission was not granted")
+			return none, errors.New("TikTok publishing permission was not granted")
 		}
 	}
 	if provider == "instagram" || provider == "facebook" {
@@ -345,12 +355,25 @@ func (p *ProviderClient) Exchange(ctx context.Context, provider, code, verifier 
 		}
 		var long tokenResponse
 		if err := p.request(ctx, "GET", endpoint+"?"+q.Encode(), "", nil, nil, &long); err != nil {
-			return nil, err
+			return none, err
 		}
 		if long.AccessToken == "" {
-			return nil, errors.New("provider did not return a long-lived token")
+			return none, errors.New("provider did not return a long-lived token")
 		}
+		long.Permissions = tok.Permissions
 		tok = long
+	}
+	return tok, nil
+}
+
+func (p *ProviderClient) Exchange(ctx context.Context, provider, code, verifier string) ([]RemoteAccount, error) {
+	tok, err := p.exchangeToken(ctx, provider, code, verifier)
+	if err != nil {
+		return nil, err
+	}
+	engagement := []string{}
+	if provider == "instagram" || provider == "facebook" {
+		engagement = engagementScopes(provider, p.grantedPermissions(ctx, provider, tok))
 	}
 	creds := tok.credentials()
 	switch provider {
@@ -387,7 +410,7 @@ func (p *ProviderClient) Exchange(ctx context.Context, provider, code, verifier 
 					}
 				}
 				if allowed && a.ID != "" && a.AccessToken != "" {
-					accounts = append(accounts, RemoteAccount{ID: a.ID, Name: a.Name, AvatarURL: a.Picture.Data.URL, Credentials: Credentials{AccessToken: a.AccessToken, ExpiresAt: creds.ExpiresAt}})
+					accounts = append(accounts, RemoteAccount{ID: a.ID, Name: a.Name, AvatarURL: a.Picture.Data.URL, Credentials: Credentials{AccessToken: a.AccessToken, ExpiresAt: creds.ExpiresAt}, EngagementScopes: engagement})
 				}
 			}
 			if r.Paging.Next == "" {
@@ -425,7 +448,7 @@ func (p *ProviderClient) Exchange(ctx context.Context, provider, code, verifier 
 				r.AvatarURL = profile.AvatarURL
 			}
 		}
-		return []RemoteAccount{{ID: r.ID, Name: r.Username, Username: r.Username, AvatarURL: r.AvatarURL, Credentials: creds}}, nil
+		return []RemoteAccount{{ID: r.ID, Name: r.Username, Username: r.Username, AvatarURL: r.AvatarURL, Credentials: creds, EngagementScopes: engagement}}, nil
 	case "tiktok":
 		var r struct {
 			Data struct {
@@ -541,13 +564,21 @@ func (p *ProviderClient) PublishMedia(ctx context.Context, provider, account str
 			form := url.Values{"media_type": {"REELS"}, "video_url": {mediaURL}, "caption": {caption}}
 			instagramReelFields(form, igOptions)
 			instagramParentFields(form, igOptions)
-			err := p.request(ctx, "POST", p.graph(provider, url.PathEscape(account)+"/media"), c.AccessToken, form, nil, &r)
+			host := provider
+			if igOptions.Music != nil {
+				host = instagramMusicHost
+				instagramMusicFields(form, *igOptions.Music)
+			}
+			err := p.request(ctx, "POST", p.graph(host, url.PathEscape(account)+"/media"), c.AccessToken, form, nil, &r)
 			if err != nil {
 				return "", "unknown", err
 			}
 		}
 		if r.ID == "" {
 			return "", "unknown", errors.New("missing Instagram container ID")
+		}
+		if igOptions.Music != nil {
+			return account + ":" + r.ID + ":" + instagramMusicJob, "processing", nil
 		}
 		return account + ":" + r.ID, "processing", nil
 	case "facebook":
@@ -736,7 +767,7 @@ func (p *ProviderClient) Poll(ctx context.Context, provider, job string, c Crede
 		var r struct {
 			Status string `json:"status_code"`
 		}
-		err := p.request(ctx, "GET", p.graph(provider, url.PathEscape(parts[1]))+"?fields=status_code", c.AccessToken, nil, nil, &r)
+		err := p.request(ctx, "GET", p.graph(instagramJobHost(parts), url.PathEscape(parts[1]))+"?fields=status_code", c.AccessToken, nil, nil, &r)
 		if err != nil {
 			return "processing", "", err
 		}
@@ -791,14 +822,15 @@ func (p *ProviderClient) Finalize(ctx context.Context, provider, job string, c C
 	}
 	if provider == "instagram" {
 		var r struct{ ID string }
-		if err := p.request(ctx, "POST", p.graph(provider, url.PathEscape(parts[0])+"/media_publish"), c.AccessToken, url.Values{"creation_id": {parts[1]}}, nil, &r); err != nil {
+		host := instagramJobHost(parts)
+		if err := p.request(ctx, "POST", p.graph(host, url.PathEscape(parts[0])+"/media_publish"), c.AccessToken, url.Values{"creation_id": {parts[1]}}, nil, &r); err != nil {
 			return "", "", err
 		}
 		if r.ID == "" {
 			return "", "", errors.New("missing published Instagram ID")
 		}
 		var link struct{ Permalink string }
-		_ = p.request(ctx, "GET", p.graph(provider, url.PathEscape(r.ID))+"?fields=permalink", c.AccessToken, nil, nil, &link)
+		_ = p.request(ctx, "GET", p.graph(host, url.PathEscape(r.ID))+"?fields=permalink", c.AccessToken, nil, nil, &link)
 		return r.ID, link.Permalink, nil
 	}
 	if provider == "facebook" {

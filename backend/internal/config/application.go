@@ -15,6 +15,8 @@ import (
 type Application struct {
 	StudioAgentURL, StudioAgentSecret                                                                                                                                                                       string
 	YouTubeMediaURLPrefix                                                                                                                                                                                   string
+	MetaEngagementApproved                                                                                                                                                                                  bool
+	MetaEngagementTesters                                                                                                                                                                                   []string
 	YouTubeAuditApproved                                                                                                                                                                                    bool
 	YouTubePortabilityEnabled                                                                                                                                                                               bool
 	YouTubePortabilityTestMode                                                                                                                                                                              bool
@@ -94,6 +96,11 @@ func ApplicationFromEnv(getenv func(string) string, environment string) (Applica
 		a.YouTubeMediaURLPrefix = a.AppURL + "/media/"
 	}
 	a.YouTubeAuditApproved, err = parseBool("YOUTUBE_AUDIT_APPROVED", false)
+	if err != nil {
+		return a, err
+	}
+	a.MetaEngagementTesters = splitValues(getenv("META_ENGAGEMENT_TESTERS"))
+	a.MetaEngagementApproved, err = parseBool("META_ENGAGEMENT_APPROVED", false)
 	if err != nil {
 		return a, err
 	}
