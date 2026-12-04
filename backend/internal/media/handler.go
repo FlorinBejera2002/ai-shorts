@@ -51,6 +51,7 @@ func (h *Handler) Register(router *httprouter.Router) {
 	router.Handler(http.MethodGet, "/api/upload/music/preview", h.auth.Require(h.previewMusic))
 	router.Handler(http.MethodPost, "/api/publishing/media", h.auth.RequireMember(h.uploadPublishingMedia))
 	router.Handler(http.MethodGet, "/api/publishing/media/preview", h.auth.Require(h.previewPublishingMedia))
+	router.Handler(http.MethodGet, "/api/publishing/media/story", h.auth.Require(h.storyMedia))
 	// Direct bodies use purpose-bound single-use upload credentials, not an
 	// access token. Global origin policy is applied by the public router.
 	router.HandlerFunc(http.MethodPut, "/api/upload/direct", h.uploadDirect)

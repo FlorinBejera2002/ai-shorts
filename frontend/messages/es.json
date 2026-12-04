@@ -2103,7 +2103,8 @@
       "like": "Me gusta",
       "dislike": "No me gusta",
       "share": "Compartir",
-      "you": "Tú"
+      "you": "Tú",
+      "storyMessage": "Enviar mensaje"
     },
     "imageEditor": {
       "dragToPosition": "Arrastra para posicionar",
@@ -2207,7 +2208,15 @@
       "dateField": "Fecha",
       "timeField": "Hora",
       "timeZoneField": "Zona horaria · desde Ajustes",
-      "scheduleSummary": "Se publicará automáticamente el {date} a las {time} ({zone}) en {platforms}. La zona horaria viene de Ajustes; solo puedes cambiarla para esta publicación."
+      "scheduleSummary": "Se publicará automáticamente el {date} a las {time} ({zone}) en {platforms}. La zona horaria viene de Ajustes; solo puedes cambiarla para esta publicación.",
+      "format": "Formato",
+      "formats": {
+        "post": "Publicación",
+        "story": "Historia"
+      },
+      "addMusic": "Añadir música en Instagram",
+      "openInstagram": "Abrir Instagram",
+      "musicError": "No se pudo preparar el archivo. Inténtalo de nuevo."
     },
     "publishing": {
       "description": "Gestiona y programa tus publicaciones en redes sociales.",
@@ -2537,7 +2546,8 @@
       "mediaAuthRequired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
       "mediaTikTokUnsupported": "TikTok acepta de 1 a 35 fotos o un único video MP4/MOV/WebM. No se pueden mezclar fotos y videos.",
       "tiktokCaptionLength": "La descripción de TikTok puede tener hasta {limit} caracteres.",
-      "tiktokPhotoTitleLength": "El título de una publicación de fotos en TikTok puede tener hasta 90 caracteres."
+      "tiktokPhotoTitleLength": "El título de una publicación de fotos en TikTok puede tener hasta 90 caracteres.",
+      "storyMedia": "Una historia usa una sola foto o un vídeo de 3 a 60 segundos, de hasta 100 MB en Instagram."
     },
     "errors": {
       "load": "No pudimos cargar este mes. Revisa tu conexión e inténtalo de nuevo.",
@@ -2743,7 +2753,9 @@
     "tiktokVideoCover": "Fotograma de portada de TikTok (segundos)",
     "tiktokVideoCoverHint": "Elige un momento dentro del video, o deja vacío para que TikTok seleccione la portada.",
     "tiktokCoverInvalid": "Elige una foto de portada existente o un fotograma de portada dentro de la duración del video.",
-    "youtubeAdvancedInvalid": "Revisa las etiquetas y la licencia. Las etiquetas admiten hasta 500 caracteres, incluidos los separadores y las comillas para etiquetas con espacios."
+    "youtubeAdvancedInvalid": "Revisa las etiquetas y la licencia. Las etiquetas admiten hasta 500 caracteres, incluidos los separadores y las comillas para etiquetas con espacios.",
+    "instagramMentions": "Menciones",
+    "instagramMentionsInvalid": "Introduce hasta 20 usuarios de Instagram distintos, separados por comas."
   },
   "youtubePublishing": {
     "heading": "Subida a YouTube",

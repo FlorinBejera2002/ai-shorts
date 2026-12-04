@@ -16,6 +16,10 @@ type instagramImagePreparer interface {
 // PrepareInstagramAttachments validates actual stored bytes before enqueue.
 // Existing fakes may omit image preparation only when there is no crop/cover.
 func PrepareInstagramAttachments(ctx context.Context, storage Media, userID string, attachments []MediaAttachment, options InstagramOptions) error {
+	story := options.Format == StoryFormat
+	if story {
+		attachments = StoryAttachments(attachments)
+	}
 	preparer, available := storage.(instagramImagePreparer)
 	for _, item := range attachments {
 		if item.Type != "image" {
@@ -35,7 +39,7 @@ func PrepareInstagramAttachments(ctx context.Context, storage Media, userID stri
 		if err != nil {
 			return err
 		}
-		if item.Crop == nil {
+		if item.Crop == nil && !story {
 			if validator, ok := storage.(interface {
 				ValidateInstagramFeedImage(context.Context, string) error
 			}); ok {

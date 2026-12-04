@@ -37,6 +37,11 @@ func (s *Service) PublishingURL(ctx context.Context, provider, reference string)
 	if provider != "tiktok" {
 		return s.SignedURL(ctx, reference)
 	}
+	return s.deliveryURL(reference)
+}
+
+// deliveryURL signs a short-lived address on the application's own origin.
+func (s *Service) deliveryURL(reference string) (string, error) {
 	key, err := s.KeyFromReference(reference)
 	if err != nil || !publishingDeliveryKey(key) {
 		return "", ErrInvalidKey

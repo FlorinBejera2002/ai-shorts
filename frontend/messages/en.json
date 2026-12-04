@@ -2103,7 +2103,8 @@
       "like": "Like",
       "dislike": "Dislike",
       "share": "Share",
-      "you": "You"
+      "you": "You",
+      "storyMessage": "Send message"
     },
     "imageEditor": {
       "dragToPosition": "Drag to position",
@@ -2207,7 +2208,15 @@
       "dateField": "Date",
       "timeField": "Time",
       "timeZoneField": "Time zone · from Settings",
-      "scheduleSummary": "Publishes automatically {date} at {time} ({zone}) on {platforms}. The time zone comes from Settings; you can change it only for this post."
+      "scheduleSummary": "Publishes automatically {date} at {time} ({zone}) on {platforms}. The time zone comes from Settings; you can change it only for this post.",
+      "format": "Format",
+      "formats": {
+        "post": "Post",
+        "story": "Story"
+      },
+      "addMusic": "Add music in Instagram",
+      "openInstagram": "Open Instagram",
+      "musicError": "The file could not be prepared. Try again."
     },
     "publishing": {
       "description": "Manage and schedule your social posts.",
@@ -2537,7 +2546,8 @@
       "mediaAuthRequired": "Your session expired. Sign in again.",
       "mediaTikTokUnsupported": "TikTok accepts 1-35 photos or a single MP4/MOV/WebM video. Photos and videos cannot be mixed.",
       "tiktokCaptionLength": "The TikTok caption may contain up to {limit} characters.",
-      "tiktokPhotoTitleLength": "A TikTok photo post title may contain up to 90 characters."
+      "tiktokPhotoTitleLength": "A TikTok photo post title may contain up to 90 characters.",
+      "storyMedia": "A story uses one photo or one 3-60 second video, up to 100 MB on Instagram."
     },
     "errors": {
       "load": "We couldn't load this month. Check your connection and try again.",
@@ -2743,7 +2753,9 @@
     "tiktokVideoCover": "TikTok cover frame (seconds)",
     "tiktokVideoCoverHint": "Choose a moment within the video, or leave empty for TikTok to select the cover.",
     "tiktokCoverInvalid": "Choose an existing cover photo or a cover frame within the video duration.",
-    "youtubeAdvancedInvalid": "Check the tags and license. Tags allow up to 500 characters, including separators and quotes around tags containing spaces."
+    "youtubeAdvancedInvalid": "Check the tags and license. Tags allow up to 500 characters, including separators and quotes around tags containing spaces.",
+    "instagramMentions": "Mentions",
+    "instagramMentionsInvalid": "Enter up to 20 different Instagram usernames, separated by commas."
   },
   "youtubePublishing": {
     "heading": "YouTube upload",

@@ -192,6 +192,7 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 	if tiktokAccounts > 1 {
 		return h.failCalendar(ctx, tx, id, "Choose one TikTok account per calendar post.")
 	}
+	storyProviders := map[string]bool{"instagram": instagramOptions.Format == StoryFormat, "facebook": facebookOptions.Format == StoryFormat}
 	for i, provider := range providers {
 		accountID := accountIDs[i]
 		if err := ValidateMediaReferences(provider, selectedMedia); err != nil {
@@ -209,8 +210,10 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 			if err := ValidateFacebookSettings(selectedMedia, facebookOptions); err != nil {
 				return h.failCalendar(ctx, tx, id, err.Error())
 			}
-			if err := PrepareFacebookAttachments(ctx, h.media, userID, attachments); err != nil {
-				return h.failCalendar(ctx, tx, id, err.Error())
+			if !storyProviders[provider] {
+				if err := PrepareFacebookAttachments(ctx, h.media, userID, attachments); err != nil {
+					return h.failCalendar(ctx, tx, id, err.Error())
+				}
 			}
 		}
 		if provider == "tiktok" {
@@ -277,7 +280,11 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 		}
 		publishReference := reference
 		if !clipID.Valid {
-			encoded, err := json.Marshal(attachmentsForProvider(providers[i], attachments))
+			prepared := attachmentsForProvider(providers[i], attachments)
+			if storyProviders[providers[i]] {
+				prepared = StoryAttachments(prepared)
+			}
+			encoded, err := json.Marshal(prepared)
 			if err != nil {
 				return err
 			}

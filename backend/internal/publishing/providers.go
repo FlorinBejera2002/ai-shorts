@@ -524,7 +524,12 @@ func (p *ProviderClient) PublishMedia(ctx context.Context, provider, account str
 			return p.createInstagramItems(ctx, account, c, media, caption, igOptions)
 		}
 		var r struct{ ID string }
-		if media[0].Type == "image" {
+		if igOptions.Format == StoryFormat {
+			err := p.request(ctx, "POST", p.graph(provider, url.PathEscape(account)+"/media"), c.AccessToken, instagramStoryFields(media[0], igOptions), nil, &r)
+			if err != nil {
+				return "", "unknown", err
+			}
+		} else if media[0].Type == "image" {
 			form := url.Values{"image_url": {media[0].URL}, "caption": {caption}}
 			instagramImageFields(form, media[0])
 			instagramParentFields(form, igOptions)
@@ -548,6 +553,10 @@ func (p *ProviderClient) PublishMedia(ctx context.Context, provider, account str
 	case "facebook":
 		if err := ValidateFacebookSettings(media, facebookOptions); err != nil {
 			return "", "failed", err
+		}
+		story := facebookOptions.Format == StoryFormat
+		if story && media[0].Type == "image" {
+			return p.publishFacebookPhotoStory(ctx, account, c, mediaURL)
 		}
 		if media[0].Type == "image" {
 			attached := make([]map[string]string, 0, len(media))
@@ -576,7 +585,11 @@ func (p *ProviderClient) PublishMedia(ctx context.Context, provider, account str
 			ID        string `json:"video_id"`
 			UploadURL string `json:"upload_url"`
 		}
-		if err := p.request(ctx, "POST", p.graph(provider, url.PathEscape(account)+"/video_reels"), c.AccessToken, url.Values{"upload_phase": {"start"}}, nil, &r); err != nil {
+		endpoint := "/video_reels"
+		if story {
+			endpoint = "/video_stories"
+		}
+		if err := p.request(ctx, "POST", p.graph(provider, url.PathEscape(account)+endpoint), c.AccessToken, url.Values{"upload_phase": {"start"}}, nil, &r); err != nil {
 			return "", "unknown", err
 		}
 		u, err := url.Parse(r.UploadURL)
@@ -595,6 +608,9 @@ func (p *ProviderClient) PublishMedia(ctx context.Context, provider, account str
 		}
 		if !uploaded.Success {
 			return "", "unknown", errors.New("Facebook upload was not accepted")
+		}
+		if story {
+			return account + ":" + r.ID + ":" + facebookStoryJob, "processing", nil
 		}
 		// Caption is encoded in the opaque job reference for the later finish call.
 		return account + ":" + r.ID + ":" + url.QueryEscape(caption), "processing", nil
@@ -747,6 +763,9 @@ func (p *ProviderClient) Poll(ctx context.Context, provider, job string, c Crede
 			return "processing", "", err
 		}
 		if r.Status.Publishing.Status == "complete" {
+			if len(parts) == 3 && parts[2] == facebookStoryJob {
+				return "published", "", nil
+			}
 			return "published", "https://www.facebook.com/reel/" + url.PathEscape(parts[1]), nil
 		}
 		if r.Status.Video == "error" || r.Status.Processing.Status == "error" || r.Status.Publishing.Status == "error" {
@@ -783,6 +802,13 @@ func (p *ProviderClient) Finalize(ctx context.Context, provider, job string, c C
 		return r.ID, link.Permalink, nil
 	}
 	if provider == "facebook" {
+		if len(parts) == 3 && parts[2] == facebookStoryJob {
+			options := FacebookOptions{}
+			if len(facebookSettings) > 0 {
+				options = facebookSettings[0]
+			}
+			return p.finishFacebookVideoStory(ctx, parts[0], parts[1], c, options)
+		}
 		caption := ""
 		if len(parts) == 3 {
 			caption, _ = url.QueryUnescape(parts[2])

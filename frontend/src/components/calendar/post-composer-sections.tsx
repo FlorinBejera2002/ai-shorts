@@ -64,9 +64,10 @@ function AccountTile({ account, provider, selected, busy, onToggleAccount, onCon
 }
 
 export function ComposerAccountPicker({
-  projectControl, accounts, selectedAccountIds, busy, hasSelection, errors, formId, onToggleAccount, onConnectRequest, onClose
+  projectControl, formatControl, accounts, selectedAccountIds, busy, hasSelection, errors, formId, onToggleAccount, onConnectRequest, onClose
 }: {
   projectControl?: ReactNode
+  formatControl?: ReactNode
   accounts: PublishingAccount[]
   selectedAccountIds: string[]
   busy: boolean
@@ -99,6 +100,7 @@ export function ComposerAccountPicker({
           ))
         })}
       </div>
+      {formatControl}
       {!hasSelection && <p className={styles.accountNames}>{t('composer.chooseAccounts')}</p>}
       {accounts.length === 0 && <Button type="button" variant="link" onClick={onConnectRequest ?? onClose}>{t('form.closeAndConnect')}</Button>}
       <ComposerFieldError id={`${formId}-platforms-error`} message={errors.platforms} />

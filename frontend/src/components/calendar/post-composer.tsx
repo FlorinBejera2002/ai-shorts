@@ -7,10 +7,12 @@ import { Label } from '@/components/ui/label'
 import { useIsMobile } from '@/hooks/use-mobile'
 import type { CalendarClipOption, CalendarMutationStatus, ContentPlatform, PublishingMedia, ScheduledPostRecord } from '@/lib/content-calendar'
 import type { PublishingAccount, PublishingData } from '@/lib/publishing'
+import { type MetaPostFormat, supportsStory } from '@/lib/story-post'
 import { ArrowLeft, ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { CalendarMobileHeader } from './calendar-mobile-header'
+import { ComposerFormat } from './composer-format'
 import { PostComposerPreview } from './post-composer-preview'
 import {
   ComposerAccountPicker,
@@ -23,6 +25,7 @@ import { providerOrder } from './post-composer-constants'
 import type { PostComposerErrors, PostComposerForm } from './post-composer-types'
 import { PostMediaDialog } from './post-media-dialog'
 import { PostPlatformOptions } from './post-platform-options'
+import { StoryMusicButton } from './story-music-button'
 import { Textarea } from '@/components/ui/textarea'
 import styles from './post-composer.module.css'
 import theme from './publishing-theme.module.css'
@@ -36,6 +39,8 @@ type PostComposerProps = {
   clips: CalendarClipOption[]
   publishingClips: PublishingData['clips']
   captionLimit: number
+  metaFormat: MetaPostFormat
+  onMetaFormatChange: (format: MetaPostFormat) => void
   timeZone: string
   busy: boolean
   saving: boolean
@@ -54,7 +59,7 @@ type PostComposerProps = {
 }
 
 /** Derives the preview record and per-platform account labels from the form state. */
-function derivePostComposerState(form: PostComposerForm, accounts: PublishingAccount[], clips: CalendarClipOption[]) {
+function derivePostComposerState(form: PostComposerForm, accounts: PublishingAccount[], clips: CalendarClipOption[], metaFormat: MetaPostFormat) {
   const selectedAccounts = accounts.filter(account => form.accountIds.includes(account.id))
   const accountNames = Object.fromEntries(providerOrder.map(provider => [
     provider,
@@ -68,9 +73,21 @@ function derivePostComposerState(form: PostComposerForm, accounts: PublishingAcc
     platforms: form.platforms, accountIds: form.accountIds,
     status: form.status === 'publish' ? 'publishing' : form.status,
     scheduledAt: new Date().toISOString(), createdAt: '', updatedAt: '',
-    clip: selectedClip ?? null, media: form.media, publishingDestinations: []
+    clip: selectedClip ?? null, media: form.media, publishingDestinations: [],
+    ...(metaFormat === 'story' ? { instagram: { format: 'story' }, facebook: { format: 'story' } } : {})
   }
-  return { selectedAccounts, accountNames, selectedClip, previewPost }
+  const chosenPlatforms = new Set(form.platforms)
+  const platforms = providerOrder.filter(provider => chosenPlatforms.has(provider))
+  const metaPlatforms = platforms.filter(supportsStory)
+  const isStory = metaFormat === 'story' && metaPlatforms.length > 0
+  const isVideo = Boolean(selectedClip) || form.media[0]?.type === 'video'
+  return {
+    selectedAccounts, accountNames, selectedClip, previewPost, metaPlatforms, isStory,
+    // Stories have no text, so the field stays only for platforms that publish a normal post.
+    hasCaption: !isStory || metaPlatforms.length < form.platforms.length,
+    // Facebook offers no settings for a photo story.
+    optionPlatforms: platforms.filter(provider => !(isStory && provider === 'facebook' && !isVideo))
+  }
 }
 
 function OptionsTrigger({ busy, providers, onOpen }: {
@@ -120,7 +137,7 @@ function MoreDetails({ busy, formId, form, errors, onFieldChange }: {
 }
 
 export function PostComposer({
-  title, form, errors, projectControl, accounts, clips, publishingClips, captionLimit, timeZone,
+  title, form, errors, projectControl, accounts, clips, publishingClips, captionLimit, metaFormat, onMetaFormatChange, timeZone,
   busy, saving, platformOptions, onFieldChange, onTimeZoneChange, onToggleAccount,
   onMediaConfirm, onUploadingChange, onOptionsOpen, onOptionsCancel, onSave,
   onClose, onDelete, onConnectRequest
@@ -131,8 +148,11 @@ export function PostComposer({
   const [optionsOpen, setOptionsOpen] = useState(false)
   const mediaOpener = useRef<HTMLElement | null>(null)
   const optionsOpener = useRef<HTMLElement | null>(null)
-  const { selectedAccounts, accountNames, selectedClip, previewPost } = derivePostComposerState(form, accounts, clips)
-  const selectedPlatforms = new Set(form.platforms)
+  const {
+    selectedAccounts, accountNames, selectedClip, previewPost, metaPlatforms, isStory, hasCaption, optionPlatforms
+  } = derivePostComposerState(form, accounts, clips, metaFormat)
+  const photoSettingsFor = (provider: ContentPlatform) =>
+    form.platforms.includes(provider) && !(isStory && supportsStory(provider))
   const primaryLabel = form.status === 'scheduled'
     ? t('composer.schedulePost')
     : form.status === 'publish' ? t('composer.publishNow') : t('composer.saveDraft')
@@ -174,10 +194,13 @@ export function PostComposer({
         <Button type="button" variant="ghost" className={styles.back} onClick={onClose} disabled={busy} aria-label={t('page.back')}><ArrowLeft /><span className={styles.backLabel}>{t('page.back')}</span></Button>
         <h1>{title}</h1>
       </header>
-      <form className={styles.form} noValidate onSubmit={event => { event.preventDefault(); void onSave(form.status) }}>
+      <form className={styles.form} data-caption={hasCaption ? 'visible' : 'hidden'} noValidate onSubmit={event => { event.preventDefault(); void onSave(form.status) }}>
         <div className={styles.primaryGroup}>
           <ComposerAccountPicker
             projectControl={projectControl}
+            formatControl={metaPlatforms.length > 0 && (
+              <ComposerFormat platforms={metaPlatforms} value={metaFormat} disabled={busy} onChange={onMetaFormatChange} />
+            )}
             accounts={accounts}
             selectedAccountIds={form.accountIds}
             busy={busy}
@@ -199,24 +222,27 @@ export function PostComposer({
             onClear={() => onMediaConfirm({ clipId: '', media: [] })}
           />
 
-          <div className={styles.caption}>
-            <Label htmlFor={`${formId}-caption`}>{t('composer.postText')}</Label>
-            <Textarea
-              id={`${formId}-caption`} value={form.caption} disabled={busy} maxLength={captionLimit}
-              rows={4} onChange={event => onFieldChange('caption', event.target.value)}
-              placeholder={t('form.captionPlaceholder')} aria-invalid={Boolean(errors.caption)}
-              aria-describedby={errors.caption ? `${formId}-caption-error` : undefined}
-            />
-            <span className={styles.characterCount}>{form.caption.length}/{captionLimit}</span>
-            <ComposerFieldError id={`${formId}-caption-error`} message={errors.caption} />
-          </div>
+          {hasCaption && (
+            <div className={styles.caption}>
+              <Label htmlFor={`${formId}-caption`}>{t('composer.postText')}</Label>
+              <Textarea
+                id={`${formId}-caption`} value={form.caption} disabled={busy} maxLength={captionLimit}
+                rows={4} onChange={event => onFieldChange('caption', event.target.value)}
+                placeholder={t('form.captionPlaceholder')} aria-invalid={Boolean(errors.caption)}
+                aria-describedby={errors.caption ? `${formId}-caption-error` : undefined}
+              />
+              <span className={styles.characterCount}>{form.caption.length}/{captionLimit}</span>
+              <ComposerFieldError id={`${formId}-caption-error`} message={errors.caption} />
+            </div>
+          )}
         </div>
 
-        <PostComposerPreview post={previewPost} accountNames={accountNames} publishingClips={publishingClips} disabled={busy} onChangeMedia={openMedia} />
+        <PostComposerPreview post={previewPost} accountNames={accountNames} publishingClips={publishingClips} disabled={busy} onChangeMedia={openMedia}
+          storyAction={isStory && form.platforms.includes('instagram') && <StoryMusicButton key={form.clipId || form.media[0]?.reference} post={previewPost} disabled={busy} />} />
 
         <div className={styles.planGroup}>
           <div className={styles.options}>
-            <OptionsTrigger busy={busy} providers={providerOrder.filter(provider => selectedPlatforms.has(provider))} onOpen={openOptions} />
+            {(!isStory || optionPlatforms.length > 0) && <OptionsTrigger busy={busy} providers={optionPlatforms} onOpen={openOptions} />}
             {(['instagram', 'facebook', 'tiktok', 'youtube'] as const).map(provider => (
               <ComposerFieldError key={provider} id={`${formId}-${provider}-error`} message={errors[provider]} />
             ))}
@@ -230,8 +256,8 @@ export function PostComposer({
         <ComposerFooter busy={busy} saving={saving} status={form.status} primaryLabel={primaryLabel}
           onDelete={onDelete} onClose={onClose} onSaveDraft={() => void onSave('draft')} />
       </form>
-      {mediaOpen && <PostMediaDialog clips={clips} clipId={form.clipId} media={form.media} disabled={saving} instagramEnabled={form.platforms.includes('instagram')} facebookEnabled={form.platforms.includes('facebook')} tiktokEnabled={form.platforms.includes('tiktok')} onClose={closeMedia} onUploadingChange={onUploadingChange} onConfirm={selection => { onMediaConfirm(selection); closeMedia() }} />}
-      {optionsOpen && <PostPlatformOptions platforms={form.platforms} accountNames={accountNames} disabled={busy} onCancel={cancelOptions} onDone={closeOptions}>{platformOptions}</PostPlatformOptions>}
+      {mediaOpen && <PostMediaDialog clips={clips} clipId={form.clipId} media={form.media} disabled={saving} instagramEnabled={photoSettingsFor('instagram')} facebookEnabled={photoSettingsFor('facebook')} tiktokEnabled={form.platforms.includes('tiktok')} onClose={closeMedia} onUploadingChange={onUploadingChange} onConfirm={selection => { onMediaConfirm(selection); closeMedia() }} />}
+      {optionsOpen && <PostPlatformOptions platforms={optionPlatforms} accountNames={accountNames} disabled={busy} onCancel={cancelOptions} onDone={closeOptions}>{platformOptions}</PostPlatformOptions>}
     </div>
   )
 }

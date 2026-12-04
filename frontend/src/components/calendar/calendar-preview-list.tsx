@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ScheduledPostRecord } from '@/lib/content-calendar'
 import type { PublishingData } from '@/lib/publishing'
+import { isStoryPost } from '@/lib/story-post'
 import { useTranslations } from 'next-intl'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { CalendarPostThumbnail } from './calendar-post-media'
@@ -264,6 +265,7 @@ export function CalendarPreviewList({
                                   </span>
                                 ))}
                               </span>
+                              {isStoryPost(post) && <span>{t('composer.formats.story')}</span>}
                             </span>
                           </span>
                           <CalendarStatusBadge

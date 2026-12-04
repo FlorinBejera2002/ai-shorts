@@ -51,6 +51,15 @@ import {
   Upload,
   X
 } from 'lucide-react'
+import {
+  createFacebookStoryOptions,
+  createInstagramStoryOptions,
+  isStoryPost,
+  isValidStoryMedia,
+  type MetaPostFormat,
+  supportsStory,
+  validateStoryMentions
+} from '@/lib/story-post'
 import { isUpgradeReason } from '@/lib/publishing-projects'
 import { useRouter } from '@/i18n/navigation'
 import { useTranslations } from 'next-intl'
@@ -84,7 +93,7 @@ import { PostDeleteConfirmation } from './post-delete-confirmation'
 import type { PostComposerForm as FormState, PostComposerErrors as FormErrors } from './post-composer-types'
 import { combineZonedDateTime } from './post-composer-time'
 import { TikTokPostSettings } from './tiktok-post-settings'
-import { InstagramPostSettings as InstagramPostSettingsComponent } from './instagram-post-settings'
+import { InstagramPostSettings as InstagramPostSettingsComponent, InstagramStorySettings } from './instagram-post-settings'
 import { FacebookPostSettings } from './facebook-post-settings'
 import {
   createFacebookPublishingOptions,
@@ -326,6 +335,7 @@ export function PostDialog({
   const [facebookSettings, setFacebookSettings] = useState(() =>
     settingsFromFacebookPublishingOptions(post?.facebook)
   )
+  const [metaFormat, setMetaFormat] = useState<MetaPostFormat>(() => post && isStoryPost(post) ? 'story' : 'post')
   const [accountsProject, setAccountsProject] = useState(projectId)
   if (projectId !== accountsProject) {
     // Accounts and their platform settings belong to one project; the written content stays.
@@ -395,7 +405,9 @@ export function PostDialog({
     form.media.every((item) => item.type === 'image')
   const isMetaReel = Boolean(form.clipId) ||
     (form.media.length === 1 && form.media[0]?.type === 'video')
-  const captionLimit = selectedInstagramAccounts.length > 0 ? 2200 : selectedTikTokAccounts.length > 0
+  const isStory = metaFormat === 'story' && form.platforms.some(supportsStory)
+  const isStoryOnly = isStory && form.platforms.every(supportsStory)
+  const captionLimit = selectedInstagramAccounts.length > 0 && !isStory ? 2200 : selectedTikTokAccounts.length > 0
     ? isTikTokPhotoPost
         ? 4000
         : 2200
@@ -414,6 +426,7 @@ export function PostDialog({
           ...clips
         ]
       : clips
+  const selectedClipDuration = selectableClips.find(clip => clip.id === form.clipId)?.duration
   const selectedTikTokClip = resolveCalendarTikTokClip({
     calendarClips: selectableClips,
     clipId: form.clipId,
@@ -594,6 +607,11 @@ export function PostDialog({
     }))
   }
 
+  function changeMetaFormat(format: MetaPostFormat) {
+    setMetaFormat(format)
+    setErrors(current => ({ ...current, media: undefined, clipId: undefined, instagram: undefined, facebook: undefined }))
+  }
+
   function handleClipChange(clipId: string) {
     setYouTubeSettings(current => ({ ...current, termsAccepted: false }))
     const clip = selectableClips.find((item) => item.id === clipId)
@@ -613,11 +631,14 @@ export function PostDialog({
   }
 
   function validate(status: CalendarMutationStatus): { payload?: PostFormPayload; errors: FormErrors } {
+    // A story has no public text, so a caption typed for a post is not saved with it.
+    const caption = isStoryOnly ? '' : form.caption
     const submission = {
       ...form,
+      caption,
       status,
       title: isPage
-        ? form.title.trim() || form.caption.trim().split('\n')[0].slice(0, isTikTokPhotoPost ? 90 : 120) || t('composer.untitledPost')
+        ? form.title.trim() || caption.trim().split('\n')[0].slice(0, isTikTokPhotoPost ? 90 : 120) || t(isStoryOnly ? 'composer.formats.story' : 'composer.untitledPost')
         : form.title
     }
     const nextErrors: FormErrors = {}
@@ -644,13 +665,15 @@ export function PostDialog({
         nextErrors.tiktok = publishingT('tiktokCoverInvalid')
       }
       if (selectedInstagramAccounts.length) {
-        const instagramError = validateInstagramSettings(instagramSettings, isMetaReel)
+        const instagramError = isStory
+          ? validateStoryMentions(instagramSettings.mentionsText)
+          : validateInstagramSettings(instagramSettings, isMetaReel)
         if (instagramError) nextErrors.instagram = publishingT(instagramError)
-        if (submission.status !== 'draft' && !instagramSettings.commentEnabled) {
+        if (submission.status !== 'draft' && !isStory && !instagramSettings.commentEnabled) {
           nextErrors.instagram = publishingT('instagramLegacyComments')
         }
       }
-      if (selectedFacebookAccounts.length) {
+      if (selectedFacebookAccounts.length && !isStory) {
         const facebookError = validateFacebookSettings(facebookSettings, isMetaReel)
         if (facebookError) nextErrors.facebook = publishingT(facebookError)
       }
@@ -705,6 +728,8 @@ export function PostDialog({
       }
       if (submission.status !== 'draft' && !submission.clipId && submission.media.length === 0) {
         nextErrors.clipId = t('validation.clipRequired')
+      } else if (submission.status !== 'draft' && isStory && !isValidStoryMedia(submission.media, selectedClipDuration)) {
+        nextErrors.media = t('validation.storyMedia')
       }
       if (submission.status !== 'draft' && selectedTikTokAccounts.length > 0) {
         if (selectedTikTokAccounts.length !== 1) {
@@ -769,8 +794,13 @@ export function PostDialog({
     })
 
     const instagram = selectedInstagramAccounts.length > 0
-      ? createInstagramPublishingOptions(instagramSettings, isMetaReel)
+      ? isStory
+        ? createInstagramStoryOptions(instagramSettings.mentionsText)
+        : createInstagramPublishingOptions(instagramSettings, isMetaReel)
       : undefined
+    const facebook = isStory
+      ? createFacebookStoryOptions(facebookSettings.isAiGenerated, isMetaReel)
+      : createFacebookPublishingOptions(facebookSettings, isMetaReel)
 
     return {
       errors: nextErrors,
@@ -790,7 +820,7 @@ export function PostDialog({
         ...(tiktok ? { tiktok } : {}),
         ...(instagram ? { instagram } : {}),
         ...(selectedFacebookAccounts.length
-          ? { facebook: createFacebookPublishingOptions(facebookSettings, isMetaReel) }
+          ? { facebook }
           : {}),
         ...(selectedYouTubeAccounts.length ? { youtube: youtubeSettings } : {})
       }
@@ -830,7 +860,7 @@ export function PostDialog({
             ? t('validation.tiktokClipRequired')
             : t('validation.clipInvalid'))
       } else if (issue.field === 'media') {
-        fieldErrors.media = issue.message
+        fieldErrors.media = isStory && /story/i.test(issue.message) ? t('validation.storyMedia') : issue.message
       } else if (issue.field === 'status') {
         fieldErrors.status = t('validation.statusInvalid')
       } else if (issue.field === 'tiktok') {
@@ -943,6 +973,8 @@ export function PostDialog({
         clips={selectableClips}
         publishingClips={publishingClips}
         captionLimit={captionLimit}
+        metaFormat={metaFormat}
+        onMetaFormatChange={changeMetaFormat}
         timeZone={selectedTimeZone}
         busy={busy}
         saving={saving}
@@ -978,16 +1010,25 @@ export function PostDialog({
         platformOptions={{
           instagram: selectedInstagramAccount && (
             <div className="space-y-3">
-              <InstagramPostSettingsComponent
-                presentation="drawer"
-                previewUrl={selectableClips.find(clip => clip.id === form.clipId)?.thumbnailUrl || undefined}
-                disabled={busy}
-                idPrefix={`${titleId}-instagram`}
-                isReel={isMetaReel}
-                onUploadingChange={setUploading}
-                settings={instagramSettings}
-                onChange={(key, value) => setInstagramSettings(current => ({ ...current, [key]: value }))}
-              />
+              {isStory ? (
+                <InstagramStorySettings
+                  disabled={busy}
+                  idPrefix={`${titleId}-instagram`}
+                  settings={instagramSettings}
+                  onChange={(key, value) => setInstagramSettings(current => ({ ...current, [key]: value }))}
+                />
+              ) : (
+                <InstagramPostSettingsComponent
+                  presentation="drawer"
+                  previewUrl={selectableClips.find(clip => clip.id === form.clipId)?.thumbnailUrl || undefined}
+                  disabled={busy}
+                  idPrefix={`${titleId}-instagram`}
+                  isReel={isMetaReel}
+                  onUploadingChange={setUploading}
+                  settings={instagramSettings}
+                  onChange={(key, value) => setInstagramSettings(current => ({ ...current, [key]: value }))}
+                />
+              )}
               <FieldError id={`${titleId}-instagram-error`} message={errors.instagram} />
             </div>
           ),
@@ -1003,7 +1044,7 @@ export function PostDialog({
           ),
           facebook: selectedFacebookAccounts.length > 0 && (
             <div className="space-y-3">
-              <FacebookPostSettings disabled={busy} idPrefix={`${titleId}-facebook`} isReel={isMetaReel} settings={facebookSettings} onChange={setFacebookSettings} />
+              <FacebookPostSettings disabled={busy} idPrefix={`${titleId}-facebook`} isReel={isMetaReel} isStory={isStory} settings={facebookSettings} onChange={setFacebookSettings} />
               <FieldError id={`${titleId}-facebook-error`} message={errors.facebook} />
             </div>
           ),

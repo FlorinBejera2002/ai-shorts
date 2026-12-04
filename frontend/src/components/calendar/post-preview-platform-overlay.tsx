@@ -226,6 +226,29 @@ function YouTubeOverlay({ accountName, caption, chrome }: OverlayProps) {
   )
 }
 
+/** Instagram and Facebook share the same story layout: progress bar, account row and reply field. */
+function StoryOverlay({ accountName, chrome }: OverlayProps) {
+  const t = useTranslations('contentCalendar.platformPreview')
+  return (
+    <>
+      {chrome && <StatusBar />}
+      <div className={styles.storyTop}>
+        <span className={styles.storyProgress}><span /></span>
+        <span className={styles.accountRow}>
+          <Avatar />
+          {accountName && <b>{accountName}</b>}
+          <span className={styles.storyMenu}><PreviewIcon name="dots" size={22} /></span>
+        </span>
+      </div>
+      <div className={styles.storyReply}>
+        <span className={styles.storyMessage}>{t('storyMessage')}</span>
+        <PreviewIcon name="heart" size={28} />
+        <PreviewIcon name="send" size={26} />
+      </div>
+    </>
+  )
+}
+
 const overlays: Record<PreviewPlatform, (props: OverlayProps) => ReactNode> = {
   instagram: InstagramOverlay,
   facebook: FacebookOverlay,
@@ -237,10 +260,13 @@ const overlays: Record<PreviewPlatform, (props: OverlayProps) => ReactNode> = {
  * Native-interface overlay for one platform. It sits above the real media in the
  * same stage; pointer events pass through so the media controls keep working.
  */
-export function PlatformPreviewOverlay({ platform, ...props }: OverlayProps & { platform: PreviewPlatform }) {
-  const Overlay = overlays[platform]
+export function PlatformPreviewOverlay({ platform, story = false, ...props }: OverlayProps & {
+  platform: PreviewPlatform
+  story?: boolean
+}) {
+  const Overlay = story ? StoryOverlay : overlays[platform]
   return (
-    <div className={styles.overlay} data-platform-overlay={platform} data-chrome={props.chrome ? 'on' : 'off'} aria-hidden="true">
+    <div className={styles.overlay} data-platform-overlay={platform} data-story={story ? '' : undefined} data-chrome={props.chrome ? 'on' : 'off'} aria-hidden="true">
       <span className={styles.shadeTop} />
       <span className={styles.shadeBottom} />
       <Overlay {...props} />

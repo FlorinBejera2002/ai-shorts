@@ -578,6 +578,13 @@ func (s *Repository) mutateGuarded(ctx context.Context, userID, id string, input
 		if len(accounts) != len(accountIDs) {
 			issues = append(issues, Issue{"accountIds", "Reconnect the selected account and try again"})
 		} else {
+			storyProviders := map[string]bool{"instagram": igOptions.Format == publishing.StoryFormat, "facebook": facebookOptions.Format == publishing.StoryFormat}
+			storyVideo := ""
+			if slices.ContainsFunc(providers, func(provider string) bool { return storyProviders[provider] }) {
+				if storyVideo, e = storyVideoReference(ctx, tx, userID, clipID, selectedMedia); e != nil {
+					return empty, e
+				}
+			}
 			tiktokAccounts := []selectedAccount{}
 			for _, account := range accounts {
 				if account.provider == "facebook" {
@@ -590,6 +597,12 @@ func (s *Repository) mutateGuarded(ctx context.Context, userID, id string, input
 					}
 					if err := publishing.ValidateFacebookSettings(facebookMedia, facebookOptions); err != nil {
 						issues = append(issues, Issue{"media", err.Error()})
+					} else if storyProviders[account.provider] {
+						if storyVideo != "" {
+							if err := publishing.ValidateStoryVideo(ctx, s.media, account.provider, storyVideo); err != nil {
+								issues = append(issues, Issue{"media", err.Error()})
+							}
+						}
 					} else if err := publishing.PrepareFacebookAttachments(ctx, s.media, userID, selectedMedia); err != nil {
 						issues = append(issues, Issue{"media", err.Error()})
 					}
@@ -606,6 +619,10 @@ func (s *Repository) mutateGuarded(ctx context.Context, userID, id string, input
 						issues = append(issues, Issue{"instagram", err.Error()})
 					} else if err := publishing.PrepareInstagramAttachments(ctx, s.media, userID, selectedMedia, igOptions); err != nil {
 						issues = append(issues, Issue{"media", err.Error()})
+					} else if storyProviders[account.provider] && storyVideo != "" {
+						if err := publishing.ValidateStoryVideo(ctx, s.media, account.provider, storyVideo); err != nil {
+							issues = append(issues, Issue{"media", err.Error()})
+						}
 					}
 				}
 				if account.provider == "tiktok" {
@@ -616,8 +633,12 @@ func (s *Repository) mutateGuarded(ctx context.Context, userID, id string, input
 					break
 				}
 				if len(selectedMedia) > 0 {
-					media := make([]publishing.PublishMedia, 0, len(selectedMedia))
-					for _, item := range selectedMedia {
+					accountMedia := selectedMedia
+					if storyProviders[account.provider] {
+						accountMedia = publishing.StoryAttachments(selectedMedia)
+					}
+					media := make([]publishing.PublishMedia, 0, len(accountMedia))
+					for _, item := range accountMedia {
 						media = append(media, item.PublishMedia())
 					}
 					if mediaErr := publishing.ValidateMediaReferences(account.provider, media); mediaErr != nil {
@@ -627,7 +648,7 @@ func (s *Repository) mutateGuarded(ctx context.Context, userID, id string, input
 					if validator, ok := s.media.(interface {
 						ValidatePublishingMedia(context.Context, string, string, string) error
 					}); ok {
-						for _, item := range selectedMedia {
+						for _, item := range accountMedia {
 							if (account.provider == "instagram" || account.provider == "facebook" || account.provider == "tiktok") && item.Type == "image" && item.Crop != nil {
 								continue
 							}

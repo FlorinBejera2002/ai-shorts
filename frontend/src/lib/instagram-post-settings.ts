@@ -5,6 +5,7 @@ export type InstagramPostSettings = {
   shareToFeed: boolean
   locationId: string
   collaboratorsText: string
+  mentionsText: string
   coverReference: string
   thumbOffsetSeconds: string
   audioName: string
@@ -17,6 +18,7 @@ export const INITIAL_INSTAGRAM_SETTINGS: InstagramPostSettings = {
   shareToFeed: true,
   locationId: '',
   collaboratorsText: '',
+  mentionsText: '',
   coverReference: '',
   thumbOffsetSeconds: '',
   audioName: '',
@@ -69,6 +71,7 @@ export function settingsFromInstagramPublishingOptions(
     shareToFeed: options?.shareToFeed ?? true,
     locationId: options?.locationId ?? '',
     collaboratorsText: options?.collaborators?.join(', ') ?? '',
+    mentionsText: options?.mentions?.join(', ') ?? '',
     coverReference: options?.coverReference ?? '',
     thumbOffsetSeconds: options?.thumbOffset === undefined ? '' : String(options.thumbOffset / 1000),
     audioName: options?.audioName ?? '',

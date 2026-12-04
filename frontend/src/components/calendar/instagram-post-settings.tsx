@@ -83,6 +83,18 @@ function CollaboratorsField({ compact, disabled, idPrefix, settings, onChange }:
   )
 }
 
+function MentionsField({ disabled, idPrefix, settings, onChange }: Omit<InstagramFieldProps, 'compact'>) {
+  const t = useTranslations('publishing')
+  const id = `${idPrefix}-mentions`
+  return (
+    <OptionsRow htmlFor={id} label={t('instagramMentions')} control={
+      <Input id={id} className={styles.rowInput} value={settings.mentionsText} disabled={disabled}
+        placeholder="@username, @username"
+        onChange={event => onChange('mentionsText', event.target.value)} />
+    } />
+  )
+}
+
 function LocationField({ compact, disabled, idPrefix, settings, onChange }: InstagramFieldProps) {
   const t = useTranslations('publishing')
   const id = `${idPrefix}-location`
@@ -244,6 +256,18 @@ interface InstagramSettingsProps {
   presentation?: 'section' | 'drawer'
   previewUrl?: string
   settings: InstagramPostSettings
+}
+
+/** Mentions are the only setting Instagram accepts for stories. */
+export function InstagramStorySettings(props: Omit<InstagramFieldProps, 'compact'>) {
+  const t = useTranslations('publishing')
+  return (
+    <div className={styles.optionsStack}>
+      <OptionsGroup label={t('optionsGroupDetails')}>
+        <MentionsField {...props} />
+      </OptionsGroup>
+    </div>
+  )
 }
 
 export function InstagramPostSettings({ presentation = 'section', isReel = true, ...props }: InstagramSettingsProps) {

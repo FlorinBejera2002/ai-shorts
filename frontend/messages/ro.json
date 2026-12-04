@@ -2103,7 +2103,8 @@
       "like": "Îmi place",
       "dislike": "Nu-mi place",
       "share": "Distribuie",
-      "you": "Tu"
+      "you": "Tu",
+      "storyMessage": "Trimite un mesaj"
     },
     "imageEditor": {
       "dragToPosition": "Trage pentru a poziționa",
@@ -2207,7 +2208,15 @@
       "dateField": "Data",
       "timeField": "Ora",
       "timeZoneField": "Fus orar · din Setări",
-      "scheduleSummary": "Se publică automat {date}, la {time} ({zone}), pe {platforms}. Fusul orar vine din Setări; îl poți schimba doar pentru această postare."
+      "scheduleSummary": "Se publică automat {date}, la {time} ({zone}), pe {platforms}. Fusul orar vine din Setări; îl poți schimba doar pentru această postare.",
+      "format": "Format",
+      "formats": {
+        "post": "Postare",
+        "story": "Story"
+      },
+      "addMusic": "Adaugă muzică în Instagram",
+      "openInstagram": "Deschide Instagram",
+      "musicError": "Fișierul nu a putut fi pregătit. Încearcă din nou."
     },
     "publishing": {
       "description": "Gestionează și programează postările sociale.",
@@ -2537,7 +2546,8 @@
       "mediaAuthRequired": "Sesiunea a expirat. Autentifică-te din nou.",
       "mediaTikTokUnsupported": "TikTok acceptă 1-35 de fotografii sau un singur videoclip MP4/MOV/WebM. Nu poți combina fotografii și videoclipuri.",
       "tiktokCaptionLength": "Descrierea TikTok poate avea cel mult {limit} de caractere.",
-      "tiktokPhotoTitleLength": "Titlul unei postări foto TikTok poate avea cel mult 90 de caractere."
+      "tiktokPhotoTitleLength": "Titlul unei postări foto TikTok poate avea cel mult 90 de caractere.",
+      "storyMedia": "Un story are o singură fotografie sau un videoclip de 3-60 de secunde, de cel mult 100 MB pe Instagram."
     },
     "errors": {
       "load": "Nu am putut încărca această lună. Verifică conexiunea și încearcă din nou.",
@@ -2743,7 +2753,9 @@
     "tiktokVideoCover": "Cadrul de copertă TikTok (secunde)",
     "tiktokVideoCoverHint": "Alege un moment din videoclip sau lasă câmpul gol pentru selecția automată TikTok.",
     "tiktokCoverInvalid": "Alege o fotografie existentă sau un cadru de copertă din durata videoclipului.",
-    "youtubeAdvancedInvalid": "Verifică etichetele și licența. Etichetele permit cel mult 500 de caractere, inclusiv separatori și ghilimele pentru etichetele cu spații."
+    "youtubeAdvancedInvalid": "Verifică etichetele și licența. Etichetele permit cel mult 500 de caractere, inclusiv separatori și ghilimele pentru etichetele cu spații.",
+    "instagramMentions": "Mențiuni",
+    "instagramMentionsInvalid": "Introdu până la 20 de utilizatori Instagram diferiți, separați prin virgulă."
   },
   "youtubePublishing": {
     "heading": "Încărcare pe YouTube",

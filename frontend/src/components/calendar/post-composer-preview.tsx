@@ -39,6 +39,8 @@ type PostComposerPreviewProps = {
   publishingClips: PublishingData['clips']
   disabled: boolean
   onChangeMedia: () => void
+  /** Extra action shown under the media of a story. */
+  storyAction?: ReactNode
 }
 
 function PreviewPlatformTabs({ platforms, value, onValueChange }: {
@@ -160,7 +162,7 @@ function ExpandedPreviewDialog({ open, onOpenChange, isMobile, tabs, device }: {
   )
 }
 
-export function PostComposerPreview({ post, accountNames, publishingClips, disabled, onChangeMedia }: PostComposerPreviewProps) {
+export function PostComposerPreview({ post, accountNames, publishingClips, disabled, onChangeMedia, storyAction }: PostComposerPreviewProps) {
   const t = useTranslations('contentCalendar')
   const platformT = useTranslations('contentCalendar.platformPreview')
   const isMobile = useIsMobile()
@@ -209,6 +211,7 @@ export function PostComposerPreview({ post, accountNames, publishingClips, disab
         <>
           <InlinePreviewMedia post={post} accountNames={accountNames} publishingClips={publishingClips} platform={selectedPlatform} size={inlineSize} />
           {!isPhone && <ExpandPreviewButton compact={false} disabled={disabled} onOpen={openExpanded} />}
+          {storyAction}
         </>
       ) : (
         <button type='button' className={styles.emptyPreview} onClick={onChangeMedia} disabled={disabled}>

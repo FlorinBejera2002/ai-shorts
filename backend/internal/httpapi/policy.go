@@ -54,6 +54,11 @@ func Policy(next http.Handler, cfg PolicyConfig) http.Handler {
 			// Keep the short read deadline for this small JSON request.
 			duration = 15 * time.Minute
 		}
+		if strings.HasPrefix(r.URL.Path, "/media/publish/") {
+			// TikTok and phones download whole videos from here, so the response
+			// needs more time than a normal API request.
+			duration = 10 * time.Minute
+		}
 		if r.URL.Path == "/api/user/data" && r.Method == http.MethodDelete {
 			duration = 2 * time.Minute
 		}

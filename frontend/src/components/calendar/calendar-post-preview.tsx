@@ -3,6 +3,7 @@
 import { PlatformBrandIcon } from '@/components/publishing/platform-brand-icon'
 import type { ScheduledPostRecord } from '@/lib/content-calendar'
 import type { PublishingData } from '@/lib/publishing'
+import { isStoryPost, storyMedia } from '@/lib/story-post'
 import { ArrowLeft, CalendarDays, Pencil, Send, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
@@ -77,7 +78,7 @@ export function CalendarPostPreview({
       <div className={styles.media}>
         <CalendarPostMedia
           key={post.id}
-          post={post}
+          post={isStoryPost(post) ? { ...post, media: storyMedia(post.media) } : post}
           publishingClips={publishingClips}
         />
       </div>
@@ -119,6 +120,7 @@ export function CalendarPostPreview({
           <span className={styles.platformNames}>
             {post.platforms.map((platform) => t(`platforms.${platform}`)).join(', ')}
           </span>
+          {isStoryPost(post) && <span className={styles.format}>{t('composer.formats.story')}</span>}
         </div>
       </div>
       {post.status === 'failed' && (
