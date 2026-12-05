@@ -32,6 +32,8 @@ export type StudioShot = {
   view: CameraViewMode
   /** Playback position, for the small moves of the person. */
   seconds: number
+  /** Distances and heights over the set, outside the camera view. */
+  measures: boolean
   /** Language of the measures written on the set. */
   locale: string
 }
@@ -123,7 +125,7 @@ export class StudioRenderer {
     canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0)
   }
 
-  private arrange({ visualization, view, seconds, locale }: StudioShot) {
+  private arrange({ visualization, view, seconds, measures, locale }: StudioShot) {
     const { scene, light } = visualization
     const person = toStudio(scene.subjectPosition)
     person.z -= scene.subjectAdvance
@@ -146,7 +148,7 @@ export class StudioRenderer {
     this.scene.environmentIntensity = light.fill
 
     this.equipment.visible = view !== 'camera'
-    this.measures.group.visible = this.equipment.visible
+    this.measures.group.visible = this.equipment.visible && measures
     if (this.equipment.visible) this.placeEquipment(visualization, chest, locale)
   }
 
@@ -190,8 +192,9 @@ export class StudioRenderer {
     this.measures.reset(locale)
     this.measures.distance(softbox, chest)
     this.measures.distance(lens, subject)
-    this.measures.height(softbox, OCTABOX.radius + 0.14)
-    // Below the camera, so its height never covers the distance next to it.
+    // Heights sit below the light and the camera, away from the controls over
+    // the top of the stage and from the distance next to them.
+    this.measures.height(softbox, -(OCTABOX.radius + 0.14))
     this.measures.height(lens, overhead ? 0.16 : -0.2)
   }
 

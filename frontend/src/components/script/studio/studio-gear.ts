@@ -1,15 +1,21 @@
 import type { NormalizedCameraScene } from '@/lib/camera-visualization'
 import {
+  AdditiveBlending,
+  BackSide,
+  CanvasTexture,
   CircleGeometry,
   Color,
   CylinderGeometry,
   DoubleSide,
+  FrontSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   type Object3D,
   PlaneGeometry,
+  SRGBColorSpace,
+  ShaderMaterial,
   SphereGeometry,
   Vector3
 } from 'three'
@@ -26,8 +32,57 @@ const alloy = new MeshStandardMaterial({ color: '#8a9099', metalness: 0.9, rough
 const rubber = new MeshStandardMaterial({ color: '#0d0d0e', roughness: 0.92 })
 const glass = new MeshStandardMaterial({ color: '#05070b', roughness: 0.08 })
 const screen = new MeshBasicMaterial({ color: '#8e9bb0' })
-const fabric = new MeshStandardMaterial({ color: '#1d1e22', roughness: 0.82, side: DoubleSide })
+const fabric = new MeshStandardMaterial({ color: '#1d1e22', roughness: 0.82, side: FrontSide })
+/** The silver inside of the shell, lit by the flash it reflects. */
+const lining = new MeshStandardMaterial({
+  color: '#c9ced6',
+  metalness: 0.55,
+  roughness: 0.4,
+  emissive: '#fff1e2',
+  emissiveIntensity: 0.45,
+  side: BackSide
+})
 const diffuser = new MeshBasicMaterial({ color: new Color(2.6, 2.5, 2.35) })
+const LIGHT_COLOR = new Color('#fff1e2')
+/**
+ * Light in the air in front of the diffuser: brightest at the fabric, fading
+ * towards the person and towards the edges of the beam.
+ */
+const beam = new ShaderMaterial({
+  uniforms: { color: { value: LIGHT_COLOR }, strength: { value: 0.06 } },
+  vertexShader: `
+    varying float along;
+    varying vec3 surfaceNormal;
+    varying vec3 towardsViewer;
+    void main() {
+      along = uv.y;
+      vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+      surfaceNormal = normalize(normalMatrix * normal);
+      towardsViewer = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(-viewPosition.xyz);
+      gl_Position = projectionMatrix * viewPosition;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 color;
+    uniform float strength;
+    varying float along;
+    varying vec3 surfaceNormal;
+    varying vec3 towardsViewer;
+    void main() {
+      float facing = abs(dot(normalize(surfaceNormal), normalize(towardsViewer)));
+      // Linear light: steeper falloffs than they look once encoded for the screen.
+      float fade = pow(1.0 - along, 3.6);
+      gl_FragColor = vec4(color * strength * fade * pow(facing, 4.0), 1.0);
+      #include <colorspace_fragment>
+    }
+  `,
+  blending: AdditiveBlending,
+  side: DoubleSide,
+  transparent: true,
+  depthWrite: false,
+  toneMapped: false
+})
+let haloMaterial: MeshBasicMaterial | undefined
 
 export const OCTABOX = { radius: 0.45, depth: 0.38, ring: 0.075 }
 /** Legs open in a fixed direction, so the same shot always looks the same. */
@@ -171,7 +226,11 @@ export function createSoftbox(position: Vector3, target: Vector3) {
   head.add(
     new Mesh(new CircleGeometry(radius * 0.985, 8, Math.PI / 2), diffuser),
     new Mesh(shell, fabric),
-    new Mesh(rim, fabric)
+    new Mesh(shell, lining),
+    new Mesh(rim, fabric),
+    new Mesh(rim, lining),
+    createHalo(radius),
+    createBeam(radius, position.distanceTo(target))
   )
   for (let edge = 0; edge < 8; edge += 1) {
     const angle = Math.PI / 2 + (edge * Math.PI) / 4
@@ -206,6 +265,50 @@ export function createSoftbox(position: Vector3, target: Vector3) {
     child.castShadow = false
   })
   return softbox
+}
+
+/** The glow the diffuser spreads around its edge, seen only from the front. */
+function createHalo(radius: number) {
+  haloMaterial ??= new MeshBasicMaterial({
+    map: haloTexture(),
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  })
+  const halo = new Mesh(new PlaneGeometry(radius * 3, radius * 3), haloMaterial)
+  halo.position.z = 0.01
+  return halo
+}
+
+function haloTexture() {
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')!
+  const glow = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  glow.addColorStop(0, 'rgba(255, 241, 226, 0.5)')
+  glow.addColorStop(0.3, 'rgba(255, 241, 226, 0.4)')
+  glow.addColorStop(0.42, 'rgba(255, 241, 226, 0.14)')
+  glow.addColorStop(1, 'rgba(255, 241, 226, 0)')
+  context.fillStyle = glow
+  context.fillRect(0, 0, size, size)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
+/** A widening cone of light from the diffuser, fading before it reaches the person. */
+function createBeam(radius: number, distance: number) {
+  const length = distance * 0.9
+  const geometry = new CylinderGeometry(radius + length * 0.32, radius * 0.97, length, 48, 1, true)
+  // The cylinder's top turns to +z, the direction the diffuser faces.
+  geometry.rotateX(Math.PI / 2)
+  geometry.translate(0, 0, length / 2)
+  const cone = new Mesh(geometry, beam)
+  cone.renderOrder = 1
+  return cone
 }
 
 /** A two-section stand column with its locking collar. */

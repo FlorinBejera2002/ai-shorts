@@ -46,6 +46,7 @@ export function ScriptCoachView({
       pause: t('coach.pause'),
       mute: t('coach.mute'),
       unmute: t('coach.unmute'),
+      measures: t('coach.measures'),
       timeline: t('coach.timeline'),
       timelineScene: t.raw('coach.timelineScene') as string,
       seconds: t.raw('workspace.secondsSpaced') as string,

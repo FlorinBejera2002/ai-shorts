@@ -14,7 +14,8 @@ export function ShootingCoachStage({
   overlay,
   view,
   seconds = 0,
-  visualization
+  visualization,
+  measures = false
 }: {
   label: string
   reduceMotion: boolean
@@ -24,6 +25,8 @@ export function ShootingCoachStage({
   view: CameraViewMode
   seconds?: number
   visualization: CameraVisualization
+  /** Distances and heights over the set, outside the camera view. */
+  measures?: boolean
 }) {
   const t = useTranslations('scriptGenerator.filming')
 
@@ -39,6 +42,7 @@ export function ShootingCoachStage({
         visualization={visualization}
         view={view}
         seconds={reduceMotion ? 0 : seconds}
+        measures={measures}
         label={label}
         errorLabel={t('previewError')}
       >

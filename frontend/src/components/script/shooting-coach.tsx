@@ -15,8 +15,8 @@ import {
   resolveShot
 } from '@/lib/filming-setup'
 import { useReducedMotion } from 'framer-motion'
-import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
-import { type KeyboardEvent, useMemo, useRef } from 'react'
+import { Pause, Play, RotateCcw, Ruler, Volume2, VolumeX } from 'lucide-react'
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
 import { ShootingCoachDetails } from './shooting-coach-details'
 import { ShootingCoachStage } from './shooting-coach-stage'
 import {
@@ -75,6 +75,8 @@ export type ShootingCoachLabels = {
   pause: string
   mute: string
   unmute: string
+  /** Shows the distances and heights on the views from outside the shot. */
+  measures: string
   timeline: string
   timelineScene: string
   seconds: string
@@ -107,6 +109,7 @@ const DEFAULT_SHOOTING_COACH_LABELS: ShootingCoachLabels = {
   pause: 'Pause preview',
   mute: 'Mute preview',
   unmute: 'Unmute preview',
+  measures: 'Show distances',
   timeline: 'Scene timeline',
   timelineScene: 'Scene {number}',
   seconds: '{count} s',
@@ -140,6 +143,7 @@ export function ShootingCoach({
   const reduceMotion = useReducedMotion() ?? false
   const filming = useFilmingLabels()
   const playback = useCoachPlayback(scenes, active, speechLanguage)
+  const [measures, setMeasures] = useState(false)
   const timelineButtons = useRef<Array<HTMLButtonElement | null>>([])
   const { scene, activeIndex, elapsed, view, sceneStarts } = playback
 
@@ -220,6 +224,7 @@ export function ShootingCoach({
           view={view}
           seconds={elapsed}
           visualization={visualization}
+          measures={measures}
         />
         <div className={styles.views} role="group" aria-label={copy.viewControls}>
           {views.map(([mode, label]) => (
@@ -270,6 +275,19 @@ export function ShootingCoach({
           <p className={styles.time}>
             {formatTime(elapsed)} / {formatTime(playback.totalDuration)}
           </p>
+          {view !== 'camera' ? (
+            <button
+              type="button"
+              className={styles.stageButton}
+              onClick={() => setMeasures((shown) => !shown)}
+              aria-pressed={measures}
+              aria-label={copy.measures}
+              title={copy.measures}
+              data-coach-measures=""
+            >
+              <Ruler aria-hidden="true" />
+            </button>
+          ) : null}
           <button
             type="button"
             className={styles.stageButton}

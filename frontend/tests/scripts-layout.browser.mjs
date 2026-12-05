@@ -673,6 +673,18 @@ async function versionsAndCoach() {
       await capture(f, `desktop-coach-${name}`, coach)
       await capture(f, `desktop-coach-${name}-page`)
     }
+    // Distances wait for the ruler button and never cover the recorded frame.
+    const ruler = coach.getByRole('button', { name: 'Show distances', exact: true })
+    assert.equal(await ruler.getAttribute('aria-pressed'), 'false')
+    await ruler.click()
+    assert.equal(await ruler.getAttribute('aria-pressed'), 'true')
+    await capture(f, 'desktop-coach-plan-distances', coach)
+    await coach.locator('[data-coach-view="camera"]').click()
+    assert.equal(await coach.locator('[data-coach-measures]').count(), 0, 'The camera view has no distances')
+    await coach.locator('[data-coach-view="director"]').click()
+    assert.equal(await ruler.getAttribute('aria-pressed'), 'true', 'Distances stay on across views')
+    await capture(f, 'desktop-coach-studio-distances', coach)
+    checks.push('The ruler button shows the distances outside the camera view')
     const widths = await coach.locator('[data-coach-scene]').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width))
     assert.ok(widths.every(width => Math.abs(width - widths[0]) < 2), 'Equal scene durations have equal timeline widths')
     await coach.locator('[data-coach-scene="1"]').click()

@@ -14,6 +14,8 @@ type StudioViewProps = {
   view: CameraViewMode
   /** Playback position in seconds; 0 keeps the person still. */
   seconds?: number
+  /** Distances and heights over the set; never in the camera view. */
+  measures?: boolean
   /** Omitted for thumbnails, whose control already has a name. */
   label?: string
   errorLabel?: string
@@ -26,6 +28,7 @@ export function StudioView({
   visualization,
   view,
   seconds = 0,
+  measures = false,
   label,
   errorLabel,
   children
@@ -38,8 +41,8 @@ export function StudioView({
 
   useLayoutEffect(() => {
     if (!renderer || !canvasRef.current || !width || !height) return
-    renderer.draw(canvasRef.current, width, height, { visualization, view, seconds, locale })
-  }, [renderer, width, height, visualization, view, seconds, locale])
+    renderer.draw(canvasRef.current, width, height, { visualization, view, seconds, measures, locale })
+  }, [renderer, width, height, visualization, view, seconds, measures, locale])
 
   return (
     <div className={styles.view} data-studio={status}>

@@ -2064,6 +2064,7 @@
       "pause": "Pausar vista previa",
       "mute": "Silenciar vista previa",
       "unmute": "Activar sonido de la vista previa",
+      "measures": "Mostrar distancias",
       "timeline": "Línea de tiempo de escenas",
       "timelineScene": "Escena {number}",
       "visualizationLabel": "Plan de estudio proyectado que muestra la cámara, el sujeto y el campo de visión",

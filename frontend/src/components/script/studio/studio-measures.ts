@@ -18,14 +18,27 @@ import {
 } from 'three'
 
 /** Label height on screen, in CSS pixels, whatever the size of the view. */
-const LABEL_PIXELS = 20
+const LABEL_PIXELS = 16
 /** Drawn over the set, so the tape is never hidden behind a stand or the person. */
 const ON_TOP = 10
-const LABEL_GAP = 4
+const LABEL_GAP = 3
 
-const tape = new LineBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, toneMapped: false })
-const end = new MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, toneMapped: false })
-const endShape = new SphereGeometry(0.022, 16, 12)
+/** Quiet marks: the set stays the subject, the measures are there when looked for. */
+const tape = new LineBasicMaterial({
+  color: '#ffffff',
+  depthTest: false,
+  transparent: true,
+  opacity: 0.45,
+  toneMapped: false
+})
+const end = new MeshBasicMaterial({
+  color: '#ffffff',
+  depthTest: false,
+  transparent: true,
+  opacity: 0.7,
+  toneMapped: false
+})
+const endShape = new SphereGeometry(0.012, 12, 8)
 
 type Label = { sprite: Sprite; aspect: number; anchor: Vector3 }
 type Box = { x: number; y: number; width: number }
@@ -148,26 +161,26 @@ function visibleHeight(viewer: Camera, point: Vector3) {
   return 1
 }
 
-/** A white pill with dark text, drawn sharp enough for high density screens. */
+/** Small white text on a see-through navy pill, drawn sharp enough for high density screens. */
 function labelTexture(text: string) {
   const scale = 4
-  const font = `600 ${13 * scale}px Inter, system-ui, sans-serif`
+  const font = `500 ${10.5 * scale}px Inter, system-ui, sans-serif`
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('2d')!
   context.font = font
   const height = LABEL_PIXELS * scale
-  const width = Math.ceil(context.measureText(text).width + 18 * scale)
+  const width = Math.ceil(context.measureText(text).width + 12 * scale)
   canvas.width = width
   canvas.height = height
   context.font = font
-  context.fillStyle = '#ffffff'
+  context.fillStyle = 'rgba(21, 32, 53, 0.55)'
   context.beginPath()
   context.roundRect(0, 0, width, height, height / 2)
   context.fill()
-  context.fillStyle = '#152035'
+  context.fillStyle = 'rgba(255, 255, 255, 0.92)'
   context.textAlign = 'center'
   context.textBaseline = 'middle'
-  context.fillText(text, width / 2, height / 2 + scale)
+  context.fillText(text, width / 2, height / 2 + scale * 0.75)
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   return { texture, aspect: width / height }

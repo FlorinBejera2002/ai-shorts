@@ -2064,6 +2064,7 @@
       "pause": "Pause preview",
       "mute": "Mute preview",
       "unmute": "Unmute preview",
+      "measures": "Show distances",
       "timeline": "Scene timeline",
       "timelineScene": "Scene {number}",
       "visualizationLabel": "Projected studio plan showing the camera, subject and field of view",
