@@ -2126,7 +2126,26 @@
       "openFailed": "Montajul nu s-a deschis. Reîncearcă.",
       "leaveTitle": "Un video încă se încarcă",
       "stay": "Rămân aici",
-      "leave": "Ies oricum"
+      "leave": "Ies oricum",
+      "checklist": {
+        "title": "Înainte de filmare",
+        "count": "{done} din {total}",
+        "section": {
+          "gear": "Echipament",
+          "place": "Locație",
+          "tips": "Sfaturi"
+        },
+        "check": {
+          "battery": "Baterie încărcată",
+          "storage": "Spațiu liber pentru video",
+          "lens": "Obiectiv curat",
+          "permission": "Permisiunea locului",
+          "consent": "Acordul persoanelor din cadru",
+          "weather": "Vremea verificată",
+          "wind": "Protecție de vânt pentru microfon",
+          "powerBank": "Baterie externă"
+        }
+      }
     },
     "filming": {
       "deviceLabel": "Cu ce filmezi",
@@ -2203,6 +2222,11 @@
         "urgent": "Urgent",
         "playful": "Jucăuș",
         "authoritative": "Ferm"
+      },
+      "placeLabel": "Unde filmezi",
+      "place": {
+        "private": "Spațiu privat",
+        "public": "Afară sau în public"
       }
     }
   },

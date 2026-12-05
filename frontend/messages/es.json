@@ -2126,7 +2126,26 @@
       "openFailed": "No se pudo abrir el montaje. Inténtalo de nuevo.",
       "leaveTitle": "Un video todavía se está subiendo",
       "stay": "Quedarme aquí",
-      "leave": "Salir igualmente"
+      "leave": "Salir igualmente",
+      "checklist": {
+        "title": "Antes de grabar",
+        "count": "{done} de {total}",
+        "section": {
+          "gear": "Equipo",
+          "place": "Lugar",
+          "tips": "Consejos"
+        },
+        "check": {
+          "battery": "Batería cargada",
+          "storage": "Espacio libre para vídeo",
+          "lens": "Lente limpia",
+          "permission": "Permiso del lugar",
+          "consent": "Consentimiento de las personas en el plano",
+          "weather": "Tiempo consultado",
+          "wind": "Protección antiviento para el micrófono",
+          "powerBank": "Batería externa"
+        }
+      }
     },
     "filming": {
       "deviceLabel": "Grabas con",
@@ -2203,6 +2222,11 @@
         "urgent": "Urgente",
         "playful": "Divertido",
         "authoritative": "Firme"
+      },
+      "placeLabel": "Dónde grabas",
+      "place": {
+        "private": "Espacio privado",
+        "public": "Exterior o lugar público"
       }
     }
   },

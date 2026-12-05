@@ -6,8 +6,10 @@ import {
   type CameraSensor,
   FILMING_DEVICES,
   FILMING_FORMATS,
+  FILMING_PLACES,
   type FilmingDevice,
   type FilmingFormat,
+  type FilmingPlace,
   type FilmingSetup,
   PHONE_LENSES,
   PRESENTERS,
@@ -110,6 +112,13 @@ export function ScriptFilmingSetup({
         }))}
         value={value.presenter}
         onValueChange={(presenter) => onChange({ presenter: presenter as Presenter })}
+      />
+      <ScriptChoiceChips
+        id="script-place"
+        label={t('placeLabel')}
+        options={FILMING_PLACES.map((place) => ({ value: place, label: t(`place.${place}`) }))}
+        value={value.place}
+        onValueChange={(place) => onChange({ place: place as FilmingPlace })}
       />
     </>
   )

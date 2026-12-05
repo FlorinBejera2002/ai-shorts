@@ -553,3 +553,91 @@
     font-size: 15px;
   }
 }
+
+/* Before filming: gear, the place and the script's tips. */
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--publish-card-radius);
+}
+
+.checklistHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.checklistHeading h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+}
+
+.checklistCount {
+  color: var(--publish-secondary-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.checklistGroup {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checklistGroup legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.checklistItem {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  color: var(--publish-text);
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+/* The app's toggle, in the scoped palette (as in the calendar consent). */
+.checklistItem input {
+  width: 36px;
+  height: 20px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: var(--publish-input-border, var(--publish-border));
+}
+
+.checklistItem input:checked {
+  background-color: var(--publish-primary);
+}
+
+.checklistItem span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.checklistItem input:checked + span {
+  color: var(--publish-muted-text);
+  text-decoration: line-through;
+}
+
+.checklistItem input:focus-visible {
+  outline: 2px solid var(--publish-primary);
+  outline-offset: 2px;
+}

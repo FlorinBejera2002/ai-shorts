@@ -13,12 +13,15 @@ export const CAMERA_FOCAL_LENGTHS = [10, 12, 16, 20, 24, 28, 35, 50, 70, 85, 100
 
 /** Who shows the shot in the 3D studio. */
 export const PRESENTERS = ['ana', 'radu'] as const
+/** A private space, or outdoors and public places, which need their own checks. */
+export const FILMING_PLACES = ['private', 'public'] as const
 
 export type FilmingDevice = (typeof FILMING_DEVICES)[number]
 export type FilmingFormat = (typeof FILMING_FORMATS)[number]
 export type PhoneLens = (typeof PHONE_LENSES)[number]
 export type CameraSensor = (typeof CAMERA_SENSORS)[number]
 export type Presenter = (typeof PRESENTERS)[number]
+export type FilmingPlace = (typeof FILMING_PLACES)[number]
 
 export type FilmingSetup = {
   device: FilmingDevice
@@ -27,6 +30,7 @@ export type FilmingSetup = {
   sensor: CameraSensor
   focalLength: number
   presenter: Presenter
+  place: FilmingPlace
 }
 
 export const DEFAULT_FILMING_SETUP: FilmingSetup = {
@@ -35,7 +39,8 @@ export const DEFAULT_FILMING_SETUP: FilmingSetup = {
   phoneLens: 'auto',
   sensor: 'aps_c',
   focalLength: 35,
-  presenter: 'ana'
+  presenter: 'ana',
+  place: 'private'
 }
 
 const FULL_FRAME_WIDTH = 36
@@ -156,7 +161,8 @@ export function normalizeFilmingSetup(value: unknown): FilmingSetup {
       typeof focalLength === 'number' && focalLength >= 8 && focalLength <= 200
         ? focalLength
         : defaults.focalLength,
-    presenter: oneOf(PRESENTERS, input.presenter, defaults.presenter)
+    presenter: oneOf(PRESENTERS, input.presenter, defaults.presenter),
+    place: oneOf(FILMING_PLACES, input.place, defaults.place)
   }
 }
 

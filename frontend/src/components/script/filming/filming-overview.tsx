@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { ScriptStateCard } from '../script-state-card'
 import shared from '../scripts-workspace.module.css'
 import { useFilmingLabels } from '../use-filming-labels'
+import { FilmingChecklist } from './filming-checklist'
 import { FilmingScriptCard } from './filming-script-card'
 import { FilmingScriptPicker } from './filming-script-picker'
 import { FilmingTakeRow } from './filming-take-row'
@@ -78,6 +79,7 @@ export function FilmingOverview({
                 }
               />
             ))}
+            <FilmingChecklist scripts={day.scripts} />
             {next && (
               <button
                 type="button"

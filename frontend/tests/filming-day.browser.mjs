@@ -116,10 +116,24 @@ async function fixture({ phone = true, dark = false } = {}) {
 async function filmOneScriptOnAPhone() {
   const f = await fixture()
   const [script] = f.scripts
+  script.snapshot.setup = { ...script.snapshot.setup, place: 'public' }
+  script.snapshot.equipment_suggestions = ['Lavalier mic', ' lavalier MIC ']
+  script.snapshot.filming_tips = ['Film facing the window']
   await f.open([script.id], '/ro')
   await f.page.locator('[data-filming-start]').waitFor()
   assert.equal(await f.page.locator('[data-filming-take]').count(), 3)
   assert.equal(f.calls.create.length, 0, 'Opening the day creates nothing')
+  // Gear, the public place and the script's own tips, each listed once.
+  const checklist = f.page.locator('[data-filming-checklist]')
+  assert.deepEqual(
+    await checklist.locator('[data-checklist-section]').evaluateAll((groups) => groups.map((group) => group.dataset.checklistSection)),
+    ['gear', 'place', 'tips']
+  )
+  assert.equal(await checklist.locator('input[type="checkbox"]').count(), 10)
+  await checklist.getByLabel('Permisiunea locului').check()
+  await checklist.getByText('1 din 10').waitFor()
+  await f.page.reload()
+  assert.equal(await f.page.locator('[data-filming-checklist]').getByLabel('Permisiunea locului').isChecked(), true, 'Ticks survive a reload')
   await f.shot('phone-overview')
 
   await f.page.locator('[data-filming-start]').click()

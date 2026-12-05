@@ -160,6 +160,8 @@ test('scripts without a known shot or setup still open', () => {
     setup({ format: '16:9' })
   )
   assert.equal(normalizeFilmingSetup({ presenter: 'radu' }).presenter, 'radu')
+  assert.equal(normalizeFilmingSetup({ place: 'public' }).place, 'public')
+  assert.equal(normalizeFilmingSetup({ place: 'moon' }).place, 'private')
   assert.equal(resolveShot({ shot: 'low', camera_angle: 'Overhead' }), 'low')
   assert.equal(resolveShot({ camera_angle: 'Overhead' }), 'overhead')
   assert.equal(resolveShot({ shot_type: 'extreme_close_up' }), 'close')
