@@ -3,7 +3,6 @@ import type { MotionMark, MotionPath } from '@/lib/motion-path'
 import {
   BufferGeometry,
   CanvasTexture,
-  CapsuleGeometry,
   CylinderGeometry,
   Group,
   Line,
@@ -21,6 +20,7 @@ import {
   SpriteMaterial,
   Vector3
 } from 'three'
+import { createFigureGeometry, figureScale } from './studio-figure'
 import { dark } from './studio-props'
 import { toStudio } from './studio-space'
 
@@ -33,16 +33,15 @@ export type OperatorMotion = {
 
 /** Metres the operator stands behind the camera, on the line it looks along. */
 const BEHIND_METRES = 0.55
-/** The operator is a neutral capsule about 1.2 m tall, centred at this height. */
-const BODY_CENTRE_Y = 0.6
-const BODY_RADIUS = 0.17
-const BODY_LENGTH = 0.85
-const SHOULDER_Y = 1.3
+/** The operator is a neutral figure of this height. Its arm leaves the shoulder of the figure. */
+const OPERATOR_HEIGHT_M = 1.72
+const OPERATOR_COLOUR = '#7a8290'
+const SHOULDER_Y = 1.4 * figureScale(OPERATOR_HEIGHT_M)
 const ARM_RADIUS = 0.035
 const BOB_METRES = 0.03
 const BOB_HERTZ = 2
-/** The label floats this far above the shoulder, and is this wide in metres. */
-const LABEL_RISE_M = 0.35
+/** The label floats this far above the operator's head, and is this wide in metres. */
+const LABEL_RISE_M = 0.2
 const LABEL_WIDTH_M = 0.7
 /** The route and the marks lie just above the floor, so they do not flicker into it. */
 const ROUTE_HEIGHT = 0.02
@@ -71,9 +70,10 @@ const UP = new Vector3(0, 1, 0)
 export class StudioOperator {
   readonly root = new Group()
   private readonly route = new Group()
+  private readonly figureGeometry: BufferGeometry = createFigureGeometry()
   private readonly figure = new Mesh(
-    new CapsuleGeometry(BODY_RADIUS, BODY_LENGTH, 4, 12),
-    new MeshStandardMaterial({ color: '#5f6778', roughness: 0.75 })
+    this.figureGeometry,
+    new MeshStandardMaterial({ color: OPERATOR_COLOUR, roughness: 0.75 })
   )
   private readonly arm = new Mesh(new CylinderGeometry(ARM_RADIUS, ARM_RADIUS, 1, 8), dark)
   private readonly label = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false }))
@@ -81,6 +81,7 @@ export class StudioOperator {
   private routed: MotionPath | undefined
 
   constructor() {
+    this.figure.scale.setScalar(figureScale(OPERATOR_HEIGHT_M))
     this.figure.castShadow = true
     this.arm.castShadow = true
     this.label.scale.set(LABEL_WIDTH_M, (LABEL_WIDTH_M * LABEL_PIXELS.height) / LABEL_PIXELS.width, 1)
@@ -118,12 +119,14 @@ export class StudioOperator {
       y: 0,
       z: camera.position.z - heading.z * BEHIND_METRES
     }
-    const bob = walking ? BOB_METRES * Math.sin(2 * Math.PI * BOB_HERTZ * seconds) : 0
-    const body = toStudio({ ...footprint, y: BODY_CENTRE_Y + bob })
-    this.figure.position.copy(body)
+    // The figure's feet stay on the floor; a step only lifts them.
+    const bob = walking ? BOB_METRES * Math.abs(Math.sin(2 * Math.PI * BOB_HERTZ * seconds)) : 0
+    this.figure.position.copy(toStudio({ ...footprint, y: bob }))
+    // The figure faces the way the camera looks; three.js looks along -z, so the heading flips.
+    this.figure.rotation.y = Math.atan2(heading.x, -heading.z)
     const shoulder = toStudio({ ...footprint, y: SHOULDER_Y + bob })
     placeBetween(this.arm, shoulder, toStudio(camera.position))
-    this.label.position.copy(toStudio({ ...footprint, y: SHOULDER_Y + bob + LABEL_RISE_M }))
+    this.label.position.copy(toStudio({ ...footprint, y: OPERATOR_HEIGHT_M + bob + LABEL_RISE_M }))
   }
 
   /** Frees what the operator owns: its route, figure, arm and label. The shared arm material and the route material stay. */

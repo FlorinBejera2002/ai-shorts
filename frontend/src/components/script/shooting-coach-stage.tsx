@@ -1,8 +1,10 @@
 'use client'
 
 import type { CameraViewMode, CameraVisualization } from '@/lib/camera-visualization'
+import { showsOperatorFigure } from '@/lib/camera-rig'
 import type { CoachEnvironment } from '@/lib/coach-environment'
 import type { SceneMotion } from '@/lib/scene-motion'
+import type { Rig } from '@/lib/shoot'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
@@ -24,6 +26,7 @@ export function ShootingCoachStage({
   visualization,
   measures = false,
   environment,
+  rig,
   sceneMotion = null
 }: {
   label: string
@@ -38,6 +41,8 @@ export function ShootingCoachStage({
   measures?: boolean
   /** The scene's outdoor light and sky; absent for scenes without a shoot plan, which keep the studio. */
   environment?: CoachEnvironment
+  /** The scene's rig, which decides what holds the device. Absent for a scene without a shoot plan, which keeps the tripod. */
+  rig?: Rig
   /** The scene's move. Null or framed on its mark, the stage draws the tripod view it has always had. */
   sceneMotion?: SceneMotion | null
 }) {
@@ -54,14 +59,14 @@ export function ShootingCoachStage({
   )
   const operatorMotion = useMemo<OperatorMotion | undefined>(
     () =>
-      moving
+      moving && showsOperatorFigure(rig, moving.motion.operator.kind)
         ? {
             path: placePath(moving.path, { x, y, z }),
             walking: moving.walking,
             label: labels.operator(moving.motion.operator.kind)
           }
         : undefined,
-    [moving, x, y, z, labels]
+    [moving, rig, x, y, z, labels]
   )
 
   return (
@@ -79,6 +84,7 @@ export function ShootingCoachStage({
         measures={measures}
         environment={environment}
         motion={operatorMotion}
+        rig={rig}
         label={label}
         errorLabel={t('previewError')}
       >

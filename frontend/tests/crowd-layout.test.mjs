@@ -146,3 +146,18 @@ test('with the field of view, featured people spread across the frame at their d
   assert.ok(featured[0].x < featured[1].x && featured[1].x < featured[2].x, 'spread left to right')
   assert.ok(Math.abs(featured[1].x) < 1e-6, 'the middle person stands on the line of sight')
 })
+
+test('no figure stands in the view between the lens and the subject, or in the near field of the lens', () => {
+  const slope = Math.tan((30 * Math.PI) / 180)
+  const forward = { x: SUBJECT.x - CAMERA.x, z: SUBJECT.z - CAMERA.z }
+  const length = Math.hypot(forward.x, forward.z)
+  for (const seed of [1, 2, 3, 4]) {
+    for (const figure of layout({ seed, frameSlope: slope, crowd: 'busy' }).figures) {
+      const offset = { x: figure.x - CAMERA.x, z: figure.z - CAMERA.z }
+      const along = (offset.x * forward.x + offset.z * forward.z) / length
+      const across = Math.abs(offset.x * -forward.z + offset.z * forward.x) / length
+      const inView = along > 0 && along < Math.max(length, 3) && across <= along * slope + 0.3
+      assert.ok(!inView, `a figure blocks the lens at ${along.toFixed(2)} m`)
+    }
+  }
+})

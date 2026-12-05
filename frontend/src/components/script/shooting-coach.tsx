@@ -257,6 +257,7 @@ export function ShootingCoach({
           visualization={visualization}
           measures={measures}
           environment={light.environment ?? undefined}
+          rig={scene.shoot?.motion.rig}
           sceneMotion={sceneMotion}
         />
         <ShootingCoachSafeZone visible={sceneMotion?.moves === true && view === 'camera'} />

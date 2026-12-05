@@ -4,6 +4,7 @@ import type { CoachEnvironment, CoachPeople } from '@/lib/coach-environment'
 import { stepLiftAt } from '@/lib/crowd-motion'
 import type { FloorPoint } from '@/lib/crowd-layout'
 import type { Presenter } from '@/lib/filming-setup'
+import type { Rig } from '@/lib/shoot'
 import {
   BufferGeometry,
   type Camera,
@@ -52,6 +53,8 @@ export type StudioShot = {
   locale: string
   /** The place filmed; absent for the studio. */
   environment?: CoachEnvironment
+  /** The scene's rig, which decides what holds the device. Absent keeps the tripod. */
+  rig?: Rig
   /** The walked route of a moving camera; absent for a still camera. */
   motion?: OperatorMotion
   /** Reduced quality hides the crowd and turns the shadows off. Absent means full quality. */
@@ -192,7 +195,7 @@ export class StudioRenderer {
   }
 
   private arrange(shot: StudioShot) {
-    const { visualization, view, seconds, measures, locale, environment, motion } = shot
+    const { visualization, view, seconds, measures, locale, environment, motion, rig } = shot
     const { scene } = visualization
     const plan = environment?.people ?? NO_PEOPLE
     const full = shot.quality !== 'reduced'
@@ -223,7 +226,7 @@ export class StudioRenderer {
 
     this.equipment.visible = view !== 'camera'
     this.measures.group.visible = this.equipment.visible && measures
-    if (this.equipment.visible) this.placeEquipment(visualization, chest, locale)
+    if (this.equipment.visible) this.placeEquipment(visualization, chest, locale, rig)
     this.operator.root.visible = motion !== undefined && this.equipment.visible
     if (motion) {
       this.operator.setRoute(motion.path)
@@ -308,7 +311,7 @@ export class StudioRenderer {
   }
 
   /** Rebuilds the equipment only when it moves; most of a playback stands still. */
-  private placeEquipment(visualization: CameraVisualization, chest: Vector3, locale: string) {
+  private placeEquipment(visualization: CameraVisualization, chest: Vector3, locale: string, rig: Rig | undefined) {
     const { scene, camera, light, horizontalFov, verticalFov } = visualization
     const placement = JSON.stringify([
       this.inSet,
@@ -321,7 +324,8 @@ export class StudioRenderer {
       scene.pose,
       scene.subjectPosition,
       scene.subjectAdvance,
-      locale
+      locale,
+      rig
     ])
     if (placement === this.equipmentPlacement) return
     this.equipmentPlacement = placement
@@ -329,8 +333,15 @@ export class StudioRenderer {
     this.equipment.clear()
     // A set has no softbox: its light comes from the sun, the windows or the lamps.
     const softbox = !this.inSet ? [createSoftbox(softboxPosition(visualization), chest)] : []
+    const subject = toStudio(scene.subjectPosition)
+    subject.z -= scene.subjectAdvance
     this.equipment.add(
-      createRig(scene, toStudio(camera.position), toStudio(camera.forward)),
+      createRig(scene, {
+        position: toStudio(camera.position),
+        forward: toStudio(camera.forward),
+        subject,
+        rig
+      }),
       ...softbox,
       createFieldOfView(visualization)
     )

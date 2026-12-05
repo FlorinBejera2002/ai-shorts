@@ -1,4 +1,6 @@
 import type { NormalizedCameraScene } from '@/lib/camera-visualization'
+import { rigSupportOf } from '@/lib/camera-rig'
+import type { Rig } from '@/lib/shoot'
 import {
   AdditiveBlending,
   BackSide,
@@ -50,25 +52,135 @@ let haloMaterial: SpriteMaterial | undefined
 const DIFFUSER_GLOW = new Color(1.3, 1.26, 1.2)
 
 export const OCTABOX = { radius: 0.45, depth: 0.38, ring: 0.075 }
+/** Where a presenter holds a selfie stick, and how far the arm reaches out, in metres. */
+const SELFIE_HAND_HEIGHT_M = 1.2
+const SELFIE_ARM_M = 0.55
+/** The height of a presenter's chest, where a chest mount is strapped. */
+const CHEST_HEIGHT_M = 1.2
 /** Legs open in a fixed direction, so the same shot always looks the same. */
 const LEG_TURN = 0.5
 
-/** The recording device, looking along +z, on the support it needs. */
-export function createRig(
-  { device, frameAspect }: NormalizedCameraScene,
-  position: Vector3,
+/** Where the recording device stands, what it looks along, and who is filmed; the rig says what holds it. */
+export type RigPlacement = {
+  /** The lens, in the set's three.js frame. */
+  position: Vector3
   forward: Vector3
-) {
+  /** The person filmed, at floor level. */
+  subject: Vector3
+  /** The scene's rig. Absent for a scene without a shoot plan, which keeps the tripod. */
+  rig?: Rig
+}
+
+/** The recording device, looking along +z, on the support it needs. */
+export function createRig({ device, frameAspect }: NormalizedCameraScene, placement: RigPlacement) {
   const rig = new Group()
   const head = new Group()
   const body = createDevice(device)
   if (frameAspect < 1 && device !== 'webcam') body.rotation.z = Math.PI / 2
   head.add(body)
-  head.position.copy(position)
-  head.lookAt(position.clone().add(forward))
-  // A camera above a table hangs from a boom, beside the frame it films.
-  rig.add(head, forward.y < -0.7 ? createBoom(position) : createTripod(position, forward))
+  head.position.copy(placement.position)
+  head.lookAt(placement.position.clone().add(placement.forward))
+  rig.add(head, createSupport(placement))
   return rig
+}
+
+/** The stand, hold or mount that carries the device for the scene's rig. */
+function createSupport(placement: RigPlacement): Object3D {
+  const { position, forward, subject, rig } = placement
+  switch (rigSupportOf(rig)) {
+    case 'stand':
+      // A camera above a table hangs from a boom, beside the frame it films.
+      return forward.y < -0.7 ? createBoom(position) : createTripod(position, forward)
+    case 'hand':
+      return createHandGrip(position)
+    case 'gimbal':
+      return createGimbal(position)
+    case 'slider':
+      return createSlider(position, forward)
+    case 'selfie_stick':
+      return createSelfieStick(position, subject)
+    case 'chest_mount':
+      return createChestMount(position, subject)
+    case 'car_mount':
+      return createCarMount(position, forward)
+  }
+}
+
+/** A phone held in one hand: a grip runs down from the device to the hand. */
+function createHandGrip(position: Vector3): Group {
+  return createGrip(position.clone().setY(position.y - 0.03))
+}
+
+/** A slider: a rail on a flat base on the floor, with the device on a carriage above it. */
+function createSlider(position: Vector3, forward: Vector3): Group {
+  const slider = new Group()
+  const along = forward.clone().setY(0).normalize()
+  const carriage = position.clone().setY(position.y - 0.1)
+  const base = part(new RoundedBoxGeometry(0.5, 0.02, 0.12, 3, 0.006), metal, [position.x, 0.01, position.z])
+  base.rotation.y = Math.atan2(along.x, along.z)
+  slider.add(
+    base,
+    rod(new Vector3(position.x, 0.02, position.z), carriage, 0.02, metal),
+    rod(carriage.clone().addScaledVector(along, -0.25), carriage.clone().addScaledVector(along, 0.25), 0.012, alloy),
+    part(new RoundedBoxGeometry(0.07, 0.05, 0.07, 3, 0.008), metal, [carriage.x, carriage.y, carriage.z])
+  )
+  return slider
+}
+
+/** A small gimbal under the phone, held by its handle. */
+function createGimbal(position: Vector3): Group {
+  const gimbal = new Group()
+  const base = position.clone().setY(position.y - 0.07)
+  gimbal.add(
+    part(new RoundedBoxGeometry(0.05, 0.09, 0.04, 3, 0.012), metal, [base.x, base.y, base.z]),
+    createGrip(base.clone().setY(base.y - 0.05))
+  )
+  return gimbal
+}
+
+/** A handle from `top` down to a hand, with the hand at its end. */
+function createGrip(top: Vector3): Group {
+  const grip = new Group()
+  const bottom = top.clone().setY(top.y - 0.12)
+  grip.add(
+    rod(top, bottom, 0.018, rubber),
+    part(new SphereGeometry(0.026, 16, 12), rubber, [bottom.x, bottom.y, bottom.z])
+  )
+  return grip
+}
+
+/** A selfie stick: the presenter holds it out, with the phone at the far end. */
+function createSelfieStick(position: Vector3, subject: Vector3): Group {
+  const stick = new Group()
+  const chest = subject.clone().setY(SELFIE_HAND_HEIGHT_M)
+  const toLens = position.clone().sub(chest)
+  // The hand sits up to an arm's length from the chest, towards the lens.
+  const hand = chest.clone().addScaledVector(toLens.clone().normalize(), Math.min(SELFIE_ARM_M, toLens.length()))
+  stick.add(
+    rod(hand, position, 0.008, metal),
+    part(new SphereGeometry(0.03, 16, 12), rubber, [hand.x, hand.y, hand.z])
+  )
+  return stick
+}
+
+/** A phone on a strap plate on the presenter's chest, its arm reaching the lens. */
+function createChestMount(position: Vector3, subject: Vector3): Group {
+  const mount = new Group()
+  const chest = subject.clone().setY(CHEST_HEIGHT_M)
+  const plate = chest.clone().addScaledVector(position.clone().sub(chest).normalize(), 0.12)
+  const pad = part(new RoundedBoxGeometry(0.12, 0.1, 0.02, 3, 0.008), rubber, [plate.x, plate.y, plate.z])
+  pad.lookAt(position)
+  mount.add(pad, rod(plate, position, 0.008, metal))
+  return mount
+}
+
+/** A phone on a dashboard mount: a suction base below it and a short arm to the phone. */
+function createCarMount(position: Vector3, forward: Vector3): Group {
+  const mount = new Group()
+  const base = position.clone().setY(position.y - 0.16).addScaledVector(forward, -0.05)
+  const suction = part(new CylinderGeometry(0.035, 0.035, 0.01, 24), rubber, [base.x, base.y, base.z])
+  mount.add(suction, rod(base, position, 0.009, metal))
+  return mount
 }
 
 /** Devices lie in landscape; the lens sits at the origin. */

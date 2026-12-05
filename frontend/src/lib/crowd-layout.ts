@@ -43,12 +43,19 @@ export const MAX_CROWD_FIGURES = 60
 export const MAX_FEATURED_PEOPLE = 3
 
 const SUBJECT_CLEARANCE_M = 1.5
-const CAMERA_CLEARANCE_M = 1.5
+/** No figure stands this close to the lens, whichever way it faces. */
+const CAMERA_CLEARANCE_M = 2
+/** Inside the camera's field, nothing stands nearer than this, even past the subject's distance. */
+const NEAR_FIELD_M = 3
+/** Half the width of a figure, so a figure at the edge of the field still blocks no part of the view. */
+const FIGURE_RADIUS_M = 0.3
+/** Used when the field of view is not known: about a 60 degree frame. */
+const DEFAULT_FRAME_SLOPE = 0.58
 const PATH_CLEARANCE_M = 1.2
 /** A crowd figure stands clear of a featured silhouette by about one body width. */
 const FEATURED_CLEARANCE_M = 0.6
 const ATTEMPTS_PER_FIGURE = 20
-const HEIGHT_RANGE_M = [1.55, 1.9] as const
+const HEIGHT_RANGE_M = [1.6, 1.85] as const
 /** How far behind the subject a featured person stands, seen from the camera. */
 const FEATURED_DEPTH_M = 2.5
 const FEATURED_SPACING_M = 1.2
@@ -102,17 +109,36 @@ function distanceToPath(point: FloorPoint, path: readonly FloorPoint[]): number 
   return nearest
 }
 
-/** A point may hold a figure when it is clear of the subject, the camera, the operator's path and the featured people. */
+/**
+ * Whether a point stands in the camera's view between the lens and the subject, or in
+ * its near field, where it would block the shot.
+ */
+function blocksView(input: CrowdLayoutInput, point: FloorPoint): boolean {
+  const { subject, camera, frameSlope = DEFAULT_FRAME_SLOPE } = input
+  const forward = lineOfSight(camera, subject)
+  const offset = { x: point.x - camera.x, z: point.z - camera.z }
+  const along = offset.x * forward.x + offset.z * forward.z
+  const across = Math.abs(offset.x * -forward.z + offset.z * forward.x)
+  const reach = Math.max(distance(subject, camera), NEAR_FIELD_M)
+  return along > 0 && along < reach && across <= along * frameSlope + FIGURE_RADIUS_M
+}
+
+/**
+ * A point may hold a figure when it is clear of the subject, the lens, the operator's
+ * path, the featured people and the camera's view.
+ */
 function isOutsideClearZones(
-  { subject, camera, path = [] }: CrowdLayoutInput,
+  input: CrowdLayoutInput,
   featured: readonly FeaturedFigure[],
   point: FloorPoint
 ): boolean {
+  const { subject, camera, path = [] } = input
   return (
     distance(point, subject) >= SUBJECT_CLEARANCE_M &&
     distance(point, camera) >= CAMERA_CLEARANCE_M &&
     distanceToPath(point, path) >= PATH_CLEARANCE_M &&
-    featured.every((person) => distance(point, person) >= FEATURED_CLEARANCE_M)
+    featured.every((person) => distance(point, person) >= FEATURED_CLEARANCE_M) &&
+    !blocksView(input, point)
   )
 }
 

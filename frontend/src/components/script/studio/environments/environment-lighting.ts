@@ -2,6 +2,7 @@ import { Color, MathUtils, SRGBColorSpace, Vector3 } from 'three'
 import type { CoachEnvironment, CoachEnvironmentKind, SunRelation } from '@/lib/coach-environment'
 import { kelvinToRgb } from '@/lib/light-presets'
 import type { LightSource, Sky as SkyCondition, TimeOfDay } from '@/lib/shoot'
+import { ambientOverride, flatSkyOverride } from './environment-palette'
 
 /** The light and sky of one scene, in the studio's world space, for the kit of its place. */
 export type EnvironmentLighting = {
@@ -15,8 +16,11 @@ export type EnvironmentLighting = {
   sunIntensity: number
   /** Hard light from the sun or a window casts shadows; soft light does not. */
   castsShadows: boolean
+  /** Colour of the sky and bounce light; the night street overrides the Kelvin colour with its moonlit fill. */
   ambientColor: Color
   ambientIntensity: number
+  /** The street lamps' colour: the Kelvin colour of the light, kept even where the ambient light is cool. */
+  lampColor: Color
   /** Flat colour of the dome for overcast, fog and night; null when the sky model is drawn. */
   flatSky: Color | null
   /** Haze of the sky model: low for clear air, higher under thin cloud. */
@@ -24,19 +28,6 @@ export type EnvironmentLighting = {
 }
 
 const UP = new Vector3(0, 1, 0)
-const NIGHT_SKY = '#0b0f1a'
-const TWILIGHT_SKY = '#3f5375'
-/** Blue hour: the sun is between the horizon and this altitude below it. */
-const TWILIGHT_ALTITUDE = -6
-const OVERCAST_SKY = '#c4c9cf'
-/** Places with a sky dome: they see the sky from the outside or through their windows. */
-const SKY_DOME_KINDS: readonly CoachEnvironmentKind[] = ['outdoor', 'car_parked']
-const FLAT_SKY: Partial<Record<SkyCondition, string>> = {
-  overcast: OVERCAST_SKY,
-  rain: '#a9afb6',
-  fog: '#d6d9dc',
-  snow: '#dde2e8'
-}
 const TURBIDITY: Partial<Record<SkyCondition, number>> = { clear: 2, partly_cloudy: 6, unknown: 3 }
 const DEFAULT_TURBIDITY = 3
 
@@ -73,10 +64,10 @@ const AMBIENT_INTENSITY: Partial<Record<LightSource, number>> = {
   sky_open_shade: 1.3,
   blue: 1,
   sun_direct: 0.5,
-  golden: 0.7,
+  golden: 1.1,
   window: 0.5,
   kit: 0.5,
-  night_street: 0.14,
+  night_street: 0.5,
   night_practical: 0.14
 }
 const DEFAULT_AMBIENT_INTENSITY = 0.45
@@ -102,20 +93,7 @@ function relationBearing(relation: CoachEnvironment['sun']['relation']): number 
   return RELATION_BEARING[relation]
 }
 
-/** Dusk keeps a lit sky after the sun sets; the sky model would go almost black there. */
-function twilightSkyColour(altitude: number): string {
-  return altitude > TWILIGHT_ALTITUDE ? TWILIGHT_SKY : NIGHT_SKY
-}
-
-function flatSkyColour(
-  kind: CoachEnvironmentKind,
-  lightSource: LightSource,
-  sky: SkyCondition | null,
-  altitude: number
-): Color | null {
-  if (kind === 'night_street') return new Color(NIGHT_SKY)
-  if (altitude <= 0 && SKY_DOME_KINDS.includes(kind)) return new Color(twilightSkyColour(altitude))
-  const hex = (sky && FLAT_SKY[sky]) ?? (lightSource === 'sky_overcast' ? OVERCAST_SKY : null)
+function optionalColour(hex: string | null): Color | null {
   return hex ? new Color(hex) : null
 }
 
@@ -129,17 +107,19 @@ export function environmentLighting(environment: CoachEnvironment, lensForward: 
   const altitude = sun.altitude ?? DEFAULT_ALTITUDE[timeOfDay]
   const sunVisible = altitude > 0
   const sunIntensity = sunVisible ? (SUN_INTENSITY[lightSource] ?? 0) : 0
+  const kelvin = kelvinColor(lightPreset.kelvin.planning)
   return {
     kind,
     sky,
     sunDirection: sunDirection(altitude, relationBearing(sun.relation), lensForward),
     sunVisible,
-    sunColor: kelvinColor(lightPreset.kelvin.planning),
+    sunColor: kelvin.clone(),
     sunIntensity,
     castsShadows: sunIntensity > 0 && SHADOWED_SOURCES.includes(lightSource),
-    ambientColor: kelvinColor(lightPreset.kelvin.planning),
+    ambientColor: optionalColour(ambientOverride(kind, lightSource)) ?? kelvin.clone(),
     ambientIntensity: AMBIENT_INTENSITY[lightSource] ?? DEFAULT_AMBIENT_INTENSITY,
-    flatSky: flatSkyColour(kind, lightSource, sky, altitude),
+    lampColor: kelvin.clone(),
+    flatSky: optionalColour(flatSkyOverride(kind, lightSource, sky, altitude)),
     turbidity: (sky && TURBIDITY[sky]) ?? DEFAULT_TURBIDITY
   }
 }

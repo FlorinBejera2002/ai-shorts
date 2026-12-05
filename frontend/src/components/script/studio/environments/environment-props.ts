@@ -1,7 +1,6 @@
 import {
   BackSide,
   BoxGeometry,
-  Color,
   DirectionalLight,
   DoubleSide,
   Group,
@@ -24,8 +23,8 @@ const SHADOW_MAP_SIZE = 1024
 const SHADOW_REACH = 4
 const GROUND_SIZE = 400
 const DOME_RADIUS = 250
-/** The bounce from the ground, which fills the shadows of the set. */
-const GROUND_BOUNCE = new Color('#6f675e')
+/** The default bounce from the ground, which fills the shadows of a set that does not choose its own. */
+const DEFAULT_GROUND_BOUNCE = '#6f675e'
 
 /** A solid block that casts and takes shadows. */
 export function block(size: Vec3, colour: string, position: Vec3): Mesh {
@@ -108,14 +107,18 @@ export function placeSun(sun: DirectionalLight, lighting: EnvironmentLighting, d
   sun.castShadow = lighting.castsShadows
 }
 
-/** The sky and bounce light that fill the set where the sun does not reach. */
-export function createAmbientLight(): HemisphereLight {
-  return new HemisphereLight('#ffffff', GROUND_BOUNCE, 0)
+/**
+ * The sky and bounce light that fill the set where the sun does not reach. The ground
+ * colour is the bounce from the set's floor and walls, so a set picks its own.
+ */
+export function createAmbientLight(groundBounce: string = DEFAULT_GROUND_BOUNCE): HemisphereLight {
+  return new HemisphereLight('#ffffff', groundBounce, 0)
 }
 
-export function placeAmbient(light: HemisphereLight, lighting: EnvironmentLighting) {
+/** Sets the fill from the lighting; a set that bounces more light than most passes a boost. */
+export function placeAmbient(light: HemisphereLight, lighting: EnvironmentLighting, boost = 1) {
   light.color.copy(lighting.ambientColor)
-  light.intensity = lighting.ambientIntensity
+  light.intensity = lighting.ambientIntensity * boost
 }
 
 /** The sky around the set: the sky model, or a flat dome for overcast and night. */

@@ -64,6 +64,7 @@ export function FilmingStage({
           overlay={scene.text_overlay}
           view="camera"
           visualization={visualization}
+          rig={scene.shoot?.motion.rig}
           sceneMotion={sceneMotion}
         />
       )}

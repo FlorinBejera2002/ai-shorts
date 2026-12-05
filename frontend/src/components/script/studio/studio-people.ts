@@ -7,9 +7,10 @@ import {
   type SetBounds,
   layoutCrowd
 } from '@/lib/crowd-layout'
-import { CapsuleGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import type { SetKind } from './environments/environment-kit'
 import { StudioCrowd } from './studio-crowd'
+import { createFigureGeometry, figureScale } from './studio-figure'
 
 /** What one scene puts in the set, measured in the set's frame: the person stands at the origin. */
 export type PeopleScene = {
@@ -35,20 +36,14 @@ export const SET_CROWD_BOUNDS: Record<SetKind, SetBounds> = {
   public_interior: { minX: -3.2, maxX: 3.2, minZ: -1.6, maxZ: 0.8 }
 }
 
-/** A featured person is a dark silhouette: a capsule without a face, as tall as an adult. */
+/** A featured person is a dark silhouette of the neutral figure, as tall as an adult. */
 const SILHOUETTE_COLOUR = '#1c2029'
 const SILHOUETTE_HEIGHT_M = 1.75
-const SILHOUETTE_RADIUS_M = 0.22
-const SILHOUETTE_BODY_M = SILHOUETTE_HEIGHT_M - 2 * SILHOUETTE_RADIUS_M
-/** The second presenter is a neutral capsule of a presenter's height, beside the first. */
-const PRESENTER_COLOUR = '#6d7480'
+/** The second presenter is a neutral figure of a presenter's height, beside the first. */
+const PRESENTER_COLOUR = '#8f98a6'
 const PRESENTER_HEIGHT_M = 1.58
-const PRESENTER_RADIUS_M = 0.2
-const PRESENTER_BODY_M = PRESENTER_HEIGHT_M - 2 * PRESENTER_RADIUS_M
 /** Metres to the camera's right, between the two presenters' centres. */
 const SECOND_PRESENTER_SIDE_M = 0.8
-/** Segments of a capsule: around its axis, and across each rounded cap. */
-const CAPSULE_SEGMENTS = { radial: 10, cap: 4 }
 
 /**
  * The people of one set: the crowd and the featured silhouettes, in the set's
@@ -58,12 +53,7 @@ const CAPSULE_SEGMENTS = { radial: 10, cap: 4 }
 export class StudioPeople {
   readonly root = new Group()
   private readonly crowd: StudioCrowd
-  private readonly silhouetteGeometry = new CapsuleGeometry(
-    SILHOUETTE_RADIUS_M,
-    SILHOUETTE_BODY_M,
-    CAPSULE_SEGMENTS.cap,
-    CAPSULE_SEGMENTS.radial
-  )
+  private readonly silhouetteGeometry: BufferGeometry = createFigureGeometry()
   private readonly silhouetteMaterial = new MeshStandardMaterial({ color: SILHOUETTE_COLOUR, roughness: 0.9 })
   private readonly silhouettes: Mesh[]
   /** The scene the figures were laid out for; the layout is redone only when it changes. */
@@ -73,6 +63,7 @@ export class StudioPeople {
     this.crowd = new StudioCrowd()
     this.silhouettes = Array.from({ length: MAX_FEATURED_PEOPLE }, () => {
       const mesh = new Mesh(this.silhouetteGeometry, this.silhouetteMaterial)
+      mesh.scale.setScalar(figureScale(SILHOUETTE_HEIGHT_M))
       mesh.visible = false
       return mesh
     })
@@ -105,7 +96,7 @@ export class StudioPeople {
     this.silhouettes.forEach((mesh, index) => {
       const person = layout.featured[index]
       mesh.visible = person !== undefined
-      if (person) mesh.position.set(person.x, SILHOUETTE_HEIGHT_M / 2, person.z)
+      if (person) mesh.position.set(person.x, 0, person.z)
     })
   }
 
@@ -124,13 +115,10 @@ export class StudioPeople {
   }
 }
 
-/** The second presenter: a neutral capsule, not a likeness of anyone. */
+/** The second presenter: a neutral figure, not a likeness of anyone. */
 export function createSecondPresenter(): Mesh {
-  const mesh = new Mesh(
-    new CapsuleGeometry(PRESENTER_RADIUS_M, PRESENTER_BODY_M, CAPSULE_SEGMENTS.cap, CAPSULE_SEGMENTS.radial),
-    new MeshStandardMaterial({ color: PRESENTER_COLOUR, roughness: 0.75 })
-  )
-  mesh.position.y = PRESENTER_HEIGHT_M / 2
+  const mesh = new Mesh(createFigureGeometry(), new MeshStandardMaterial({ color: PRESENTER_COLOUR, roughness: 0.75 }))
+  mesh.scale.setScalar(figureScale(PRESENTER_HEIGHT_M))
   mesh.castShadow = true
   mesh.visible = false
   return mesh
@@ -144,7 +132,7 @@ export function placeSecondPresenter(presenter: Mesh, person: Vector3, cameraRig
   const side = new Vector3(cameraRight.x, 0, cameraRight.z)
   if (side.lengthSq() > 0) side.normalize()
   presenter.position.copy(person).addScaledVector(side, SECOND_PRESENTER_SIDE_M)
-  presenter.position.y = PRESENTER_HEIGHT_M / 2
+  presenter.position.y = 0
 }
 
 /** Whether two scenes lay out the same people: only the fields the layout reads are compared. */

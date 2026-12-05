@@ -4,6 +4,7 @@ import { LoadingIndicator } from '@/components/ui/loading-indicator'
 import type { CameraViewMode, CameraVisualization } from '@/lib/camera-visualization'
 import type { CoachEnvironment } from '@/lib/coach-environment'
 import { FULL_FRAME_BUDGET, type FrameBudget, type FrameQuality, recordFrame } from '@/lib/frame-budget'
+import type { Rig } from '@/lib/shoot'
 import { useLocale } from 'next-intl'
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { StudioFallback } from './studio-fallback'
@@ -25,6 +26,8 @@ type StudioViewProps = {
   measures?: boolean
   /** The place filmed. Absent for the studio. */
   environment?: CoachEnvironment
+  /** The rig that holds the device; a tripod is drawn when absent. */
+  rig?: Rig
   /** The walked route of a moving camera, drawn in the director and plan views. */
   motion?: OperatorMotion
   /** Omitted for thumbnails, whose control already has a name. */
@@ -42,6 +45,7 @@ export function StudioView({
   measures = false,
   environment,
   motion,
+  rig,
   label,
   errorLabel,
   children
@@ -49,7 +53,7 @@ export function StudioView({
   const kind = environment?.kind ?? 'studio'
   const { status, renderer, unsupported } = useStudio(visualization.scene.presenter, kind)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  useStudioDraw(canvasRef, renderer, kind === 'studio', { visualization, view, seconds, measures, environment, motion })
+  useStudioDraw(canvasRef, renderer, kind === 'studio', { visualization, view, seconds, measures, environment, motion, rig })
   const aspect = view === 'camera' ? visualization.scene.frameAspect : undefined
   const showPlan = status === 'failed' && unsupported
 
@@ -95,7 +99,7 @@ function StudioStatus({ status, label, errorLabel }: { status: StudioStatusKind;
 
 type StudioStatusKind = ReturnType<typeof useStudio>['status']
 type StudioRenderer = NonNullable<ReturnType<typeof useStudio>['renderer']>
-type DrawInput = Pick<StudioViewProps, 'visualization' | 'view' | 'environment' | 'motion'> & {
+type DrawInput = Pick<StudioViewProps, 'visualization' | 'view' | 'environment' | 'motion' | 'rig'> & {
   seconds: number
   measures: boolean
 }
@@ -105,7 +109,7 @@ function useStudioDraw(
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
   renderer: StudioRenderer | null | undefined,
   isStudio: boolean,
-  { visualization, view, seconds, measures, environment, motion }: DrawInput
+  { visualization, view, seconds, measures, environment, motion, rig }: DrawInput
 ) {
   const locale = useLocale()
   const { width, height } = useCanvasSize(canvasRef, isStudio)
@@ -120,11 +124,12 @@ function useStudioDraw(
       measures,
       locale,
       environment,
+      rig,
       motion,
       quality
     })
     reportDraw(started)
-  }, [canvasRef, renderer, width, height, visualization, view, seconds, measures, locale, environment, motion, quality, reportDraw])
+  }, [canvasRef, renderer, width, height, visualization, view, seconds, measures, locale, environment, motion, rig, quality, reportDraw])
 }
 
 /**
