@@ -167,30 +167,176 @@ export const SHOOT_CATALOG = {
     subject_x: [-6, 6],
     subject_z: [-6, 6]
   },
+  rigLimits: {
+    tripod: {
+      maxAngleDegPerS: 30
+    },
+    handheld: {
+      maxSpeedMps: 1
+    },
+    gimbal: {
+      maxSpeedMps: 1.5,
+      maxAngleDegPerS: 60
+    },
+    selfie_stick: {
+      maxSpeedMps: 0.9
+    },
+    slider: {
+      maxSpeedMps: 0.3
+    },
+    chest_mount: {
+      maxSpeedMps: 1.2
+    }
+  },
   presets: {
-    static_tripod: { operator: 'none', rigs: ['tripod', 'fixed_stand'], groups: ['indoor', 'vehicle', 'outdoor'] },
-    subject_walk_fixed_camera: { operator: 'self', rigs: ['tripod'], groups: ['indoor', 'outdoor'] },
-    walk_selfie: { operator: 'self', rigs: ['selfie_stick', 'handheld'], groups: ['indoor', 'outdoor'] },
-    handheld_stand_drift: { operator: 'self', rigs: ['handheld'], groups: ['indoor', 'vehicle', 'outdoor'] },
-    helper_push_in: { operator: 'helper', rigs: ['handheld', 'gimbal', 'slider'], groups: ['indoor', 'outdoor'] },
-    helper_pull_out: { operator: 'helper', rigs: ['handheld', 'gimbal', 'slider'], groups: ['indoor', 'outdoor'] },
-    helper_side_track: { operator: 'helper', rigs: ['handheld', 'gimbal', 'slider'], groups: ['indoor', 'outdoor'] },
-    helper_follow_behind: { operator: 'helper', rigs: ['handheld', 'gimbal'], groups: ['indoor', 'outdoor'] },
+    static_tripod: {
+      operator: 'none',
+      rigs: ['tripod', 'fixed_stand'],
+      groups: ['indoor', 'vehicle', 'outdoor']
+    },
+    subject_walk_fixed_camera: {
+      operator: 'self',
+      rigs: ['tripod'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        minDistanceM: 2,
+        maxDistanceM: 4,
+        maxSpeedMps: 1.6
+      }
+    },
+    walk_selfie: {
+      operator: 'self',
+      rigs: ['selfie_stick', 'handheld'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        maxSpeedMps: 0.9
+      }
+    },
+    handheld_stand_drift: {
+      operator: 'self',
+      rigs: ['handheld'],
+      groups: ['indoor', 'vehicle', 'outdoor']
+    },
+    helper_push_in: {
+      operator: 'helper',
+      rigs: ['handheld', 'gimbal', 'slider'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        minDistanceM: 1.5,
+        maxDistanceM: 3,
+        minDurationS: 3,
+        maxDurationS: 6
+      }
+    },
+    helper_pull_out: {
+      operator: 'helper',
+      rigs: ['handheld', 'gimbal', 'slider'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        minDistanceM: 1.5,
+        maxDistanceM: 3,
+        minDurationS: 3,
+        maxDurationS: 6
+      }
+    },
+    helper_side_track: {
+      operator: 'helper',
+      rigs: ['handheld', 'gimbal', 'slider'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        minDistanceM: 2,
+        maxDistanceM: 3
+      }
+    },
+    helper_follow_behind: {
+      operator: 'helper',
+      rigs: ['handheld', 'gimbal'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        minDistanceM: 2.5,
+        maxDistanceM: 3
+      }
+    },
     helper_lead: {
       operator: 'helper',
       rigs: ['handheld', 'gimbal'],
       groups: [],
-      places: ['studio', 'home', 'office']
+      places: ['studio', 'home', 'office'],
+      limits: {
+        privateOnly: true
+      }
     },
-    helper_orbit: { operator: 'helper', rigs: ['handheld', 'gimbal'], groups: ['indoor', 'outdoor'] },
-    tripod_pan: { operator: 'helper', rigs: ['tripod'], groups: ['indoor', 'vehicle', 'outdoor'] },
-    tripod_tilt: { operator: 'helper', rigs: ['tripod'], groups: ['indoor', 'vehicle', 'outdoor'] },
-    lens_zoom: { operator: 'helper', rigs: ['tripod', 'handheld'], groups: ['indoor', 'vehicle', 'outdoor'] },
-    slider_dolly: { operator: 'helper', rigs: ['slider'], groups: ['indoor', 'outdoor'] },
-    chest_pov_walk: { operator: 'self', rigs: ['chest_mount'], groups: ['indoor', 'outdoor'] },
-    handoff: { operator: 'two_helpers', rigs: ['handheld'], groups: ['indoor', 'outdoor'] },
-    whip_pan: { operator: 'self', rigs: ['gimbal', 'chest_mount'], groups: ['indoor', 'outdoor'], optIn: true },
-    car_parked_passenger: { operator: 'none', rigs: ['car_mount'], groups: [], places: ['car_parked'] },
+    helper_orbit: {
+      operator: 'helper',
+      rigs: ['handheld', 'gimbal'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        minDistanceM: 2,
+        maxDistanceM: 3,
+        minAngleDeg: 60,
+        maxAngleDeg: 180
+      }
+    },
+    tripod_pan: {
+      operator: 'helper',
+      rigs: ['tripod'],
+      groups: ['indoor', 'vehicle', 'outdoor'],
+      limits: {
+        minAngleDeg: 15,
+        maxAngleDeg: 30,
+        maxAngleDegPerS: 30
+      }
+    },
+    tripod_tilt: {
+      operator: 'helper',
+      rigs: ['tripod'],
+      groups: ['indoor', 'vehicle', 'outdoor'],
+      limits: {
+        minAngleDeg: 15,
+        maxAngleDeg: 30,
+        maxAngleDegPerS: 20
+      }
+    },
+    lens_zoom: {
+      operator: 'helper',
+      rigs: ['tripod', 'handheld'],
+      groups: ['indoor', 'vehicle', 'outdoor']
+    },
+    slider_dolly: {
+      operator: 'helper',
+      rigs: ['slider'],
+      groups: ['indoor', 'outdoor']
+    },
+    chest_pov_walk: {
+      operator: 'self',
+      rigs: ['chest_mount'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        minDistanceM: 2,
+        maxDistanceM: 2,
+        maxSpeedMps: 1.2
+      }
+    },
+    handoff: {
+      operator: 'two_helpers',
+      rigs: ['handheld'],
+      groups: ['indoor', 'outdoor']
+    },
+    whip_pan: {
+      operator: 'self',
+      rigs: ['gimbal', 'chest_mount'],
+      groups: ['indoor', 'outdoor'],
+      limits: {
+        maxAngleDegPerS: 200
+      },
+      optIn: true
+    },
+    car_parked_passenger: {
+      operator: 'none',
+      rigs: ['car_mount'],
+      groups: [],
+      places: ['car_parked']
+    },
     custom: {
       operator: 'none',
       rigs: ['tripod', 'handheld', 'gimbal', 'selfie_stick', 'slider', 'chest_mount', 'car_mount', 'fixed_stand'],
@@ -281,6 +427,8 @@ export type ShootMotion = {
   lens: PhoneLens
   stabilisation: Stabilisation
   keyframes?: ShootKeyframe[]
+  /** Set when the move cannot be made on the rig and the shot fell back to a static tripod. */
+  reason?: 'equipment'
 }
 
 /** The shoot block of one scene. The derived flags are computed, never sent by the model. */
@@ -497,6 +645,65 @@ export function availableOperator(production: Production | undefined): OperatorK
 
 const PRESET_IDS = Object.keys(SHOOT_CATALOG.presets) as PresetId[]
 
+/** Motion ranges of a preset or rig. A missing or zero value is not enforced, as on the server. */
+type MotionLimits = Partial<{
+  minDistanceM: number
+  maxDistanceM: number
+  minAngleDeg: number
+  maxAngleDeg: number
+  minDurationS: number
+  maxDurationS: number
+  maxSpeedMps: number
+  maxAngleDegPerS: number
+  privateOnly: boolean
+}>
+
+type RigLimit = Partial<{ maxSpeedMps: number; maxAngleDegPerS: number }>
+
+/** Seconds a motion takes when the scene does not say (the scene's own default). */
+const DEFAULT_MOTION_SECONDS = 5
+
+function presetLimits(presetId: PresetId): MotionLimits {
+  return (SHOOT_CATALOG.presets[presetId] as { limits?: MotionLimits }).limits ?? {}
+}
+
+function rigLimit(rig: Rig): RigLimit {
+  return (SHOOT_CATALOG.rigLimits as Partial<Record<Rig, RigLimit>>)[rig] ?? {}
+}
+
+/** Keeps a value between its bounds. A zero or missing bound is not enforced. */
+function limitTo(value: number, lower = 0, upper = 0): number {
+  let fitted = value
+  if (lower > 0) fitted = Math.max(fitted, lower)
+  if (upper > 0) fitted = Math.min(fitted, upper)
+  return fitted
+}
+
+/** The lower of two limits, where a missing or zero limit means none. Zero means no cap. */
+function lowestLimit(presetLimit: number | undefined, rigCap: number | undefined): number {
+  const caps = [presetLimit, rigCap].filter((cap): cap is number => cap !== undefined && cap > 0)
+  return caps.length > 0 ? Math.min(...caps) : 0
+}
+
+/** Presets without limits are static or custom shots, and rig caps never reach them. */
+function motionCap(presetId: PresetId, rig: Rig, pick: (limits: MotionLimits | RigLimit) => number | undefined): number {
+  const limits = presetLimits(presetId)
+  if (Object.keys(limits).length === 0) return 0
+  return lowestLimit(pick(limits), pick(rigLimit(rig)))
+}
+
+/** Reduces an amount that cannot be covered at the rate within the seconds, rounded to thousandths. */
+function capRate(amount: number, rate: number, seconds: number): number {
+  if (rate <= 0 || seconds <= 0 || amount <= rate * seconds) return amount
+  return Math.round(rate * seconds * 1000) / 1000
+}
+
+/** A preset's seconds kept inside its range. */
+export function fitMotionDuration(presetId: PresetId, seconds: number): number {
+  const limits = presetLimits(presetId)
+  return limitTo(seconds, limits.minDurationS, limits.maxDurationS)
+}
+
 function presetAllowedAt(presetId: PresetId, place: ShootPlace): boolean {
   const preset: { places?: readonly string[]; groups: readonly string[] } = SHOOT_CATALOG.presets[presetId]
   return preset.places?.includes(place) === true || preset.groups.includes(placeGroup(place))
@@ -519,14 +726,18 @@ function isSelfie(presetId: PresetId, rig: Rig): boolean {
 
 type MotionContext = {
   place: ShootPlace
+  public: boolean
   available: OperatorKind
   avoidSelfie: boolean
   keyframes: number
+  /** Seconds the scene lasts; a motion's distance and angle are fitted to it. */
+  seconds: number
 }
 
 function presetFits(presetId: PresetId, context: MotionContext): boolean {
   const preset = SHOOT_CATALOG.presets[presetId]
   if ('optIn' in preset && preset.optIn) return false
+  if (presetLimits(presetId).privateOnly === true && context.public) return false
   if (!presetAllowedAt(presetId, context.place)) return false
   if (operatorRank(preset.operator) > operatorRank(context.available)) return false
   return !('keyframes' in preset && preset.keyframes) || context.keyframes > 0
@@ -564,11 +775,17 @@ function normalizeOperatorKind(value: unknown, presetOperator: OperatorKind, ava
   return kind
 }
 
-function normalizeMotionParams(value: unknown): ShootMotion['params'] {
+/** Clamps the move to the catalog ranges, then to the preset's ranges and what the rig covers in the seconds. */
+function normalizeMotionParams(value: unknown, presetId: PresetId, rig: Rig, seconds: number): ShootMotion['params'] {
   const raw = asRecord(value)
+  const limits = presetLimits(presetId)
+  const distance = clamp(numberOr(raw.distance_m, 0), SHOOT_CATALOG.motionLimits.distance_m)
+  const angle = clamp(numberOr(raw.angle_deg, 0), SHOOT_CATALOG.motionLimits.angle_deg)
+  const speed = motionCap(presetId, rig, (item) => item.maxSpeedMps)
+  const turn = motionCap(presetId, rig, (item) => item.maxAngleDegPerS)
   return {
-    distance_m: clamp(numberOr(raw.distance_m, 0), SHOOT_CATALOG.motionLimits.distance_m),
-    angle_deg: clamp(numberOr(raw.angle_deg, 0), SHOOT_CATALOG.motionLimits.angle_deg),
+    distance_m: capRate(limitTo(distance, limits.minDistanceM, limits.maxDistanceM), speed, seconds),
+    angle_deg: capRate(limitTo(angle, limits.minAngleDeg, limits.maxAngleDeg), turn, seconds),
     side: oneOf(SHOOT_CATALOG.sides, raw.side, SHOOT_CATALOG.defaults.side)
   }
 }
@@ -592,7 +809,7 @@ function normalizeMotion(value: unknown, place: ShootPlace, context: Omit<Motion
   const motion: ShootMotion = {
     version: 1,
     preset: presetId,
-    params: normalizeMotionParams(raw.params),
+    params: normalizeMotionParams(raw.params, presetId, rig, fitMotionDuration(presetId, context.seconds)),
     rig,
     operator: { kind, count: SHOOT_CATALOG.operatorHelpers[kind] },
     lens: oneOf(SHOOT_CATALOG.phoneLenses, raw.lens, SHOOT_CATALOG.defaults.lens),
@@ -736,7 +953,12 @@ function derivedShootFlags(facts: DerivedFacts): Pick<
  * A scene's shoot block checked against the plan. `sceneLighting` is the
  * scene's old `lighting` token, which still maps to a light source.
  */
-export function normalizeShoot(value: unknown, production: Production | undefined, sceneLighting?: unknown): Shoot {
+export function normalizeShoot(
+  value: unknown,
+  production: Production | undefined,
+  sceneLighting?: unknown,
+  seconds: number = DEFAULT_MOTION_SECONDS
+): Shoot {
   const raw = asRecord(value)
   const { location, id: locationId } = resolveLocation(production, raw.location_id)
   const group = placeGroup(location.place)
@@ -748,6 +970,8 @@ export function normalizeShoot(value: unknown, production: Production | undefine
   const bystanders = oneOf(allowedBystanders(production), subjects.bystanders, SHOOT_CATALOG.defaults.bystanders)
   const minor = subjects.minor_present === true || production?.talent_minor === true
   const motion = normalizeMotion(raw.motion, location.place, {
+    public: location.public,
+    seconds,
     available: availableOperator(production),
     avoidSelfie: bystanders === 'featured' || location.crowd === 'busy'
   })

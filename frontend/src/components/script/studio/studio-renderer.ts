@@ -1,4 +1,4 @@
-import type { CameraVisualization, CameraViewMode, Vec3 } from '@/lib/camera-visualization'
+import type { CameraVisualization, CameraViewMode } from '@/lib/camera-visualization'
 import type { CoachEnvironment } from '@/lib/coach-environment'
 import type { Presenter } from '@/lib/filming-setup'
 import {
@@ -33,6 +33,8 @@ import { StudioCharacter } from './studio-character'
 import { StudioEnvironment } from './studio-environment'
 import { OCTABOX, createRig, createSoftbox } from './studio-gear'
 import { StudioMeasures } from './studio-measures'
+import { type OperatorMotion, StudioOperator } from './studio-operator'
+import { toStudio } from './studio-space'
 import { TABLE, createBackdrop, createTable, disposeProps } from './studio-props'
 
 export type StudioShot = {
@@ -46,10 +48,10 @@ export type StudioShot = {
   locale: string
   /** The place filmed; absent for the studio. */
   environment?: CoachEnvironment
+  /** The walked route of a moving camera; absent for a still camera. */
+  motion?: OperatorMotion
 }
 
-/** The scene model looks along +z; three.js looks along -z. */
-const toStudio = ({ x, y, z }: Vec3) => new Vector3(x, y, -z)
 /** Far plane of the studio camera; a set's sky lies further away, so its camera sees further. */
 const STUDIO_FAR = 80
 const SET_FAR = 400
@@ -96,6 +98,7 @@ export class StudioRenderer {
   private equipmentPlacement = ''
   private readonly measures = new StudioMeasures()
   private readonly environment = new StudioEnvironment()
+  private readonly operator = new StudioOperator()
   /** The view being drawn shows a set rather than the studio. */
   private inSet = false
   private readonly roomLight: Texture
@@ -119,7 +122,14 @@ export class StudioRenderer {
     this.key.shadow.camera.near = 0.5
     this.key.shadow.camera.far = 9
     this.scene.add(this.key, this.key.target, this.area, this.rim, this.rim.target)
-    this.scene.add(this.backdrop, this.table, this.equipment, this.measures.group, this.environment.root)
+    this.scene.add(
+      this.backdrop,
+      this.table,
+      this.equipment,
+      this.operator.root,
+      this.measures.group,
+      this.environment.root
+    )
   }
 
   /** Puts a place's set on the scene; resolves once it can be drawn. */
@@ -167,7 +177,7 @@ export class StudioRenderer {
   }
 
   private arrange(shot: StudioShot) {
-    const { visualization, view, seconds, measures, locale, environment } = shot
+    const { visualization, view, seconds, measures, locale, environment, motion } = shot
     const { scene } = visualization
     const person = toStudio(scene.subjectPosition)
     person.z -= scene.subjectAdvance
@@ -194,6 +204,12 @@ export class StudioRenderer {
     this.equipment.visible = view !== 'camera'
     this.measures.group.visible = this.equipment.visible && measures
     if (this.equipment.visible) this.placeEquipment(visualization, chest, locale)
+    this.operator.root.visible = motion !== undefined && this.equipment.visible
+    if (motion) {
+      this.operator.setRoute(motion.path)
+      this.operator.setLabel(motion.label)
+      this.operator.place(visualization.camera, seconds, motion.walking)
+    }
   }
 
   /** The studio's own light: a softbox in front of the person, with an edge light behind. */

@@ -1,6 +1,7 @@
 package scripts
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"strings"
@@ -27,8 +28,10 @@ type shootFacts struct {
 // motionInputs are the production limits a scene's motion must fit.
 type motionInputs struct {
 	place       string
+	public      bool
 	available   string
 	avoidSelfie bool
+	duration    float64
 }
 
 // shootSubjects is the subjects block of a scene in typed form.
@@ -42,11 +45,13 @@ type motionBlock struct {
 	data     map[string]any
 	rig      string
 	operator string
+	duration float64
 }
 
 // normalizeShoot returns a scene's shoot block checked against the production
-// plan. Derived flags are computed here; the model never sends them.
-func normalizeShoot(raw map[string]any, production *Production, legacyLighting string, counter *replacements) map[string]any {
+// plan, and the scene's duration fitted to its motion. Derived flags are computed
+// here; the model never sends them.
+func normalizeShoot(raw map[string]any, production *Production, legacyLighting string, duration float64, counter *replacements) (map[string]any, float64) {
 	location, locationID := resolveLocation(production, raw["location_id"], counter)
 	group := placeGroup(location.Place)
 	time := normalizeTimeOfDay(raw["time_of_day"], group, production, counter)
@@ -54,8 +59,10 @@ func normalizeShoot(raw map[string]any, production *Production, legacyLighting s
 	subjects := normalizeSubjects(childMap(raw, "subjects"), talentMinor(production), allowedBystanders(production), counter)
 	motion := normalizeMotion(childMap(raw, "motion"), motionInputs{
 		place:       location.Place,
+		public:      location.Public,
 		available:   availableOperator(production),
 		avoidSelfie: subjects.bystanders == "featured" || location.Crowd == "busy",
+		duration:    duration,
 	}, counter)
 	shoot := map[string]any{
 		"location_id": locationID,
@@ -83,7 +90,7 @@ func normalizeShoot(raw map[string]any, production *Production, legacyLighting s
 	for key, value := range derivedShootFlags(facts) {
 		shoot[key] = value
 	}
-	return shoot
+	return shoot, motion.duration
 }
 
 func childMap(raw map[string]any, key string) map[string]any {
@@ -241,8 +248,13 @@ func availableOperator(production *Production) string {
 	return "none"
 }
 
+// motionReasonEquipment marks a move that the rig cannot make, so it became a static tripod shot.
+const motionReasonEquipment = "equipment"
+
 // normalizeMotion keeps a preset that the place, operators, rig and keyframes
 // allow. Anything else falls back to a static tripod shot (or the car preset).
+// A move whose speed or turn rate is beyond the rig falls back to a static tripod
+// shot with the equipment reason, which the set-up card shows.
 func normalizeMotion(raw map[string]any, in motionInputs, counter *replacements) motionBlock {
 	presetID := counter.choice(raw["preset"], presetIDs, catalog.PresetFallback.Default)
 	keyframes := normalizeKeyframes(raw["keyframes"], counter)
@@ -258,32 +270,116 @@ func normalizeMotion(raw map[string]any, in motionInputs, counter *replacements)
 		preset = catalog.Presets[presetID]
 		rig = preset.Rigs[0]
 	}
+	duration := fitDuration(in.duration, preset, counter)
+	params, onRig := normalizeMotionParams(childMap(raw, "params"), preset, rig, duration, counter)
+	if !onRig {
+		return equipmentFallback(raw, in, counter)
+	}
 	kind := normalizeOperatorKind(childMap(raw, "operator"), preset, in.available, counter)
-	data := map[string]any{
+	data := motionData(presetID, rig, params, kind, raw, counter)
+	if preset.Keyframes {
+		data["keyframes"] = keyframes
+	}
+	return motionBlock{data: data, rig: rig, operator: kind, duration: duration}
+}
+
+// equipmentFallback is the static tripod shot of a move the rig cannot make. Its
+// replacement is already counted by the parameter check that failed.
+func equipmentFallback(raw map[string]any, in motionInputs, counter *replacements) motionBlock {
+	presetID := catalog.PresetFallback.Default
+	preset := catalog.Presets[presetID]
+	rig := preset.Rigs[0]
+	params, _ := normalizeMotionParams(childMap(raw, "params"), preset, rig, in.duration, counter)
+	kind := normalizeOperatorKind(childMap(raw, "operator"), preset, in.available, counter)
+	data := motionData(presetID, rig, params, kind, raw, counter)
+	data["reason"] = motionReasonEquipment
+	return motionBlock{data: data, rig: rig, operator: kind, duration: in.duration}
+}
+
+// motionData is the stored motion block that every preset shares.
+func motionData(presetID, rig string, params map[string]any, kind string, raw map[string]any, counter *replacements) map[string]any {
+	return map[string]any{
 		"version":       1,
 		"preset":        presetID,
-		"params":        normalizeMotionParams(childMap(raw, "params"), counter),
+		"params":        params,
 		"rig":           rig,
 		"operator":      map[string]any{"kind": kind, "count": catalog.OperatorHelpers[kind]},
 		"lens":          counter.choice(raw["lens"], catalog.PhoneLenses, catalog.Defaults.Lens),
 		"stabilisation": counter.choice(raw["stabilisation"], catalog.Stabilisation, defaultStabilisation(rig)),
 	}
-	if preset.Keyframes {
-		data["keyframes"] = keyframes
-	}
-	return motionBlock{data: data, rig: rig, operator: kind}
 }
 
 // presetFits checks one preset against the place, operators and keyframe rules.
-// Walking presets are absent from vehicles, and whip pans stay off until enabled.
+// Walking presets are absent from vehicles, whip pans stay off until enabled, and
+// private-only presets (a helper leading the creator) never run in a public place.
 func presetFits(preset presetCatalog, in motionInputs, keyframes int) bool {
 	if preset.OptIn {
+		return false
+	}
+	if preset.Limits.PrivateOnly && in.public {
 		return false
 	}
 	if !presetAllowedAt(preset, in.place) || operatorRank(preset.Operator) > operatorRank(in.available) {
 		return false
 	}
 	return !preset.Keyframes || keyframes > 0
+}
+
+// limitTo keeps a value between a lower and an upper bound. A zero bound is not enforced.
+func limitTo(value, lower, upper float64) float64 {
+	if lower > 0 {
+		value = math.Max(value, lower)
+	}
+	if upper > 0 {
+		value = math.Min(value, upper)
+	}
+	return value
+}
+
+// fitDuration keeps a motion's seconds inside its preset's range, counting a change.
+// A scene without a duration keeps none, so the motion is not fitted to a length it does not have.
+func fitDuration(seconds float64, preset presetCatalog, counter *replacements) float64 {
+	if seconds <= 0 {
+		return seconds
+	}
+	fitted := limitTo(seconds, preset.Limits.MinDurationS, preset.Limits.MaxDurationS)
+	if fitted != seconds {
+		counter.count++
+	}
+	return fitted
+}
+
+// speedCap is the fastest the camera may travel for a preset on a rig, in m/s.
+// Zero means no cap. Presets without limits are static and never capped.
+func speedCap(preset presetCatalog, rig string) float64 {
+	return lowestPositive(preset.Limits.MaxSpeedMps, catalog.RigLimits[rig].MaxSpeedMps, preset.Limits != motionLimits{})
+}
+
+// angleRateCap is the fastest a pan or tilt may turn for a preset on a rig, in degrees per second.
+func angleRateCap(preset presetCatalog, rig string) float64 {
+	return lowestPositive(preset.Limits.MaxAngleDegPS, catalog.RigLimits[rig].MaxAngleDegPS, preset.Limits != motionLimits{})
+}
+
+func lowestPositive(presetLimit, rigLimit float64, limited bool) float64 {
+	if !limited {
+		return 0
+	}
+	switch {
+	case presetLimit <= 0:
+		return rigLimit
+	case rigLimit <= 0:
+		return presetLimit
+	}
+	return math.Min(presetLimit, rigLimit)
+}
+
+// capRate reduces an amount so that it is covered at most at the rate over the duration,
+// rounded to thousandths so that float products read as the values a person would plan.
+func capRate(amount, rate, seconds float64) float64 {
+	if rate <= 0 || seconds <= 0 || amount <= rate*seconds {
+		return amount
+	}
+	return math.Round(rate*seconds*1000) / 1000
 }
 
 func fallbackPreset(place string) string {
@@ -319,16 +415,30 @@ func defaultStabilisation(rig string) string {
 	return catalog.Defaults.Stabilisation
 }
 
-func normalizeMotionParams(raw map[string]any, counter *replacements) map[string]any {
-	return map[string]any{
-		"distance_m": clamp(number(raw["distance_m"], 0), catalog.MotionLimits["distance_m"]),
-		"angle_deg":  clamp(number(raw["angle_deg"], 0), catalog.MotionLimits["angle_deg"]),
+// normalizeMotionParams clamps the move to the catalog ranges, then to the preset's
+// distance and angle ranges. A change is counted. onRig is false when the rig cannot
+// cover the move in the duration at its speed or turn rate; the move is then not
+// made by this rig and the caller falls back to a static shot.
+func normalizeMotionParams(raw map[string]any, preset presetCatalog, rig string, duration float64, counter *replacements) (params map[string]any, onRig bool) {
+	distance := clamp(number(raw["distance_m"], 0), catalog.MotionLimits["distance_m"])
+	angle := clamp(number(raw["angle_deg"], 0), catalog.MotionLimits["angle_deg"])
+	rangedDistance := limitTo(distance, preset.Limits.MinDistanceM, preset.Limits.MaxDistanceM)
+	rangedAngle := limitTo(angle, preset.Limits.MinAngleDeg, preset.Limits.MaxAngleDeg)
+	fittedDistance := capRate(rangedDistance, speedCap(preset, rig), duration)
+	fittedAngle := capRate(rangedAngle, angleRateCap(preset, rig), duration)
+	if fittedDistance != distance || fittedAngle != angle {
+		counter.count++
+	}
+	params = map[string]any{
+		"distance_m": fittedDistance,
+		"angle_deg":  fittedAngle,
 		"side":       counter.choice(raw["side"], catalog.Sides, catalog.Defaults.Side),
 	}
+	return params, fittedDistance == rangedDistance && fittedAngle == rangedAngle
 }
 
 // normalizeKeyframes keeps keyframes whose time is valid and whose values are
-// clamped to the catalog ranges. Invalid keyframes are counted and dropped.
+// clamped to the catalog ranges, in time order. Invalid keyframes are counted and dropped.
 func normalizeKeyframes(value any, counter *replacements) []map[string]any {
 	items, _ := value.([]any)
 	frames := []map[string]any{}
@@ -341,6 +451,9 @@ func normalizeKeyframes(value any, counter *replacements) []map[string]any {
 		}
 		frames = append(frames, frame)
 	}
+	slices.SortStableFunc(frames, func(first, second map[string]any) int {
+		return cmp.Compare(first["t"].(float64), second["t"].(float64))
+	})
 	return frames
 }
 

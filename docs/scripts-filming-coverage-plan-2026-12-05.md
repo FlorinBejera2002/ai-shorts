@@ -415,3 +415,11 @@ Etapa 4 este livrată cu următoarele abateri față de secțiunile 4 și 7. Fie
 - Tavanul de 2,55 m se aplică doar în interior (`placeCamera` primește `indoor`). Studioul și scenele legacy rămân neschimbate.
 - Acoperire de test amânată: capturi mobile, `golden_morning`, comparație cu o linie de bază a studioului și măsurarea dimensiunii pachetului pentru mediile lazy (sub 150 KB gzip). Testul Fast Refresh rulează doar cu `RUN_FAST_REFRESH=1`, după ce editările se termină.
 - `StudioRenderer` rămâne o singură clasă (aprox. 470 de linii); mutarea logicii de seturi într-un helper este amânată.
+
+## 14. Stare după verificarea etapei 5 (mișcare și operator)
+
+- O mișcare care depășește viteza sau rotirea echipamentului devine `static_tripod`, cu motivul „echipament” (nu se mai taie în tăcere).
+- `track` mută camera doar pentru scenele cu bloc `shoot`; scenele legacy păstrează comportamentul vechi.
+- Un singur constructor (`sceneMotionOf`) servește coach-ul, detaliile și cardul din ziua de filmare.
+- Amânat: verificarea „operator în cadru” (operatorul stă în spatele obiectivului), viteze și înălțimi minime (decizie de produs), obstacole (briefingul nu are câmp), schimbarea obiectivului la `lens_zoom`, orientarea subiectului, limita de 6 m a traseului, regula de spațiu liber pentru `helper_lead`.
+- Alegerea echipamentului și a mișcării din brief nu trece încă prin normalizarea din backend la salvare.

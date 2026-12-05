@@ -21,12 +21,32 @@ type cityCatalog struct {
 }
 
 type presetCatalog struct {
-	Operator  string   `json:"operator"`
-	Rigs      []string `json:"rigs"`
-	Groups    []string `json:"groups"`
-	Places    []string `json:"places"`
-	OptIn     bool     `json:"optIn"`
-	Keyframes bool     `json:"keyframes"`
+	Operator  string       `json:"operator"`
+	Rigs      []string     `json:"rigs"`
+	Groups    []string     `json:"groups"`
+	Places    []string     `json:"places"`
+	Limits    motionLimits `json:"limits"`
+	OptIn     bool         `json:"optIn"`
+	Keyframes bool         `json:"keyframes"`
+}
+
+// motionLimits bound one preset. A zero value is not enforced.
+type motionLimits struct {
+	MinDistanceM  float64 `json:"minDistanceM"`
+	MaxDistanceM  float64 `json:"maxDistanceM"`
+	MinAngleDeg   float64 `json:"minAngleDeg"`
+	MaxAngleDeg   float64 `json:"maxAngleDeg"`
+	MinDurationS  float64 `json:"minDurationS"`
+	MaxDurationS  float64 `json:"maxDurationS"`
+	MaxSpeedMps   float64 `json:"maxSpeedMps"`
+	MaxAngleDegPS float64 `json:"maxAngleDegPerS"`
+	PrivateOnly   bool    `json:"privateOnly"`
+}
+
+// rigLimit is what one rig can do with the camera. A zero value is not enforced.
+type rigLimit struct {
+	MaxSpeedMps   float64 `json:"maxSpeedMps"`
+	MaxAngleDegPS float64 `json:"maxAngleDegPerS"`
 }
 
 type shootDefaults struct {
@@ -111,6 +131,7 @@ type shootCatalog struct {
 	MotionLimits              map[string][2]float64    `json:"motionLimits"`
 	KeyframeLimit             int                      `json:"keyframeLimit"`
 	KeyframeFields            map[string][2]float64    `json:"keyframeFields"`
+	RigLimits                 map[string]rigLimit      `json:"rigLimits"`
 	Presets                   map[string]presetCatalog `json:"presets"`
 	PresetFallback            fallbackPresets          `json:"presetFallback"`
 	SelfiePresets             []string                 `json:"selfiePresets"`

@@ -18,17 +18,23 @@ import {
   placeCamera,
   resolveShot
 } from '@/lib/filming-setup'
+import { motionGeometryOf } from '@/lib/scene-motion'
 import type { Production, Shoot } from '@/lib/shoot'
 import { useReducedMotion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
-import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ShootingCoachDetails } from './shooting-coach-details'
 import { ShootingCoachLight } from './shooting-coach-light'
+import { ShootingCoachMotion } from './shooting-coach-motion'
 import { ShootingCoachPlayback } from './shooting-coach-playback'
+import { ShootingCoachReadouts } from './shooting-coach-readouts'
+import { ShootingCoachSafeZone, ShootingCoachStageSteps } from './shooting-coach-stage-overlays'
 import { ShootingCoachStage } from './shooting-coach-stage'
-import { clamp, formatLabel, sceneDuration } from './shooting-coach-utils'
+import { ShootingCoachTimeline } from './shooting-coach-timeline'
+import { formatLabel, sceneDuration } from './shooting-coach-utils'
 import { useCoachLight } from './use-coach-light'
 import { useCoachPlayback } from './use-coach-playback'
+import { useSceneMotion } from './use-scene-motion'
 import { useFilmingLabels } from './use-filming-labels'
 import styles from './shooting-coach.module.css'
 
@@ -152,7 +158,8 @@ function projectActiveScene({
       light_source: scene.shoot?.light.source,
       camera_movement: scene.camera_movement,
       camera_movement_type: scene.camera_movement_type,
-      camera_movement_direction: scene.camera_movement_direction
+      camera_movement_direction: scene.camera_movement_direction,
+      track_moves_camera: scene.shoot !== undefined
     },
     elapsed,
     sceneStart,
@@ -188,7 +195,6 @@ export function ShootingCoach({
   const filming = useFilmingLabels()
   const playback = useCoachPlayback(scenes, active, speechLanguage)
   const [measures, setMeasures] = useState(false)
-  const timelineButtons = useRef<Array<HTMLButtonElement | null>>([])
   const { scene, activeIndex, elapsed, view, sceneStarts } = playback
   const indoor = isIndoorEnvironment(scene?.shoot, production)
   const projection = scene
@@ -202,26 +208,8 @@ export function ShootingCoach({
     production
   })
   const tTime = useTranslations('scriptGenerator.shootBrief.time')
-
-  function handleTimelineKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    index: number
-  ) {
-    let nextIndex: number | null = null
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = Math.min(scenes.length - 1, index + 1)
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex = Math.max(0, index - 1)
-    } else if (event.key === 'Home') {
-      nextIndex = 0
-    } else if (event.key === 'End') {
-      nextIndex = scenes.length - 1
-    }
-    if (nextIndex === null) return
-    event.preventDefault()
-    playback.seekScene(nextIndex)
-    timelineButtons.current[nextIndex]?.focus()
-  }
+  // A moving camera gets its path, steps and frame check; a tripod scene gets none.
+  const sceneMotion = useSceneMotion(scene, projection ? motionGeometryOf(projection.placement) : undefined)
 
   if (!scene || !projection) {
     return (
@@ -268,7 +256,10 @@ export function ShootingCoach({
           visualization={visualization}
           measures={measures}
           environment={light.environment ?? undefined}
+          sceneMotion={sceneMotion}
         />
+        <ShootingCoachSafeZone visible={sceneMotion?.moves === true && view === 'camera'} />
+        <ShootingCoachStageSteps sceneMotion={sceneMotion} visible={view !== 'camera'} seconds={elapsed - (sceneStarts[activeIndex] ?? 0)} />
         <div className={styles.views} role="group" aria-label={copy.viewControls}>
           {views.map(([mode, label]) => (
             <button
@@ -282,15 +273,12 @@ export function ShootingCoach({
             </button>
           ))}
         </div>
-        <div className={styles.readouts}>
-          <span className={styles.readout}>
-            {filming.shot(shot)}
-          </span>
-          <span className={styles.readout}>{lensReadout}</span>
-          {scene.text_overlay && view !== 'camera' ? (
-            <span className={styles.overlayText}>{scene.text_overlay}</span>
-          ) : null}
-        </div>
+        <ShootingCoachReadouts
+          shotLabel={filming.shot(shot)}
+          lensReadout={lensReadout}
+          overlay={scene.text_overlay}
+          showOverlay={view !== 'camera'}
+        />
         <ShootingCoachPlayback
           labels={copy}
           playing={playback.playing}
@@ -319,58 +307,22 @@ export function ShootingCoach({
           scene.shoot ? tTime(light.timeOfDay) : filming.lighting(visualization.scene.lighting)
         }
         emotion={filming.emotion(scene.voice_emotion ?? 'confident')}
+        sceneMotion={sceneMotion}
       >
         {scene.shoot ? <ShootingCoachLight light={light} /> : null}
+        {sceneMotion ? (
+          <ShootingCoachMotion sceneMotion={sceneMotion} />
+        ) : null}
       </ShootingCoachDetails>
 
-      <nav className={styles.timeline} aria-label={copy.timeline}>
-        {scenes.map((item, index) => {
-          const current = index === activeIndex
-          const name = formatLabel(copy.timelineScene, { number: index + 1 })
-          return (
-            <button
-              key={String(item.scene_number) + '-' + String(index)}
-              ref={(element) => {
-                timelineButtons.current[index] = element
-              }}
-              type="button"
-              data-coach-scene={index}
-              onClick={() => playback.seekScene(index)}
-              onKeyDown={(event) => handleTimelineKeyDown(event, index)}
-              className={styles.timelineScene}
-              style={{ flexGrow: sceneDuration(item) }}
-              aria-label={name}
-              aria-current={current ? 'step' : undefined}
-              tabIndex={current ? 0 : -1}
-            >
-              <span className={styles.timelineName}>{name}</span>
-              <span className={styles.timelineNumber} aria-hidden="true">
-                {index + 1}
-              </span>
-              <span className={styles.timelineDuration}>
-                {formatLabel(copy.seconds, { count: sceneDuration(item) })}
-              </span>
-              {current ? (
-                <span
-                  className={styles.progress}
-                  style={{
-                    width:
-                      String(
-                        clamp(
-                          ((elapsed - (sceneStarts[index] ?? 0)) /
-                            sceneDuration(item)) *
-                            100,
-                          0,
-                          100
-                        )
-                      ) + '%'
-                  }}
-                />
-              ) : null}
-            </button>
-          )
-        })}
-      </nav>
+      <ShootingCoachTimeline
+        scenes={scenes}
+        labels={copy}
+        activeIndex={activeIndex}
+        elapsed={elapsed}
+        sceneStarts={sceneStarts}
+        onSeek={playback.seekScene}
+      />
     </section>
   )
 }

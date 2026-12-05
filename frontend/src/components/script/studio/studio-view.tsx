@@ -6,6 +6,7 @@ import type { CoachEnvironment } from '@/lib/coach-environment'
 import { useLocale } from 'next-intl'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useStudio } from './studio-loader'
+import type { OperatorMotion } from './studio-operator'
 import styles from './studio-view.module.css'
 
 const MAX_PIXEL_RATIO = 2
@@ -21,6 +22,8 @@ type StudioViewProps = {
   measures?: boolean
   /** The place filmed. Absent for the studio. */
   environment?: CoachEnvironment
+  /** The walked route of a moving camera, drawn in the director and plan views. */
+  motion?: OperatorMotion
   /** Omitted for thumbnails, whose control already has a name. */
   label?: string
   errorLabel?: string
@@ -35,6 +38,7 @@ export function StudioView({
   seconds = 0,
   measures = false,
   environment,
+  motion,
   label,
   errorLabel,
   children
@@ -54,12 +58,13 @@ export function StudioView({
       seconds,
       measures,
       locale,
-      environment
+      environment,
+      motion
     })
-  }, [renderer, width, height, visualization, view, seconds, measures, locale, environment])
+  }, [renderer, width, height, visualization, view, seconds, measures, locale, environment, motion])
 
   return (
-    <div className={styles.view} data-studio={status}>
+    <div className={styles.view} data-studio={status} data-studio-motion={motion ? '' : undefined}>
       <div
         className={aspect ? styles.frame : styles.fill}
         style={

@@ -700,3 +700,48 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* The set-up of a take whose camera moves: rig, steps and the helpers it needs. */
+.setupCard {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--publish-card-radius);
+}
+
+.setupReason,
+.setupMeta {
+  margin: 0;
+  font-size: 13px;
+}
+
+.setupReason {
+  font-weight: 600;
+}
+
+.setupMeta {
+  color: var(--publish-muted-text);
+}
+
+/* The static take to record when the moving one fails: same scene, camera on a tripod. */
+.backupTake {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+.backupTake span:first-child {
+  font-weight: 600;
+}
+
+.backupTake span:last-child {
+  color: var(--publish-muted-text);
+}

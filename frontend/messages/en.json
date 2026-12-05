@@ -2206,6 +2206,15 @@
         "radu": "Radu"
       },
       "previewError": "3D preview unavailable",
+      "motion": {
+        "warningsLabel": "Frame warnings",
+        "warnings": {
+          "subject_off_centre": "Subject not centred",
+          "head_out_of_band": "Head outside the top band",
+          "eis_margin": "Stabilisation crops too much of the frame",
+          "rolling_shutter": "Pan too fast"
+        }
+      },
       "formatLabel": "Format",
       "lensLabel": "Lens",
       "sensorLabel": "Sensor",
@@ -2379,6 +2388,64 @@
         "unknown": "Not sure yet",
         "requested": "Requested",
         "granted": "Granted"
+      }
+    },
+    "motion": {
+      "title": "Movement",
+      "speed": "Speed {speed} m/s",
+      "frameOk": "Frame has no problems",
+      "frameTitle": "Frame check",
+      "backup": "Backup take",
+      "rig": {
+        "tripod": "Tripod",
+        "handheld": "Handheld",
+        "gimbal": "Gimbal",
+        "selfie_stick": "Selfie arm",
+        "slider": "Slider",
+        "chest_mount": "Chest mount",
+        "car_mount": "Car mount",
+        "fixed_stand": "Fixed stand"
+      },
+      "preset": {
+        "static_tripod": "Static, on a tripod",
+        "subject_walk_fixed_camera": "Creator walks, camera fixed",
+        "walk_selfie": "Walking with the arm out",
+        "handheld_stand_drift": "Handheld, held still",
+        "helper_push_in": "Push in on the subject",
+        "helper_pull_out": "Pull out from the subject",
+        "helper_side_track": "Side track",
+        "helper_follow_behind": "Follow from behind",
+        "helper_lead": "Walking ahead of the creator",
+        "helper_orbit": "Orbit around the creator",
+        "tripod_pan": "Tripod pan",
+        "tripod_tilt": "Tripod tilt",
+        "lens_zoom": "Optical zoom",
+        "slider_dolly": "Slider dolly",
+        "chest_pov_walk": "Chest-mounted walk",
+        "handoff": "Handoff between two people",
+        "whip_pan": "Whip pan",
+        "car_parked_passenger": "Parked car, passenger",
+        "custom": "Custom move"
+      },
+      "operator": {
+        "none": "No operator",
+        "self": "Creator films",
+        "helper": "One helper",
+        "two_helpers": "Two helpers"
+      },
+      "step": {
+        "start": "Start on mark {mark}",
+        "walk": "Walk to {mark} in {seconds} s",
+        "hold": "Stay on {mark} for {seconds} s",
+        "cut": "Cut at {mark}"
+      },
+      "distance": "Distance {metres} m",
+      "setup": "Lens {lens} · {seconds} s",
+      "backupSetup": "{preset} · {lens} · {seconds} s",
+      "rehearsal": "Rehearsal, not saved",
+      "frameAt": "{warning} at {seconds} s",
+      "reason": {
+        "equipment": "Doesn’t fit this equipment"
       }
     }
   },

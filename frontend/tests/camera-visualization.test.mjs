@@ -46,6 +46,7 @@ test('normalizes malformed values into the supported camera envelope', () => {
     }),
     {
       cameraHeight: 1.55,
+      cameraLateralOffset: 0,
       cameraDistance: 0,
       cameraYaw: 360,
       cameraPitch: -25,
@@ -444,4 +445,15 @@ test('a free-text lighting keeps the left key light unless its words name anothe
     buildCameraVisualization({ lighting, subject_position: [0, 0, 0] }).light.position
   assert.deepEqual(positionOf('golden hour'), positionOf('soft_key_left'))
   assert.ok(positionOf('light from the back window').z > 0)
+})
+
+test('a track on a shoot plan slides the camera along its right while the aim stays on the subject', () => {
+  const base = { camera_height: 1.55, camera_distance: 1.8, camera_yaw: 0, camera_pitch: 0, lens_mm: 35, subject_position: [0, 0, 0] }
+  const still = buildCameraVisualization(base)
+  const tracked = buildCameraVisualization(
+    applyCameraMovement({ ...base, camera_movement_type: 'track', camera_movement_direction: 'right', track_moves_camera: true }, 1)
+  )
+  assert.ok(tracked.camera.position.x > still.camera.position.x, 'the camera moves right')
+  assert.deepEqual(tracked.camera.aimPoint, still.camera.aimPoint)
+  assert.ok(Math.abs(tracked.scene.subjectPosition.x) < 1e-9, 'the subject does not move')
 })

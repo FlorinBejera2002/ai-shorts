@@ -48,6 +48,10 @@ export type CameraSceneInput = {
   frame_aspect?: number
   /** Metres the subject walks towards a fixed camera during the scene. */
   subject_approach?: number
+  /** Metres the camera slides sideways while still aiming at the subject (a track). */
+  camera_lateral_offset?: unknown
+  /** A scene with a shoot plan slides its camera on a track; a legacy scene moves its subject instead. */
+  track_moves_camera?: unknown
   subject_advance?: number
   subject_pose?: SubjectPose
   camera_device?: FilmingDevice
@@ -75,6 +79,8 @@ export type NormalizedCameraScene = {
   frameAspect: number
   /** How far the subject still is from its mark. */
   subjectAdvance: number
+  /** Metres the camera sits to the right of its framed position. */
+  cameraLateralOffset: number
   pose: SubjectPose
   device: FilmingDevice
   presenter: Presenter
@@ -241,6 +247,7 @@ export function normalizeCameraScene(
     frameHeightMm: Math.max(1, finiteNumber(scene.frame_height_mm, DEFAULT_FRAME.heightMm)),
     frameAspect: Math.max(0.1, finiteNumber(scene.frame_aspect, DEFAULT_FRAME.aspect)),
     subjectAdvance: Math.max(0, finiteNumber(scene.subject_advance, scene.subject_approach ?? 0)),
+    cameraLateralOffset: finiteNumber(scene.camera_lateral_offset, 0),
     pose: scene.subject_pose ?? 'rest',
     device: scene.camera_device ?? 'phone',
     presenter: scene.presenter ?? 'ana'
@@ -265,11 +272,16 @@ export function createCameraPose(
   const pitch = degreesToRadians(scene.cameraPitch + scene.cameraTiltOffset)
   const subject = scene.subjectPosition
   const aimPoint = add(subject, scene.aimOffset)
-  const position = {
+  const framedPosition = {
     x: aimPoint.x + Math.sin(yaw) * scene.cameraDistance,
     y: scene.cameraHeight,
     z: aimPoint.z - Math.cos(yaw) * scene.cameraDistance
   }
+  // A track slides the camera along its own right-hand axis; the aim stays on the subject.
+  const position = add(
+    framedPosition,
+    scale(lookAtPose(framedPosition, aimPoint).right, scene.cameraLateralOffset)
+  )
   const base = lookAtPose(position, aimPoint)
   const horizontalForward = normalize(
     rotateAroundAxis(
@@ -313,6 +325,7 @@ export function applyCameraMovement(
   let panOffset = 0
   let tiltOffset = 0
   let lensScale = 1
+  let lateralOffset = 0
   const subject = { ...scene.subjectPosition }
   const direction = scene.cameraMovementDirection
 
@@ -340,7 +353,9 @@ export function applyCameraMovement(
       break
     case 'track':
       if (direction === 'left' || direction === 'right') {
-        subject.x += directedProgress * 0.28 * (direction === 'left' ? -1 : 1)
+        const slide = directedProgress * 0.28 * (direction === 'left' ? -1 : 1)
+        if (input.track_moves_camera === true) lateralOffset += slide
+        else subject.x += slide
       }
       break
     case 'handheld':
@@ -366,6 +381,7 @@ export function applyCameraMovement(
     lighting: scene.lighting,
     camera_pan_offset: panOffset,
     camera_tilt_offset: tiltOffset,
+    camera_lateral_offset: lateralOffset,
     lens_scale: lensScale
   }
 }
@@ -402,7 +418,7 @@ export function buildCameraVisualization(input: CameraSceneInput): CameraVisuali
 /** Where a point lands in the recorded frame: 0 to 1 from its top left corner. */
 export function projectToFrame(
   point: Vec3,
-  { camera, horizontalFov, verticalFov }: CameraVisualization
+  { camera, horizontalFov, verticalFov }: Pick<CameraVisualization, 'camera' | 'horizontalFov' | 'verticalFov'>
 ) {
   const relative = subtract(point, camera.position)
   const depth = dot(relative, camera.forward)

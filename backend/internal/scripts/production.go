@@ -102,7 +102,12 @@ func normalizeSnapshot(snapshot map[string]any) map[string]any {
 	for _, value := range scenes {
 		scene, _ := value.(map[string]any)
 		if shoot, ok := scene["shoot"].(map[string]any); ok {
-			scene["shoot"] = normalizeShoot(shoot, production, legacyLightingToken(scene), counter)
+			seconds, _ := scene["duration_seconds"].(float64)
+			var fitted float64
+			scene["shoot"], fitted = normalizeShoot(shoot, production, legacyLightingToken(scene), seconds, counter)
+			if _, present := scene["duration_seconds"]; present {
+				scene["duration_seconds"] = fitted
+			}
 		}
 	}
 	return toJSONObject(snapshot)

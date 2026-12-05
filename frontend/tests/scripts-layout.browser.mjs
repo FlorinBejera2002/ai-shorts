@@ -788,6 +788,47 @@ async function coachLight() {
   }
 }
 
+/** A walking push-in on a gimbal, with one helper: the coach shows its steps, frame check and safe zone. */
+async function coachMovement() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  const themes = [['light', true], ['dark', false]]
+  for (const [[prefix, viewport], [theme, isLight]] of views.flatMap(view => themes.map(item => [view, item]))) {
+    const f = await fixture({ light: isLight, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      record.snapshot.production = { ...structuredClone(sunnyProduction), operators_available: { solo: true, helper_count: 1 } }
+      record.snapshot.scenes[0].shoot = {
+        ...structuredClone(sunnyShoot),
+        motion: {
+          version: 1, preset: 'helper_push_in', params: { distance_m: 2, angle_deg: 0, side: 'right' },
+          rig: 'gimbal', operator: { kind: 'helper', count: 1 }, lens: '1x', stabilisation: 'gimbal'
+        }
+      }
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      await coach.locator('[data-coach-scene="0"]').click()
+      const motion = coach.locator('[data-coach-motion]')
+      await motion.waitFor()
+      const steps = coach.locator('[data-coach-steps] li')
+      assert.equal(await steps.count(), 3, 'Start, walk to B and walk to C')
+      assert.equal(await coach.locator('[data-coach-steps] li[data-active="true"]').count(), 1, 'One step is under way')
+      assert.match(await motion.innerText(), /Gimbal/, 'The rig is a title')
+      assert.match(await motion.innerText(), /Un ajutor|One helper|Helper needed|Ajutor necesar/, 'The helper is a title')
+      await coach.locator('[data-coach-view="camera"]').click()
+      await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+      assert.equal(await coach.locator('[data-coach-safe-zone]').count(), 1, 'The 9:16 safe zone is drawn in the camera view')
+      assert.equal(await steps.count(), 0, 'The camera view has no step titles')
+      await capture(f, `${prefix}-coach-movement-${theme}`, coach)
+      await coach.locator('[data-coach-scene="1"]').click()
+      assert.equal(await coach.locator('[data-coach-motion]').count(), 0, 'A scene without a moving camera has no motion block')
+      checks.push(`${prefix} ${theme}: a moving scene lists its steps, rig and helper, and the camera view has the safe zone; the legacy scene has none`)
+    } finally { await f.close() }
+  }
+}
+
 /** One synthetic place per set: the coach draws it for the shoot's place, light and time of day. */
 const coachSets = [
   ['outdoor-golden', 'park', 'golden_evening', 'golden', 'clear'],
@@ -828,6 +869,62 @@ async function coachEnvironments() {
       await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
       await capture(f, `desktop-environment-${name}-legacy-studio`, coach)
       checks.push(`${name}: the coach draws the place in director and camera views, and the next scene without a shoot plan stays in the studio`)
+    } finally { await f.close() }
+  }
+}
+
+/** Moving cameras: a handheld walk-and-talk, a gimbal orbit and a push-in show the operator's route and steps; the tripod scene shows none. */
+const movingShoots = [
+  ['walk-talk', { preset: 'helper_follow_behind', rig: 'handheld', operator: { kind: 'helper', count: 1 }, params: { distance_m: 2.8, angle_deg: 0, side: 'right' } }],
+  ['gimbal-orbit', { preset: 'helper_orbit', rig: 'gimbal', operator: { kind: 'helper', count: 1 }, params: { distance_m: 2.5, angle_deg: 120, side: 'left' } }],
+  ['push-in', { preset: 'helper_push_in', rig: 'handheld', operator: { kind: 'helper', count: 1 }, params: { distance_m: 2, angle_deg: 0, side: 'right' } }]
+]
+
+async function movingCamera() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  const themes = [['light', true], ['dark', false]]
+  for (const [[prefix, viewport], [theme, isLight]] of views.flatMap(view => themes.map(item => [view, item]))) {
+    const f = await fixture({ light: isLight, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      record.snapshot.production = structuredClone(sunnyProduction)
+      record.snapshot.scenes.push({ ...structuredClone(record.snapshot.scenes[2]), scene_number: 4 })
+      record.snapshot.scenes[3].shoot = structuredClone(sunnyShoot)
+      movingShoots.forEach(([, motion], index) => {
+        record.snapshot.scenes[index].duration_seconds = 4
+        record.snapshot.scenes[index].shoot = {
+          ...structuredClone(sunnyShoot),
+          light: { source: 'sun_direct', exposure: 'expose_face' },
+          motion: { ...structuredClone(sunnyShoot.motion), ...motion, version: 1, lens: 'auto', stabilisation: 'none' }
+        }
+      })
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      for (const [index, [name]] of movingShoots.entries()) {
+        await coach.locator(`[data-coach-scene="${index}"]`).click()
+        for (const mode of ['director', 'top', 'camera']) {
+          await coach.locator(`[data-coach-view="${mode}"]`).click()
+          await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+          const steps = coach.locator('[data-coach-steps] li')
+          if (mode === 'camera') {
+            assert.equal(await steps.count(), 0, `${name}: the camera view has no step titles`)
+            assert.equal(await coach.locator('[data-coach-safe-zone]').count(), 1, `${name}: the camera view shows the 9:16 safe zone`)
+          } else {
+            assert.equal(await coach.locator('[data-studio-motion]').count(), 1, `${name}: the moving camera draws its route in ${mode}`)
+            assert.equal(await steps.count(), 3, `${name}: start, B and C are step titles`)
+            assert.match(await steps.first().innerText(), /^1 · Start on mark A$/, 'The first step starts on mark A')
+          }
+          await capture(f, `${prefix}-coach-motion-${name}-${theme}-${mode}`, coach)
+        }
+      }
+      await coach.locator('[data-coach-scene="3"]').click()
+      await coach.locator('[data-coach-view="director"]').click()
+      await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+      assert.equal(await coach.locator('[data-studio-motion]').count(), 0, 'A scene without a moving camera draws no operator')
+      checks.push(`${prefix} ${theme}: the handheld walk-and-talk, gimbal orbit and push-in draw a route with A, B and C steps in director and plan views, a 9:16 safe zone in camera view, and the static scene draws none`)
     } finally { await f.close() }
   }
 }
@@ -1035,6 +1132,8 @@ try {
   if (run('coach')) await versionsAndCoach()
   if (run('coach')) await coachLight()
   if (run('environments')) await coachEnvironments()
+  if (run('motion')) await movingCamera()
+  if (run('movement')) await coachMovement()
   if (run('responsive')) await responsiveVariants()
   if (run('refresh')) await fastRefresh()
   assert.deepEqual(unexpectedMutations, [], 'Every API mutation stayed inside explicit synthetic fixture handlers')

@@ -344,10 +344,42 @@ async function dayWithoutDate() {
   await f.context.close()
 }
 
+/** A walking push-in on a gimbal with one helper: its scene has a set-up card and a static backup take. */
+async function movingSceneSetUp({ phone, dark }) {
+  const f = await fixture({ phone, dark })
+  const [script] = f.scripts
+  planScriptedDay(script)
+  script.snapshot.production.operators_available = { solo: true, helper_count: 1 }
+  script.snapshot.scenes[1].shoot.motion = {
+    version: 1, preset: 'helper_push_in', params: { distance_m: 2, angle_deg: 0, side: 'right' },
+    rig: 'gimbal', operator: { kind: 'helper', count: 1 }, lens: '1x', stabilisation: 'gimbal'
+  }
+  await f.open([script.id], '/ro')
+  const movingTake = f.page.locator(`[data-filming-take="${script.id}.scene-2"]`)
+  await movingTake.click()
+  const setup = f.page.locator('[data-filming-setup]')
+  await setup.waitFor()
+  assert.equal(await setup.locator('li').count(), 3, 'Start, walk to B and walk to C')
+  assert.match(await setup.innerText(), /Gimbal/, 'The setup card names the rig')
+  assert.equal(await f.page.locator('[data-filming-backup]').count(), 1, 'A moving scene has a static backup take')
+  assert.match(await f.page.locator('[data-filming-backup]').innerText(), /trepied|tripod|trípode/i, 'The backup is on a tripod')
+  await f.shot(`${phone ? 'phone' : 'desktop'}-moving-scene${dark ? '-dark' : ''}`)
+  await f.context.close()
+}
+
+async function movingSceneOnADesktop() {
+  await movingSceneSetUp({ phone: false, dark: false })
+}
+
+async function movingSceneOnAPhoneInTheDark() {
+  await movingSceneSetUp({ phone: true, dark: true })
+}
+
 try {
   for (const scenario of [
     filmOneScriptOnAPhone, groupTwoScriptsOnADesktop, startFromTheEditor, reopenAnEditedScript,
-    scriptedDayOnADesktop, scriptedDayOnAPhone, scriptedDayOnAPhoneInTheDark, dayWithoutDate
+    scriptedDayOnADesktop, scriptedDayOnAPhone, scriptedDayOnAPhoneInTheDark, dayWithoutDate,
+    movingSceneOnADesktop, movingSceneOnAPhoneInTheDark
   ]) {
     await scenario().catch(async (error) => {
       const page = browser.contexts().at(-1)?.pages()[0]

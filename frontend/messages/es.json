@@ -2206,6 +2206,15 @@
         "radu": "Radu"
       },
       "previewError": "Vista 3D no disponible",
+      "motion": {
+        "warningsLabel": "Avisos de encuadre",
+        "warnings": {
+          "subject_off_centre": "El sujeto no está centrado",
+          "head_out_of_band": "La cabeza sale de la franja superior",
+          "eis_margin": "La estabilización recorta demasiado el encuadre",
+          "rolling_shutter": "Panorámica demasiado rápida"
+        }
+      },
       "formatLabel": "Formato",
       "lensLabel": "Objetivo",
       "sensorLabel": "Sensor",
@@ -2379,6 +2388,64 @@
         "unknown": "Aún no sé",
         "requested": "Solicitado",
         "granted": "Concedido"
+      }
+    },
+    "motion": {
+      "title": "Movimiento",
+      "speed": "Velocidad {speed} m/s",
+      "frameOk": "Encuadre sin problemas",
+      "frameTitle": "Control de encuadre",
+      "backup": "Toma de respaldo",
+      "rig": {
+        "tripod": "Trípode",
+        "handheld": "Mano libre",
+        "gimbal": "Gimbal",
+        "selfie_stick": "Brazo selfie",
+        "slider": "Slider",
+        "chest_mount": "Soporte en el pecho",
+        "car_mount": "Soporte en el coche",
+        "fixed_stand": "Soporte fijo"
+      },
+      "preset": {
+        "static_tripod": "Estático, en trípode",
+        "subject_walk_fixed_camera": "El creador camina, cámara fija",
+        "walk_selfie": "Caminando con el brazo extendido",
+        "handheld_stand_drift": "En mano, quieta",
+        "helper_push_in": "Acercamiento al sujeto",
+        "helper_pull_out": "Alejamiento del sujeto",
+        "helper_side_track": "Travelling lateral",
+        "helper_follow_behind": "Seguimiento por detrás",
+        "helper_lead": "Caminando delante del creador",
+        "helper_orbit": "Órbita alrededor del creador",
+        "tripod_pan": "Panorámica en trípode",
+        "tripod_tilt": "Inclinación en trípode",
+        "lens_zoom": "Zoom óptico",
+        "slider_dolly": "Dolly en slider",
+        "chest_pov_walk": "Caminata con cámara en el pecho",
+        "handoff": "Relevo entre dos personas",
+        "whip_pan": "Panorámica rápida",
+        "car_parked_passenger": "Coche aparcado, pasajero",
+        "custom": "Movimiento personalizado"
+      },
+      "operator": {
+        "none": "Sin operador",
+        "self": "Lo filma el creador",
+        "helper": "Un ayudante",
+        "two_helpers": "Dos ayudantes"
+      },
+      "step": {
+        "start": "Empieza en la marca {mark}",
+        "walk": "Ve a {mark} en {seconds} s",
+        "hold": "Quédate en {mark} {seconds} s",
+        "cut": "Corte en {mark}"
+      },
+      "distance": "Distancia {metres} m",
+      "setup": "Objetivo {lens} · {seconds} s",
+      "backupSetup": "{preset} · {lens} · {seconds} s",
+      "rehearsal": "Ensayo, no se guarda",
+      "frameAt": "{warning} a los {seconds} s",
+      "reason": {
+        "equipment": "No encaja con este equipo"
       }
     }
   },

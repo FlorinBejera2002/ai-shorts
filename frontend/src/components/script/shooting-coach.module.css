@@ -547,3 +547,115 @@
   font-size: 12px;
   font-weight: 500;
 }
+
+/* The move of a camera that moves: its rig, preset, steps and frame check. */
+.motion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+}
+
+.motionReason {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.motionMeta {
+  margin: 0;
+  color: var(--publish-muted-text);
+  font-size: 13px;
+}
+
+.motionSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.motionSteps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--publish-muted-text);
+}
+
+.motionSteps li[data-active='true'] {
+  color: var(--publish-text);
+  font-weight: 600;
+}
+
+.motionFrame {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.motionFrameTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.motionWarnings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 0;
+  color: var(--publish-danger);
+  font-size: 13px;
+  list-style: none;
+}
+
+/* The 9:16 safe zone of the recorded frame, drawn over the camera view of a moving scene. */
+.safeZone {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  height: calc(100% - 146px);
+  aspect-ratio: 9 / 16;
+  transform: translateX(-50%);
+  border: 1px dashed rgb(255 255 255 / 60%);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+/* The step titles over the stage, outside the camera view: white on the dark stage. */
+.stageSteps {
+  position: absolute;
+  top: 62px;
+  left: 16px;
+  z-index: 1;
+  max-width: 46%;
+  margin: 0;
+  padding: 0;
+  color: rgb(255 255 255 / 70%);
+  font-size: 14px;
+  list-style: none;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+  pointer-events: none;
+}
+
+.stageSteps li {
+  display: block;
+}
+
+.stageSteps li[data-active='true'] {
+  color: #fff;
+  font-weight: 600;
+}
+
+@media (max-width: 639px) {
+  .stageSteps {
+    top: 96px;
+    left: 10px;
+    max-width: 62%;
+    font-size: 13px;
+  }
+}

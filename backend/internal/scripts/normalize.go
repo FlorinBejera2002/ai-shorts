@@ -207,7 +207,9 @@ func normalizeScene(scene map[string]any, index int, device string, plan *Produc
 		}
 	}
 	if plan != nil || shoot != nil {
-		normalized["shoot"] = normalizeShoot(shoot, plan, legacyLightingToken(scene), counter)
+		var fitted float64
+		normalized["shoot"], fitted = normalizeShoot(shoot, plan, legacyLightingToken(scene), normalized["duration_seconds"].(float64), counter)
+		normalized["duration_seconds"] = fitted
 	}
 	return normalized
 }

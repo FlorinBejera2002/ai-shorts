@@ -2206,6 +2206,15 @@
         "radu": "Radu"
       },
       "previewError": "Previzualizarea 3D nu este disponibilă",
+      "motion": {
+        "warningsLabel": "Avertismente de cadru",
+        "warnings": {
+          "subject_off_centre": "Subiectul nu e centrat",
+          "head_out_of_band": "Capul iese din banda de sus",
+          "eis_margin": "Stabilizarea taie prea mult din cadru",
+          "rolling_shutter": "Panoramare prea rapidă"
+        }
+      },
       "formatLabel": "Format",
       "lensLabel": "Obiectiv",
       "sensorLabel": "Senzor",
@@ -2379,6 +2388,64 @@
         "unknown": "Nu știu încă",
         "requested": "Cerut",
         "granted": "Obținut"
+      }
+    },
+    "motion": {
+      "title": "Mișcare",
+      "speed": "Viteză {speed} m/s",
+      "frameOk": "Cadru fără probleme",
+      "frameTitle": "Verificare cadru",
+      "backup": "Take de rezervă",
+      "rig": {
+        "tripod": "Trepied",
+        "handheld": "Mână liberă",
+        "gimbal": "Gimbal",
+        "selfie_stick": "Braț selfie",
+        "slider": "Slider",
+        "chest_mount": "Cameră pe piept",
+        "car_mount": "Suport pe mașină",
+        "fixed_stand": "Suport fix"
+      },
+      "preset": {
+        "static_tripod": "Static, pe trepied",
+        "subject_walk_fixed_camera": "Creatorul merge, camera fixă",
+        "walk_selfie": "Mers cu brațul întins",
+        "handheld_stand_drift": "Cameră ținută în mână",
+        "helper_push_in": "Apropiere de subiect",
+        "helper_pull_out": "Depărtare de subiect",
+        "helper_side_track": "Travelling lateral",
+        "helper_follow_behind": "Urmărire din spate",
+        "helper_lead": "Mers înaintea creatorului",
+        "helper_orbit": "Orbită în jurul creatorului",
+        "tripod_pan": "Panoramare pe trepied",
+        "tripod_tilt": "Înclinare pe trepied",
+        "lens_zoom": "Zoom optic",
+        "slider_dolly": "Dolly pe slider",
+        "chest_pov_walk": "Cameră de acțiune pe piept",
+        "handoff": "Predare între două persoane",
+        "whip_pan": "Panoramare rapidă",
+        "car_parked_passenger": "Mașină parcată, pasager",
+        "custom": "Mișcare personalizată"
+      },
+      "operator": {
+        "none": "Fără operator",
+        "self": "Creatorul filmează",
+        "helper": "Un ajutor",
+        "two_helpers": "Doi ajutori"
+      },
+      "step": {
+        "start": "Pornește de la marcajul {mark}",
+        "walk": "Mergi la {mark} în {seconds} s",
+        "hold": "Stai pe {mark} {seconds} s",
+        "cut": "Taie în {mark}"
+      },
+      "distance": "Distanță {metres} m",
+      "setup": "Lentilă {lens} · {seconds} s",
+      "backupSetup": "{preset} · {lens} · {seconds} s",
+      "rehearsal": "Repetiție, nu se salvează",
+      "frameAt": "{warning} la {seconds} s",
+      "reason": {
+        "equipment": "Nu se potrivește cu acest echipament"
       }
     }
   },

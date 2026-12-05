@@ -3,6 +3,7 @@
 import { buildCameraVisualization } from '@/lib/camera-visualization'
 import type { FilmingTake } from '@/lib/filming-day'
 import { placeCamera } from '@/lib/filming-setup'
+import type { SceneMotion } from '@/lib/scene-motion'
 import { useReducedMotion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
@@ -14,7 +15,19 @@ const VIEWS = ['take', 'frame'] as const
 type StageView = (typeof VIEWS)[number]
 
 /** The frame to copy and, once it exists, the video filmed for it. */
-export function FilmingStage({ take, videoUrl }: { take: FilmingTake; videoUrl?: string }) {
+export function FilmingStage({
+  take,
+  videoUrl,
+  indoor,
+  sceneMotion
+}: {
+  take: FilmingTake
+  videoUrl?: string
+  /** Whether the scene is shot indoors, which limits a tilted camera by the ceiling. */
+  indoor: boolean
+  /** The scene's move, planned once by the scene and shared with its set-up card. */
+  sceneMotion: SceneMotion | null
+}) {
   const t = useTranslations('scriptGenerator.filmingDay')
   const reduceMotion = useReducedMotion() ?? false
   const [chosen, setChosen] = useState<StageView>('take')
@@ -24,11 +37,11 @@ export function FilmingStage({ take, videoUrl }: { take: FilmingTake; videoUrl?:
   const visualization = useMemo(
     () =>
       buildCameraVisualization({
-        ...placeCamera(shot, setup).scene,
+        ...placeCamera(shot, setup, { indoor }).scene,
         lighting: scene.lighting,
         light_source: lightSource
       }),
-    [shot, setup, scene.lighting, lightSource]
+    [shot, setup, indoor, scene.lighting, lightSource]
   )
 
   return (
@@ -51,6 +64,7 @@ export function FilmingStage({ take, videoUrl }: { take: FilmingTake; videoUrl?:
           overlay={scene.text_overlay}
           view="camera"
           visualization={visualization}
+          sceneMotion={sceneMotion}
         />
       )}
       {videoUrl && (

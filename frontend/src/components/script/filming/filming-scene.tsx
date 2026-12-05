@@ -1,12 +1,16 @@
 'use client'
 
 import type { FilmingTake } from '@/lib/filming-day'
+import { isIndoorEnvironment } from '@/lib/coach-environment'
 import { placeCamera } from '@/lib/filming-setup'
+import { motionGeometryOf, sceneMotionOf } from '@/lib/scene-motion'
 import { ChevronLeft, MoveDiagonal, Pin } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { cleanDialogue } from '../shooting-coach-utils'
+import { useMemo } from 'react'
+import { cleanDialogue, sceneDuration } from '../shooting-coach-utils'
 import { useFilmingLabels } from '../use-filming-labels'
 import { FilmingCapture } from './filming-capture'
+import { FilmingMotionCard } from './filming-motion-card'
 import { FilmingStage } from './filming-stage'
 import type { FilmingDay } from './use-filming-day'
 import styles from './filming-day.module.css'
@@ -26,7 +30,21 @@ export function FilmingScene({
   const t = useTranslations('scriptGenerator.filmingDay')
   const tCoach = useTranslations('scriptGenerator.coach')
   const state = day.takeState(take)
+  const labels = useFilmingLabels()
+  const production = day.scripts.find((script) => script.id === take.scriptId)?.snapshot?.production
+  // The camera is limited by the ceiling only indoors, as the coach places it.
+  const indoor = isIndoorEnvironment(take.scene.shoot, production)
   const dialogue = cleanDialogue(take.scene.dialogue)
+  const sceneMotion = useMemo(
+    () =>
+      sceneMotionOf({
+        shoot: take.scene.shoot,
+        durationSeconds: sceneDuration(take.scene),
+        sceneNumber: take.scene.scene_number,
+        geometry: motionGeometryOf(placeCamera(take.shot, take.setup, { indoor }))
+      }),
+    [take, indoor]
+  )
   // The first scene filmed from a position is the one the camera moves for.
   const moves = day.positions.some((position) => position.takes[0] === take)
   const last = day.takes.every(
@@ -49,9 +67,10 @@ export function FilmingScene({
       </header>
 
       <div className={styles.sceneBody}>
-        <FilmingStage take={take} videoUrl={state.videoUrl} />
+        <FilmingStage take={take} videoUrl={state.videoUrl} indoor={indoor} sceneMotion={sceneMotion} />
         <div className={styles.guide}>
-          <CameraPlace take={take} moves={moves} />
+          <CameraPlace take={take} moves={moves} indoor={indoor} />
+          {sceneMotion && <FilmingMotionCard sceneMotion={sceneMotion} lens={labels.lens(take.shot, take.setup)} />}
           <blockquote className={styles.line} data-empty={!dialogue}>
             {dialogue || tCoach('noDialogue')}
           </blockquote>
@@ -73,10 +92,10 @@ export function FilmingScene({
   )
 }
 
-function CameraPlace({ take, moves }: { take: FilmingTake; moves: boolean }) {
+function CameraPlace({ take, moves, indoor }: { take: FilmingTake; moves: boolean; indoor: boolean }) {
   const t = useTranslations('scriptGenerator.filmingDay')
   const labels = useFilmingLabels()
-  const placement = placeCamera(take.shot, take.setup)
+  const placement = placeCamera(take.shot, take.setup, { indoor })
   const device = take.setup.device === 'phone' ? 'phone' : 'other'
 
   return (

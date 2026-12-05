@@ -2,9 +2,15 @@
 
 import type { CameraViewMode, CameraVisualization } from '@/lib/camera-visualization'
 import type { CoachEnvironment } from '@/lib/coach-environment'
+import type { SceneMotion } from '@/lib/scene-motion'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
+import { useMemo } from 'react'
+import { FrameGuides } from './studio/frame-guides'
+import { posedVisualization, placePath } from './studio/studio-motion-pose'
+import type { OperatorMotion } from './studio/studio-operator'
 import { StudioView } from './studio/studio-view'
+import { useMotionLabels } from './use-motion-labels'
 import styles from './shooting-coach.module.css'
 
 /** One scene in the 3D studio: as recorded, from the side or from above. */
@@ -17,7 +23,8 @@ export function ShootingCoachStage({
   seconds = 0,
   visualization,
   measures = false,
-  environment
+  environment,
+  sceneMotion = null
 }: {
   label: string
   reduceMotion: boolean
@@ -31,8 +38,30 @@ export function ShootingCoachStage({
   measures?: boolean
   /** The scene's outdoor light and sky; absent for scenes without a shoot plan, which keep the studio. */
   environment?: CoachEnvironment
+  /** The scene's move. Null or framed on its mark, the stage draws the tripod view it has always had. */
+  sceneMotion?: SceneMotion | null
 }) {
   const t = useTranslations('scriptGenerator.filming')
+  const labels = useMotionLabels()
+  // Reduced motion holds the playhead at the start, so the camera and the operator stand still.
+  const playhead = reduceMotion ? 0 : seconds
+  const moving = sceneMotion?.moves ? sceneMotion : null
+  const { x, y, z } = visualization.scene.subjectPosition
+  const posed = useMemo(
+    () => (moving ? posedVisualization(visualization, moving.keyframes, playhead) : visualization),
+    [moving, visualization, playhead]
+  )
+  const operatorMotion = useMemo<OperatorMotion | undefined>(
+    () =>
+      moving
+        ? {
+            path: placePath(moving.path, { x, y, z }),
+            walking: moving.walking,
+            label: labels.operator(moving.motion.operator.kind)
+          }
+        : undefined,
+    [moving, x, y, z, labels]
+  )
 
   return (
     <motion.div
@@ -43,17 +72,19 @@ export function ShootingCoachStage({
       className={styles.scene}
     >
       <StudioView
-        visualization={visualization}
+        visualization={posed}
         view={view}
-        seconds={reduceMotion ? 0 : seconds}
+        seconds={playhead}
         measures={measures}
         environment={environment}
+        motion={operatorMotion}
         label={label}
         errorLabel={t('previewError')}
       >
         {view === 'camera' ? (
           <>
             <span className={styles.thirds} aria-hidden="true" />
+            {moving ? <FrameGuides warnings={moving.warnings} /> : null}
             {overlay ? (
               <p className={styles.frameText} aria-hidden="true">
                 {overlay}

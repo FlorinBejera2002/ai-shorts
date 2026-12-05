@@ -17,6 +17,7 @@ const {
   createLocation,
   defaultProduction,
   EQUIPMENT_FLAGS,
+  fitMotionDuration,
   isOutdoorLocation,
   normalizeProduction,
   normalizeShoot,
@@ -273,4 +274,28 @@ test('a scene names only the locations of its plan, else the first one', () => {
   assert.equal(normalizeShoot({ location_id: 'parc' }, plan).location_id, 'parc')
   assert.equal(normalizeShoot({ location_id: 'nowhere' }, plan).location_id, 'sala')
   assert.equal(createLocation(plan.locations).id, 'loc-3')
+})
+
+test('a motion keeps within its rig and preset limits, as the server fits it', () => {
+  const plan = normalizeProduction({
+    locations: [{ id: 'parc', place: 'park' }, { id: 'sala', place: 'studio', public: true }],
+    operators_available: { solo: true, helper_count: 1 }
+  })
+  const motionFor = (location, motion, seconds = 5) =>
+    normalizeShoot({ location_id: location, motion }, plan, undefined, seconds).motion
+  assert.deepEqual(motionFor('parc', { preset: 'walk_selfie', rig: 'selfie_stick', params: { distance_m: 3 } }, 2).params.distance_m, 1.8)
+  assert.equal(motionFor('parc', { preset: 'tripod_tilt', rig: 'tripod', params: { angle_deg: 45 } }, 1).params.angle_deg, 20)
+  assert.equal(motionFor('parc', { preset: 'static_tripod', rig: 'tripod', params: { angle_deg: 90, distance_m: 4 } }).params.angle_deg, 90)
+  assert.equal(motionFor('sala', { preset: 'helper_lead' }).preset, 'static_tripod', 'helper_lead stays out of a public studio')
+  const privateStudio = normalizeProduction({
+    locations: [{ id: 'acasa', place: 'studio' }],
+    operators_available: { solo: true, helper_count: 1 }
+  })
+  assert.equal(normalizeShoot({ location_id: 'acasa', motion: { preset: 'helper_lead' } }, privateStudio).motion.preset, 'helper_lead')
+})
+
+test('a preset outside its duration range is held to that range', () => {
+  assert.equal(fitMotionDuration('helper_push_in', 8), 6)
+  assert.equal(fitMotionDuration('helper_push_in', 1.5), 3)
+  assert.equal(fitMotionDuration('static_tripod', 8), 8)
 })

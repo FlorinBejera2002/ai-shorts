@@ -1,5 +1,5 @@
 {
-  "about": "Shared shooting vocabulary for scripts (docs/scripts-filming-coverage-plan-2026-12-05.md, sections 2.1 to 2.5 and 5.2). Every list is an allowlist: the server replaces an unknown value with its default and counts the replacement. Order matters where a list is ranked (operatorKinds, the first rig of a preset is its default). The frontend mirror is SHOOT_CATALOG in frontend/src/lib/shoot.ts, and tests/shoot.test.mjs compares the two. Keep ids stable: add new values at the end of a list and raise schemaVersion only for a breaking change.",
+  "about": "Shared shooting vocabulary for scripts (docs/scripts-filming-coverage-plan-2026-12-05.md, sections 2.1 to 2.5, 5 and 6.1). Every list is an allowlist: the server replaces an unknown value with its default and counts the replacement. Order matters where a list is ranked (operatorKinds, the first rig of a preset is its default). The frontend mirror is SHOOT_CATALOG in frontend/src/lib/shoot.ts, and tests/shoot.test.mjs compares the two. Keep ids stable: add new values at the end of a list and raise schemaVersion only for a breaking change. Motion limits: a zero or absent limit is not enforced. Presets cap distance and angle, rigs and presets cap speed (m/s) and pan rate (degrees per second), and privateOnly keeps a preset out of public locations.",
   "schemaVersion": 2,
   "defaultCity": "bucharest",
   "cities": [
@@ -441,6 +441,27 @@
       6
     ]
   },
+  "rigLimits": {
+    "tripod": {
+      "maxAngleDegPerS": 30
+    },
+    "handheld": {
+      "maxSpeedMps": 1
+    },
+    "gimbal": {
+      "maxSpeedMps": 1.5,
+      "maxAngleDegPerS": 60
+    },
+    "selfie_stick": {
+      "maxSpeedMps": 0.9
+    },
+    "slider": {
+      "maxSpeedMps": 0.3
+    },
+    "chest_mount": {
+      "maxSpeedMps": 1.2
+    }
+  },
   "presets": {
     "static_tripod": {
       "operator": "none",
@@ -462,7 +483,12 @@
       "groups": [
         "indoor",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minDistanceM": 2,
+        "maxDistanceM": 4,
+        "maxSpeedMps": 1.6
+      }
     },
     "walk_selfie": {
       "operator": "self",
@@ -473,7 +499,10 @@
       "groups": [
         "indoor",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "maxSpeedMps": 0.9
+      }
     },
     "handheld_stand_drift": {
       "operator": "self",
@@ -496,7 +525,13 @@
       "groups": [
         "indoor",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minDistanceM": 1.5,
+        "maxDistanceM": 3,
+        "minDurationS": 3,
+        "maxDurationS": 6
+      }
     },
     "helper_pull_out": {
       "operator": "helper",
@@ -508,7 +543,13 @@
       "groups": [
         "indoor",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minDistanceM": 1.5,
+        "maxDistanceM": 3,
+        "minDurationS": 3,
+        "maxDurationS": 6
+      }
     },
     "helper_side_track": {
       "operator": "helper",
@@ -520,7 +561,11 @@
       "groups": [
         "indoor",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minDistanceM": 2,
+        "maxDistanceM": 3
+      }
     },
     "helper_follow_behind": {
       "operator": "helper",
@@ -531,7 +576,11 @@
       "groups": [
         "indoor",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minDistanceM": 2.5,
+        "maxDistanceM": 3
+      }
     },
     "helper_lead": {
       "operator": "helper",
@@ -544,7 +593,10 @@
         "studio",
         "home",
         "office"
-      ]
+      ],
+      "limits": {
+        "privateOnly": true
+      }
     },
     "helper_orbit": {
       "operator": "helper",
@@ -555,7 +607,13 @@
       "groups": [
         "indoor",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minDistanceM": 2,
+        "maxDistanceM": 3,
+        "minAngleDeg": 60,
+        "maxAngleDeg": 180
+      }
     },
     "tripod_pan": {
       "operator": "helper",
@@ -566,7 +624,12 @@
         "indoor",
         "vehicle",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minAngleDeg": 15,
+        "maxAngleDeg": 30,
+        "maxAngleDegPerS": 30
+      }
     },
     "tripod_tilt": {
       "operator": "helper",
@@ -577,7 +640,12 @@
         "indoor",
         "vehicle",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minAngleDeg": 15,
+        "maxAngleDeg": 30,
+        "maxAngleDegPerS": 20
+      }
     },
     "lens_zoom": {
       "operator": "helper",
@@ -609,7 +677,12 @@
       "groups": [
         "indoor",
         "outdoor"
-      ]
+      ],
+      "limits": {
+        "minDistanceM": 2,
+        "maxDistanceM": 2,
+        "maxSpeedMps": 1.2
+      }
     },
     "handoff": {
       "operator": "two_helpers",
@@ -631,6 +704,9 @@
         "indoor",
         "outdoor"
       ],
+      "limits": {
+        "maxAngleDegPerS": 200
+      },
       "optIn": true
     },
     "car_parked_passenger": {
