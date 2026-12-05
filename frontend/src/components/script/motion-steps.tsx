@@ -22,7 +22,7 @@ export function MotionStepList({
       {lines.map((line, index) => {
         const active = index === activeIndex
         return (
-          <li key={index} data-active={active} aria-current={active ? 'step' : undefined}>
+          <li key={`${line.kind}-${line.mark}-${line.startSeconds}`} data-active={active} aria-current={active ? 'step' : undefined}>
             <span>{index + 1} · {labels.step(line)}</span>
           </li>
         )
