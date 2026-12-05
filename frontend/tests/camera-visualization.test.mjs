@@ -391,3 +391,12 @@ test('elapsed projection preserves paused progress and the completed end pose', 
   assert.equal(ended.camera_pan_offset, 8)
   assert.deepEqual(afterEnd, ended)
 })
+
+test('every legacy lighting token places its key light on the side it names', () => {
+  const sideOf = (lighting) =>
+    buildCameraVisualization({ lighting, subject_position: [0, 0, 0] }).light.position
+  assert.ok(sideOf('product_softbox').x < 0, 'the product softbox is the left key light')
+  assert.ok(sideOf('dramatic_backlight').z > 0, 'the backlight stands behind the person')
+  assert.ok(sideOf('flat_daylight').z < -2, 'flat daylight comes from the front')
+  assert.ok(sideOf('window_right').x > 0, 'the window is on the right')
+})

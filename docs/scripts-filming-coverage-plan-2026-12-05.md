@@ -385,3 +385,17 @@ Limitări: afirmațiile juridice sunt orientative și necesită verificare cu un
 - Ecou în spații mari din piatră sau sticlă: lavalier și dialog scurt.
 - Mers filmat la 50/60 fps când se încetinește în montaj; obturator după rețeaua de 50 Hz din România.
 - Teste unitare noi: positionKey cu lumini diferite, studioLight pentru tokenurile noi, placeCamera în exterior fără tavan.
+
+## 12. Stare după verificarea etapei 2 (decizii de implementare)
+
+Aceste puncte corectează planul acolo unde codul a ales altfel sau unde funcția se mută într-o etapă ulterioară.
+
+- Durata unei mișcări: rămâne doar `scene.duration_seconds` (0,1 s, între 1 și 12 s, vezi 2.2). `motion.params` nu are `duration_s`.
+- Normalizarea snapshot-ului: se face la scriere (creare și actualizare), nu la citire. Snapshot-urile salvate de aplicație conțin deja tokenuri valide; scripturile fără bloc `production` sau `shoot` rămân neschimbate.
+- `camera_movement_type` care vine ca text liber este dedus din eticheta mișcării și nu se numără în `warnings`. Așa rămân scripturile vechi, care se bazează pe deducere. Restul enumurilor se numără conform 2.4.
+- Persoane prezentate (`bystanders: featured`): în v1 nu sunt oferite. Brieful nu are încă o declarație de persoane prezentate; scena care le cere primește `none` și o înlocuire numărată. Mulțimea trecătoare (`incidental`) apare doar dacă o locație are mulțime (`few` sau `busy`).
+- Logo sau marcă vizibilă (`requires_release`): amânat până există o intrare în brief. Nu există câmp în schemă, deci nu se calculează.
+- Limitele pe rig (viteză, lungime de traseu, înălțime, viteză de pan, 5.3): se aplică în etapa 5, odată cu catalogul de mișcări. În etapa 2 se validează doar `distance_m` și `angle_deg`.
+- Cerul (`sky`) apare pentru orice locație în aer liber sau publică, indiferent de ora zilei aleasă în brief.
+- Ora zilei din brief: fiecare scenă fără oră validă o ia când locul o permite; altfel primește ora implicită a locului. Promptul afișează ora zilei doar când locurile o permit.
+- Lumina din coach: tokenurile vechi au ramuri explicite (`product_softbox` este lumină din stânga). Sursele noi (`shoot.light.source`) și tavanul de 2,55 m pentru exterior (`placeCamera`) se leagă în etapa 4, când coach-ul primește locul scenei. Până atunci, coach-ul desenează toate scenele în mediul de studio.

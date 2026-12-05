@@ -2143,8 +2143,10 @@
           "consent": "Consentimiento de las personas en el plano",
           "weather": "Tiempo consultado",
           "wind": "Protección antiviento para el micrófono",
-          "powerBank": "Batería externa"
-        }
+          "powerBank": "Batería externa",
+          "guardian": "Consentimiento escrito del tutor"
+        },
+        "blocking": "Obligatorio"
       }
     },
     "filming": {
@@ -2222,11 +2224,78 @@
         "urgent": "Urgente",
         "playful": "Divertido",
         "authoritative": "Firme"
+      }
+    },
+    "shootBrief": {
+      "title": "Rodaje",
+      "timeLabel": "Hora del día",
+      "skyLabel": "Cielo",
+      "time": {
+        "indoor": "Interior",
+        "day": "Día",
+        "golden_morning": "Hora dorada de la mañana",
+        "golden_evening": "Hora dorada de la tarde",
+        "blue_hour": "Hora azul",
+        "night": "Noche"
       },
-      "placeLabel": "Dónde grabas",
+      "sky": {
+        "clear": "Despejado",
+        "partly_cloudy": "Parcialmente nublado",
+        "overcast": "Nublado",
+        "rain": "Lluvia",
+        "fog": "Niebla",
+        "snow": "Nieve",
+        "unknown": "Aún no lo sé"
+      },
+      "addLocation": "Añadir ubicación",
+      "locationTitle": "Ubicación {count}",
+      "removeLocation": "Quitar ubicación",
+      "locationName": "Nombre (opcional)",
+      "locationNamePlaceholder": "Ej. cocina",
+      "placeLabel": "Lugar",
       "place": {
-        "private": "Espacio privado",
-        "public": "Exterior o lugar público"
+        "studio": "Estudio",
+        "home": "Casa",
+        "office": "Oficina",
+        "shop_interior": "Tienda, salón, cafetería",
+        "car_parked": "Coche aparcado",
+        "public_transport": "Transporte público",
+        "street": "Calle",
+        "park": "Parque",
+        "beach": "Playa",
+        "mountain": "Montaña, sendero",
+        "rooftop": "Azotea, balcón",
+        "event_venue": "Evento, mercado"
+      },
+      "publicLabel": "Lugar público",
+      "publicChecklistLabel": "Antes de grabar en un lugar público",
+      "publicChecklist": {
+        "permission": "Permiso del propietario",
+        "consent": "Autorizaciones de las personas que aparecen",
+        "guardian": "Consentimiento del tutor"
+      },
+      "teamLabel": "Equipo",
+      "team": {
+        "0": "Solo",
+        "1": "Con un ayudante",
+        "2": "Con dos ayudantes"
+      },
+      "equipmentLabel": "Equipamiento",
+      "equipment": {
+        "gimbal": "Gimbal",
+        "tripod": "Trípode",
+        "windscreen": "Antiviento",
+        "light_kit": "Kit de luz",
+        "power_bank": "Batería externa"
+      },
+      "minorLabel": "Menor en cuadro",
+      "micLabel": "Micrófono",
+      "mic": {
+        "phone_internal": "Teléfono",
+        "lav_wired": "Lavalier con cable",
+        "lav_wireless": "Lavalier inalámbrico",
+        "shotgun": "Micrófono shotgun",
+        "boom": "Boom"
       }
     }
   },

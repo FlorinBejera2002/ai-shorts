@@ -72,7 +72,8 @@
   background: var(--publish-inset);
 }
 
-.chip[aria-checked='true'] {
+.chip[aria-checked='true'],
+.chip[aria-pressed='true'] {
   border-color: var(--publish-selected);
   background: var(--publish-selected);
   color: var(--publish-on-selected);
@@ -181,4 +182,121 @@
     height: 48px;
     font-size: 15px;
   }
+}
+
+/* Filming section: one collapsible block inside the brief. */
+.shootSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionToggle {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--publish-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sectionToggleIcon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  transition: transform 150ms ease;
+}
+
+.sectionToggle[aria-expanded='true'] .sectionToggleIcon {
+  transform: rotate(180deg);
+}
+
+.locationList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.locationCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--publish-card-radius);
+  background: var(--publish-surface);
+}
+
+.locationHeader {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.removeLocation {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--publish-pill-radius);
+  background: none;
+  color: var(--publish-muted-text);
+  cursor: pointer;
+}
+
+.removeLocation:hover {
+  background: var(--publish-inset);
+}
+
+.addLocation {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 0 14px;
+  border: 1px solid var(--publish-border-strong);
+  border-radius: var(--publish-pill-radius);
+  background: var(--publish-surface);
+  color: var(--publish-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.addLocation:hover {
+  background: var(--publish-inset);
+}
+
+.switchRow {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--publish-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.titleList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--publish-text);
+  font-size: 14px;
+  line-height: 1.4;
 }

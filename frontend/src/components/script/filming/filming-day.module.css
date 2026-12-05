@@ -581,6 +581,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A check the day cannot start without; it stays black like the primary action. */
+.checklistBlocking {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--publish-selected);
+  border-radius: var(--publish-pill-radius);
+  color: var(--publish-selected);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
 .checklistGroup {
   display: flex;
   min-width: 0;

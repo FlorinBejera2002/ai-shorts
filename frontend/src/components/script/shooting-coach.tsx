@@ -14,6 +14,7 @@ import {
   placeCamera,
   resolveShot
 } from '@/lib/filming-setup'
+import type { Shoot } from '@/lib/shoot'
 import { useReducedMotion } from 'framer-motion'
 import { Pause, Play, RotateCcw, Ruler, Volume2, VolumeX } from 'lucide-react'
 import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
@@ -48,6 +49,8 @@ export type CoachScene = {
   camera_yaw?: number
   subject_action?: string
   lighting?: string
+  /** The filming block of scripts with a plan; the server computes its flags. */
+  shoot?: Shoot
   voice_emotion?: string
   voice_pace?: number
   voice_emphasis?: string[]

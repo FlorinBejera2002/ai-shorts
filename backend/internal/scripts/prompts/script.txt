@@ -41,8 +41,8 @@ SHOT RULES:
 - Choose the shot for the scene's role: hook = direct, walk_in or detail; explanation = three_quarter or direct; demonstration = product, overhead or over_shoulder; proof = detail; emotion = close; cta = direct or low. Use only tokens listed under SHOTS.
 - Change the shot when the idea changes, and make neighbouring shots clearly different.
 - Use two or three different shots in a short video, so the creator moves the equipment rarely.
-- Prefer a static camera. Use a movement only when it has a reason and one person can do it.
-- visual_description must match the chosen shot and describe background, props and what is seen.
+- Prefer a static camera. {movement_rule}
+- visual_description must match the chosen shot and describe background, props and what is seen.{shoot_rules}
 
 OUTPUT — RETURN ONLY VALID JSON (no markdown, no comments):
 {{
@@ -66,7 +66,7 @@ OUTPUT — RETURN ONLY VALID JSON (no markdown, no comments):
       "lighting": "<exact token: soft_key_left, window_right, dramatic_backlight, flat_daylight or product_softbox>",
       "voice_emotion": "<exact token: confident, warm, excited, calm, urgent, playful or authoritative>",
       "voice_pace": <0.75 to 1.35>,
-      "voice_emphasis": ["<important word>", "<important phrase>"]
+      "voice_emphasis": ["<important word>", "<important phrase>"]{shoot_output}
     }}
   ],
   "call_to_action": "<the closing call to action>",

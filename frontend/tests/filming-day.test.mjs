@@ -118,3 +118,11 @@ test('the filming day is translated in every language', () => {
   )
   for (const other of others) assert.deepEqual(other, english)
 })
+
+test('scenes filmed in different light are different camera positions', () => {
+  const day = script(0, ['direct', 'direct', 'direct'])
+  day.snapshot.scenes[0].shoot = { time_of_day: 'day', light: { source: 'window' } }
+  day.snapshot.scenes[1].shoot = { time_of_day: 'golden_evening', light: { source: 'golden' } }
+  day.snapshot.scenes[2].lighting = 'window_right'
+  assert.deepEqual(names(filmingPositions([day])), [['s0-1'], ['s0-2'], ['s0-3']])
+})

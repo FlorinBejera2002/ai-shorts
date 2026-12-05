@@ -2143,8 +2143,10 @@
           "consent": "Consent of people in frame",
           "weather": "Weather checked",
           "wind": "Wind cover for the microphone",
-          "powerBank": "Power bank"
-        }
+          "powerBank": "Power bank",
+          "guardian": "Written consent from a guardian"
+        },
+        "blocking": "Required"
       }
     },
     "filming": {
@@ -2222,11 +2224,78 @@
         "urgent": "Urgent",
         "playful": "Playful",
         "authoritative": "Authoritative"
+      }
+    },
+    "shootBrief": {
+      "title": "Filming",
+      "timeLabel": "Time of day",
+      "skyLabel": "Sky",
+      "time": {
+        "indoor": "Indoors",
+        "day": "Day",
+        "golden_morning": "Golden morning",
+        "golden_evening": "Golden evening",
+        "blue_hour": "Blue hour",
+        "night": "Night"
       },
-      "placeLabel": "Where you film",
+      "sky": {
+        "clear": "Clear",
+        "partly_cloudy": "Partly cloudy",
+        "overcast": "Overcast",
+        "rain": "Rain",
+        "fog": "Fog",
+        "snow": "Snow",
+        "unknown": "Not sure yet"
+      },
+      "addLocation": "Add location",
+      "locationTitle": "Location {count}",
+      "removeLocation": "Remove location",
+      "locationName": "Name (optional)",
+      "locationNamePlaceholder": "e.g. kitchen",
+      "placeLabel": "Place",
       "place": {
-        "private": "Private space",
-        "public": "Outdoors or public"
+        "studio": "Studio",
+        "home": "Home",
+        "office": "Office",
+        "shop_interior": "Shop, salon, café",
+        "car_parked": "Parked car",
+        "public_transport": "Public transport",
+        "street": "Street",
+        "park": "Park",
+        "beach": "Beach",
+        "mountain": "Mountain, trail",
+        "rooftop": "Rooftop, balcony",
+        "event_venue": "Event, market"
+      },
+      "publicLabel": "Public place",
+      "publicChecklistLabel": "Before filming in a public place",
+      "publicChecklist": {
+        "permission": "Permission from the owner",
+        "consent": "Releases for the people shown",
+        "guardian": "Guardian's consent"
+      },
+      "teamLabel": "Team",
+      "team": {
+        "0": "Solo",
+        "1": "With one helper",
+        "2": "With two helpers"
+      },
+      "equipmentLabel": "Equipment",
+      "equipment": {
+        "gimbal": "Gimbal",
+        "tripod": "Tripod",
+        "windscreen": "Windscreen",
+        "light_kit": "Light kit",
+        "power_bank": "Power bank"
+      },
+      "minorLabel": "Minor in frame",
+      "micLabel": "Microphone",
+      "mic": {
+        "phone_internal": "Phone",
+        "lav_wired": "Wired lavalier",
+        "lav_wireless": "Wireless lavalier",
+        "shotgun": "Shotgun",
+        "boom": "Boom"
       }
     }
   },

@@ -2143,8 +2143,10 @@
           "consent": "Acordul persoanelor din cadru",
           "weather": "Vremea verificată",
           "wind": "Protecție de vânt pentru microfon",
-          "powerBank": "Baterie externă"
-        }
+          "powerBank": "Baterie externă",
+          "guardian": "Acord scris de la tutore"
+        },
+        "blocking": "Obligatoriu"
       }
     },
     "filming": {
@@ -2222,11 +2224,78 @@
         "urgent": "Urgent",
         "playful": "Jucăuș",
         "authoritative": "Ferm"
+      }
+    },
+    "shootBrief": {
+      "title": "Filmare",
+      "timeLabel": "Ora zilei",
+      "skyLabel": "Cerul",
+      "time": {
+        "indoor": "Interior",
+        "day": "Zi",
+        "golden_morning": "Auriu dimineața",
+        "golden_evening": "Auriu seara",
+        "blue_hour": "Ora albastră",
+        "night": "Noapte"
       },
-      "placeLabel": "Unde filmezi",
+      "sky": {
+        "clear": "Senin",
+        "partly_cloudy": "Parțial noros",
+        "overcast": "Înnorat",
+        "rain": "Ploaie",
+        "fog": "Ceață",
+        "snow": "Zăpadă",
+        "unknown": "Nu știu încă"
+      },
+      "addLocation": "Adaugă locație",
+      "locationTitle": "Locația {count}",
+      "removeLocation": "Șterge locația",
+      "locationName": "Nume (opțional)",
+      "locationNamePlaceholder": "Ex. bucătăria",
+      "placeLabel": "Loc",
       "place": {
-        "private": "Spațiu privat",
-        "public": "Afară sau în public"
+        "studio": "Studio",
+        "home": "Acasă",
+        "office": "Birou",
+        "shop_interior": "Magazin, salon, cafenea",
+        "car_parked": "Mașină parcată",
+        "public_transport": "Transport public",
+        "street": "Stradă",
+        "park": "Parc",
+        "beach": "Plajă",
+        "mountain": "Munte, traseu",
+        "rooftop": "Terasă, balcon",
+        "event_venue": "Eveniment, piață"
+      },
+      "publicLabel": "Loc public",
+      "publicChecklistLabel": "Înainte de filmare într-un loc public",
+      "publicChecklist": {
+        "permission": "Permisiune de la proprietar",
+        "consent": "Acord pentru persoanele prezentate",
+        "guardian": "Acord de la tutore"
+      },
+      "teamLabel": "Echipă",
+      "team": {
+        "0": "Solo",
+        "1": "Cu un ajutor",
+        "2": "Cu doi ajutori"
+      },
+      "equipmentLabel": "Echipament",
+      "equipment": {
+        "gimbal": "Gimbal",
+        "tripod": "Trepied",
+        "windscreen": "Paravânt",
+        "light_kit": "Kit de lumină",
+        "power_bank": "Baterie externă"
+      },
+      "minorLabel": "Minor în cadru",
+      "micLabel": "Microfon",
+      "mic": {
+        "phone_internal": "Telefon",
+        "lav_wired": "Lavalier cablat",
+        "lav_wireless": "Lavalier wireless",
+        "shotgun": "Shotgun",
+        "boom": "Boom"
       }
     }
   },

@@ -7,7 +7,7 @@ const { outputText } = ts.transpileModule(
   readFileSync(new URL('../src/lib/filming-checklist.ts', import.meta.url), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }
 )
-const { GEAR_CHECKS, PLACE_CHECKS, filmingChecklist } = await import(
+const { GEAR_CHECKS, GUARDIAN_CHECK, PLACE_CHECKS, filmingChecklist } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 )
 
@@ -38,4 +38,28 @@ test('a public place adds its own checks between the gear and the tips', () => {
 
 test('scripts saved before the checklist still give the basic gear', () => {
   assert.deepEqual(ids(filmingChecklist([{}, { snapshot: {} }])), [...GEAR_CHECKS])
+})
+
+test('a plan with a public location adds the place checks, and a minor adds a blocking guardian check', () => {
+  const plan = {
+    talent_minor: true,
+    locations: [
+      { id: 'home', public: false },
+      { id: 'street', public: true }
+    ]
+  }
+  const items = filmingChecklist([{ snapshot: { production: plan, setup: { place: 'private' } } }])
+  assert.deepEqual(ids(items), [...GEAR_CHECKS, ...PLACE_CHECKS, GUARDIAN_CHECK])
+  assert.equal(items.find((item) => item.id === GUARDIAN_CHECK).blocking, true)
+})
+
+test('a minor at a private location adds no guardian check', () => {
+  const plan = { talent_minor: true, locations: [{ id: 'home', public: false }] }
+  const items = filmingChecklist([{ snapshot: { production: plan } }])
+  assert.deepEqual(ids(items), [...GEAR_CHECKS])
+})
+
+test('a plan without a public location or a minor adds no place checks', () => {
+  const items = filmingChecklist([{ snapshot: { production: { talent_minor: false, locations: [{ id: 'home', public: false }] } } }])
+  assert.deepEqual(ids(items), [...GEAR_CHECKS])
 })

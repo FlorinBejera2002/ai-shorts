@@ -409,6 +409,26 @@ export function projectToFrame(
   }
 }
 
+type StudioLightSide = 'left' | 'right' | 'back' | 'flat'
+
+/** The old lighting tokens of scripts, each with the side its key light comes from. */
+const LEGACY_LIGHT_SIDES: Readonly<Record<string, StudioLightSide>> = {
+  soft_key_left: 'left',
+  product_softbox: 'left',
+  window_right: 'right',
+  dramatic_backlight: 'back',
+  flat_daylight: 'flat'
+}
+
+/** Known tokens map explicitly; free text is matched by its words; anything else keeps the left key light. */
+function studioLightSide(lighting: string): StudioLightSide {
+  if (Object.hasOwn(LEGACY_LIGHT_SIDES, lighting)) return LEGACY_LIGHT_SIDES[lighting] as StudioLightSide
+  if (lighting.includes('back')) return 'back'
+  if (lighting.includes('right')) return 'right'
+  if (lighting.includes('flat')) return 'flat'
+  return 'left'
+}
+
 function studioLight(lighting: string, subject: Vec3): StudioLight {
   const light = (x: number, y: number, z: number, key: number, fill: number, rim: number) => ({
     position: add(subject, { x, y, z }),
@@ -416,10 +436,16 @@ function studioLight(lighting: string, subject: Vec3): StudioLight {
     fill,
     rim
   })
-  if (lighting.includes('back')) return light(0.9, 2.5, 1.35, 46, 0.42, 4)
-  if (lighting.includes('right')) return light(1.8, 2.5, -2.1, 36, 0.75, 10)
-  if (lighting.includes('flat')) return light(0.3, 2.7, -2.6, 24, 1.15, 6)
-  return light(-1.8, 2.5, -2.1, 38, 0.75, 13)
+  switch (studioLightSide(lighting)) {
+    case 'back':
+      return light(0.9, 2.5, 1.35, 46, 0.42, 4)
+    case 'right':
+      return light(1.8, 2.5, -2.1, 36, 0.75, 10)
+    case 'flat':
+      return light(0.3, 2.7, -2.6, 24, 1.15, 6)
+    case 'left':
+      return light(-1.8, 2.5, -2.1, 38, 0.75, 13)
+  }
 }
 
 function lookAtPose(position: Vec3, aimPoint: Vec3): CameraPose {

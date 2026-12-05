@@ -23,14 +23,21 @@ export type FilmingTake = {
 
 export type FilmingPosition = { key: string; shot: ShotId; setup: FilmingSetup; takes: FilmingTake[] }
 
-function positionKey(shot: ShotId, setup: FilmingSetup) {
+/** The light a scene is filmed in: its time and source, or the old lighting token of a script without a plan. */
+function lightKey(scene: ScriptScene) {
+  const shoot = scene.shoot
+  return shoot ? [shoot.time_of_day, shoot.light.source].join(':') : (scene.lighting ?? '')
+}
+
+/** Scenes share a camera position only when the camera, the shot and the light match. */
+function positionKey({ shot, setup, scene }: FilmingTake) {
   const lens =
     setup.device === 'phone'
       ? activePhoneLens(shot, setup)
       : setup.device === 'camera'
         ? `${setup.sensor}-${setup.focalLength}`
         : ''
-  return [setup.device, setup.format, lens, shot].join('|')
+  return [setup.device, setup.format, lens, shot, lightKey(scene)].join('|')
 }
 
 export function filmingTakes(script: ScriptRecord): FilmingTake[] {
@@ -54,7 +61,7 @@ export function filmingTakes(script: ScriptRecord): FilmingTake[] {
 export function filmingPositions(scripts: ScriptRecord[]): FilmingPosition[] {
   const positions = new Map<string, FilmingPosition>()
   for (const take of scripts.flatMap(filmingTakes)) {
-    const key = positionKey(take.shot, take.setup)
+    const key = positionKey(take)
     const position = positions.get(key)
     if (position) position.takes.push(take)
     else positions.set(key, { key, shot: take.shot, setup: take.setup, takes: [take] })

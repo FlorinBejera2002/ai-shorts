@@ -59,6 +59,8 @@ type Request struct {
 	Style    string `json:"style"`
 	Format   string `json:"format"`
 	Device   string `json:"device"`
+	// Production is the script's filming plan; nil keeps the studio shape.
+	Production map[string]any `json:"production,omitempty"`
 }
 
 // withSetupDefaults covers callers that do not choose equipment.
@@ -87,7 +89,8 @@ func BuildPrompt(input Request) string {
 	if audience == "" {
 		audience = "general audience"
 	}
-	return strings.NewReplacer("{topic}", input.Topic, "{platform}", platform, "{duration}", strconv.Itoa(input.Duration), "{tone}", input.Tone, "{target_audience}", audience, "{language_name}", language, "{style}", input.Style, "{format}", filmingFormats[input.Format], "{device}", filmingDevices[input.Device], "{shots}", describeShots(input.Device), "{word_budget}", wordBudget, "{{", "{", "}}", "}").Replace(promptTemplate)
+	shoot := buildShootPrompt(input.Production)
+	return strings.NewReplacer("{topic}", input.Topic, "{platform}", platform, "{duration}", strconv.Itoa(input.Duration), "{tone}", input.Tone, "{target_audience}", audience, "{language_name}", language, "{style}", input.Style, "{format}", filmingFormats[input.Format], "{device}", filmingDevices[input.Device], "{shots}", describeShots(input.Device), "{word_budget}", wordBudget, "{shoot_rules}", shoot.rules, "{shoot_output}", shoot.output, "{movement_rule}", shoot.movement, "{{", "{", "}}", "}").Replace(promptTemplate)
 }
 func (h *Handler) generate(w http.ResponseWriter, r *http.Request) {
 	input := Request{Platform: "tiktok", Duration: 30, Tone: "entertaining", Language: "en", Style: "talking_head"}
@@ -116,11 +119,11 @@ func (h *Handler) generate(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 502, "Script generation returned an invalid response")
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"script": Normalize(object, input.Device), "credits_charged": 0})
+	httpx.JSON(w, 200, map[string]any{"script": NormalizeWithProduction(object, input.Device, input.Production), "credits_charged": 0})
 }
 
 func (input Request) Validate() error {
-	if utf8.RuneCountInString(input.Topic) < 3 || utf8.RuneCountInString(input.Topic) > 1000 || input.Duration < 15 || input.Duration > 180 || len(input.Audience) > 2000 || !validPlatforms[input.Platform] || len(input.Tone) > 200 || len(input.Language) > 100 || len(input.Style) > 100 || input.Format != "" && filmingFormats[input.Format] == "" || input.Device != "" && filmingDevices[input.Device] == "" {
+	if utf8.RuneCountInString(input.Topic) < 3 || utf8.RuneCountInString(input.Topic) > 1000 || input.Duration < 15 || input.Duration > 180 || len(input.Audience) > 2000 || !validPlatforms[input.Platform] || len(input.Tone) > 200 || len(input.Language) > 100 || !validLanguages[input.Language] && input.Language != "" || !validStyles[input.Style] && input.Style != "" || input.Format != "" && filmingFormats[input.Format] == "" || input.Device != "" && filmingDevices[input.Device] == "" {
 		return errors.New("Script parameters are invalid")
 	}
 	return nil
@@ -144,5 +147,5 @@ func GenerateDraft(ctx context.Context, generator gemini.Generator, input Reques
 	if err != nil {
 		return nil, err
 	}
-	return Normalize(object, input.Device), nil
+	return NormalizeWithProduction(object, input.Device, input.Production), nil
 }

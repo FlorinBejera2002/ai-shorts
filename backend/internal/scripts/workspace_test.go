@@ -43,3 +43,13 @@ func TestWorkspaceCreateAndUpdateRejectRetiredPlatforms(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspaceStyleFallsBackInsteadOfRejecting(t *testing.T) {
+	for raw, want := range map[string]string{"": "talking_head", "Talking head": "talking_head", "b_roll": "b_roll", "Product Demo": "product_demo", "Unknown": "talking_head", "vlog": "vlog"} {
+		input := WorkspaceInput{Style: raw}
+		input.defaults()
+		if input.Style != want {
+			t.Fatalf("style %q = %q, want %q", raw, input.Style, want)
+		}
+	}
+}

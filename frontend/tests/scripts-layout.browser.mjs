@@ -454,11 +454,13 @@ async function briefAndGeneration() {
     await generate.click()
     await f.page.waitForFunction(() => document.querySelector('#script-title')?.value === 'A better morning routine')
     await until(() => f.calls.save.some(call => call.payload.summary === 'AI generation'))
-    assert.deepEqual(f.calls.generation.at(-1), {
+    const { production, ...generationBody } = f.calls.generation.at(-1)
+    assert.deepEqual(generationBody, {
       topic: 'A calm morning routine for busy creators', platform: 'instagram', duration: 45,
       tone: 'educational', target_audience: 'Busy creators', language: 'ro', style: 'tutorial',
       format: '9:16', device: 'phone'
     })
+    assert.equal(production.locations[0].place, 'studio', 'Generation sends the default studio plan')
     // Generation finishes asynchronously: wait for the third scene before counting.
     await f.editor.locator('[data-script-scene]').nth(2).waitFor()
     assert.equal(await f.editor.locator('[data-script-scene]').count(), 3)
@@ -860,6 +862,61 @@ async function fastRefresh() {
   } finally { await f.close() }
 }
 
+async function shootBrief() {
+  const f = await fixture({ light: true, viewport: { width: 1440, height: 1000 } })
+  const snapshot = () => f.records.find(record => record.id === scriptId(0)).snapshot
+  try {
+    await f.open()
+    await openCard(f)
+    const briefToggle = f.workspace.locator('[data-brief-toggle]')
+    // The brief collapses only on phones; on desktop its fields are already open.
+    if (await briefToggle.isVisible() && await briefToggle.getAttribute('aria-expanded') !== 'true') await briefToggle.click()
+    const shoot = f.workspace.locator('[data-shoot-brief]')
+    await shoot.getByRole('button', { name: 'Filming', exact: true }).click()
+    await shoot.locator('[data-shoot-location]').first().waitFor()
+    assert.equal(await shoot.locator('[data-shoot-location]').count(), 1, 'A plan starts with one studio location')
+    assert.equal(await shoot.locator('[data-shoot-public-checklist]').count(), 0, 'No public checklist for a private studio')
+    await capture(f, 'desktop-shoot-brief-private', shoot)
+
+    await shoot.locator('[data-shoot-add-location]').click()
+    const park = shoot.locator('[data-shoot-location]').nth(1)
+    await park.getByRole('textbox', { name: 'Name (optional)', exact: true }).fill('Park bench')
+    await park.getByRole('radio', { name: 'Park', exact: true }).click()
+    await park.getByRole('switch').click()
+    const checklist = shoot.locator('[data-shoot-public-checklist]')
+    await checklist.getByText('Permission from the owner', { exact: true }).waitFor()
+    await shoot.getByRole('radio', { name: 'With one helper', exact: true }).click()
+    await shoot.getByRole('button', { name: 'Tripod', exact: true }).click()
+    await shoot.getByRole('radio', { name: 'Wired lavalier', exact: true }).click()
+    await shoot.getByRole('switch', { name: 'Minor in frame', exact: true }).click()
+    await shoot.getByRole('radio', { name: 'Golden evening', exact: true }).click()
+    await shoot.getByRole('radio', { name: 'Partly cloudy', exact: true }).click()
+    await checklist.getByText("Guardian's consent", { exact: true }).waitFor()
+    await until(() => snapshot().production?.locations?.[1]?.public === true && snapshot().production.talent_minor === true, 'Plan saved with the snapshot')
+    const production = snapshot().production
+    assert.equal(production.time_of_day, 'golden_evening')
+    assert.equal(production.sky, 'partly_cloudy')
+    assert.equal(production.locations[1].place, 'park')
+    assert.equal(production.locations[1].label, 'Park bench')
+    assert.deepEqual(production.operators_available, { solo: true, helper_count: 1 })
+    assert.deepEqual(production.equipment.mic, ['lav_wired'])
+    assert.equal(production.equipment.tripod, true)
+    assert.ok(await f.page.evaluate(() => localStorage.getItem('sneepcut.script-brief.production')), 'The last plan is remembered')
+    await capture(f, 'desktop-shoot-brief-public', shoot)
+    await f.page.setViewportSize({ width: 390, height: 844 })
+    // Phones start with the brief collapsed; its fields open from the same toggle.
+    if (await briefToggle.getAttribute('aria-expanded') !== 'true') await briefToggle.click()
+    await capture(f, 'mobile-shoot-brief-public', shoot)
+    await f.page.setViewportSize({ width: 1440, height: 1000 })
+
+    await f.workspace.getByRole('button', { name: 'Regenerate', exact: true }).click()
+    await until(() => f.calls.generation.length === 1)
+    assert.equal(f.calls.generation[0].production.locations.length, 2, 'Generation sends the plan')
+    assert.equal(f.calls.generation[0].production.talent_minor, true)
+    checks.push('Filming plan fields persist in the snapshot, drive the public and guardian checks, and are sent with generation')
+  } finally { await f.close() }
+}
+
 try {
   await mkdir(output, { recursive: true })
   const selected = (process.env.SCRIPTS_SCENARIOS || '').split(',').filter(Boolean)
@@ -868,6 +925,7 @@ try {
   if (run('generation')) await briefAndGeneration()
   if (run('document')) await documentEditing()
   if (run('filming')) await filmingSetup()
+  if (run('shoot')) await shootBrief()
   if (run('coach')) await versionsAndCoach()
   if (run('responsive')) await responsiveVariants()
   if (run('refresh')) await fastRefresh()

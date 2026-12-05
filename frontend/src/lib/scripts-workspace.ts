@@ -1,5 +1,6 @@
 import type { CoachScene } from '@/components/script/shooting-coach'
 import type { FilmingSetup } from './filming-setup'
+import type { Production } from './shoot'
 
 export type ScriptScene = CoachScene & { editor_id?: string }
 
@@ -23,6 +24,8 @@ export type GeneratedScript = {
   filming_tips: string[]
   /** Absent in scripts saved before equipment could be chosen. */
   setup?: FilmingSetup
+  /** Locations, team and equipment. Absent in scripts saved before the brief had them. */
+  production?: Production
 }
 
 export type ScriptRecord = {

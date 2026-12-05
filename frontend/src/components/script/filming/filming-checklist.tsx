@@ -69,6 +69,7 @@ export function FilmingChecklist({ scripts }: { scripts: ScriptRecord[] }) {
                   onChange={() => toggle(item.id)}
                 />
                 <span>{label(item)}</span>
+                {'blocking' in item && <em className={styles.checklistBlocking}>{t('blocking')}</em>}
               </label>
             ))}
           </fieldset>
