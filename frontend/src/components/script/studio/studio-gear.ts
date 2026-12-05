@@ -72,7 +72,8 @@ const beam = new ShaderMaterial({
       float facing = abs(dot(normalize(surfaceNormal), normalize(towardsViewer)));
       // Linear light: steeper falloffs than they look once encoded for the screen.
       float fade = pow(1.0 - along, 3.6);
-      gl_FragColor = vec4(color * strength * fade * pow(facing, 4.0), 1.0);
+      float edge = facing * facing;
+      gl_FragColor = vec4(color * strength * fade * edge * edge, 1.0);
       #include <colorspace_fragment>
     }
   `,
