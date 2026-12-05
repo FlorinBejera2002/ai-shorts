@@ -1,4 +1,5 @@
 import type { FilmingDevice, Presenter, SubjectPose } from './filming-setup'
+import type { LightSource } from './shoot'
 
 export type CameraViewMode = 'director' | 'camera' | 'top'
 export type CameraMovementType =
@@ -35,6 +36,8 @@ export type CameraSceneInput = {
   camera_movement_type?: unknown
   camera_movement_direction?: unknown
   lighting?: unknown
+  /** The shoot plan's light source. Only scenes with a shoot plan carry one. */
+  light_source?: LightSource
   camera_pan_offset?: unknown
   camera_tilt_offset?: unknown
   lens_scale?: unknown
@@ -62,6 +65,8 @@ export type NormalizedCameraScene = {
   cameraMovementType: CameraMovementType
   cameraMovementDirection: CameraMovementDirection
   lighting: string
+  /** Set for scenes with a shoot plan; the legacy `lighting` text is used otherwise. */
+  lightSource: LightSource | undefined
   cameraPanOffset: number
   cameraTiltOffset: number
   lensScale: number
@@ -224,6 +229,7 @@ export function normalizeCameraScene(
       (typeof scene.lighting === 'string'
         ? scene.lighting.trim().toLowerCase()
         : '') || 'soft_key_left',
+    lightSource: isLightSource(scene.light_source) ? scene.light_source : undefined,
     cameraPanOffset: clampInput(scene.camera_pan_offset, PAN_LIMITS),
     cameraTiltOffset: clampInput(scene.camera_tilt_offset, TILT_LIMITS),
     lensScale: clampInput(scene.lens_scale, LENS_SCALE_LIMITS),
@@ -389,7 +395,7 @@ export function buildCameraVisualization(input: CameraSceneInput): CameraVisuali
     camera: createCameraPose(scene),
     horizontalFov: horizontal,
     verticalFov: vertical,
-    light: studioLight(scene.lighting, scene.subjectPosition)
+    light: studioLight(scene)
   }
 }
 
@@ -409,7 +415,7 @@ export function projectToFrame(
   }
 }
 
-type StudioLightSide = 'left' | 'right' | 'back' | 'flat'
+type StudioLightSide = 'left' | 'right' | 'back' | 'flat' | 'top'
 
 /** The old lighting tokens of scripts, each with the side its key light comes from. */
 const LEGACY_LIGHT_SIDES: Readonly<Record<string, StudioLightSide>> = {
@@ -420,8 +426,35 @@ const LEGACY_LIGHT_SIDES: Readonly<Record<string, StudioLightSide>> = {
   flat_daylight: 'flat'
 }
 
-/** Known tokens map explicitly; free text is matched by its words; anything else keeps the left key light. */
-function studioLightSide(lighting: string): StudioLightSide {
+/**
+ * Every shoot light source, explicitly. Outdoor sources have no softbox of their
+ * own: the sun is placed from the scene's sun relation, so these sides are the
+ * stand-in position the studio uses when the scene is drawn as a studio.
+ */
+const LIGHT_SOURCE_SIDES: Readonly<Record<LightSource, StudioLightSide>> = {
+  kit: 'left',
+  window: 'right',
+  mixed: 'left',
+  sun_direct: 'top',
+  sky_overcast: 'flat',
+  sky_open_shade: 'flat',
+  golden: 'back',
+  blue: 'flat',
+  night_street: 'left',
+  night_practical: 'left'
+}
+
+function isLightSource(value: unknown): value is LightSource {
+  return typeof value === 'string' && Object.hasOwn(LIGHT_SOURCE_SIDES, value)
+}
+
+/**
+ * A shoot plan's light source places the light. Otherwise the legacy tokens map
+ * explicitly, and free text of older scripts is matched by its words; anything
+ * else keeps the left key light, as those scripts always rendered.
+ */
+function studioLightSide(lighting: string, lightSource: LightSource | undefined): StudioLightSide {
+  if (lightSource) return LIGHT_SOURCE_SIDES[lightSource]
   if (Object.hasOwn(LEGACY_LIGHT_SIDES, lighting)) return LEGACY_LIGHT_SIDES[lighting] as StudioLightSide
   if (lighting.includes('back')) return 'back'
   if (lighting.includes('right')) return 'right'
@@ -429,20 +462,27 @@ function studioLightSide(lighting: string): StudioLightSide {
   return 'left'
 }
 
-function studioLight(lighting: string, subject: Vec3): StudioLight {
+/** The lens direction in degrees, as createCameraPose turns a yaw into a forward vector. */
+export function lensYawOf(forward: Vec3): number {
+  return radiansToDegrees(Math.atan2(-forward.x, forward.z))
+}
+
+function studioLight(scene: NormalizedCameraScene): StudioLight {
   const light = (x: number, y: number, z: number, key: number, fill: number, rim: number) => ({
-    position: add(subject, { x, y, z }),
+    position: add(scene.subjectPosition, { x, y, z }),
     key,
     fill,
     rim
   })
-  switch (studioLightSide(lighting)) {
+  switch (studioLightSide(scene.lighting, scene.lightSource)) {
     case 'back':
       return light(0.9, 2.5, 1.35, 46, 0.42, 4)
     case 'right':
       return light(1.8, 2.5, -2.1, 36, 0.75, 10)
     case 'flat':
       return light(0.3, 2.7, -2.6, 24, 1.15, 6)
+    case 'top':
+      return light(0, 4.2, -0.8, 30, 0.9, 6)
     case 'left':
       return light(-1.8, 2.5, -2.1, 38, 0.75, 13)
   }

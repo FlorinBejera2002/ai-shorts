@@ -86,6 +86,7 @@ export function ScriptCoachView({
       <ShootingCoach
         scenes={w.script.scenes}
         setup={w.setup}
+        production={w.production}
         labels={labels}
         active={active}
         speechLanguage={w.language}

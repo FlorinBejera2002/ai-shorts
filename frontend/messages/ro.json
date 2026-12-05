@@ -2073,7 +2073,28 @@
       "fovReadout": "{lens} · câmp {fov}°",
       "sceneCounter": "Scena {current} / {total}",
       "stage": "Plan de studio 3D",
-      "details": "Detalii scenă"
+      "details": "Detalii scenă",
+      "light": {
+        "time": "Ora zilei",
+        "sun": "Soarele",
+        "warnings": "Avertismente de expunere",
+        "kit": "Kit pentru scenă",
+        "noWindow": "Fără fereastră de lumină în această dată",
+        "sunChoice": {
+          "auto": "Automat",
+          "front": "Din față",
+          "side": "Lateral",
+          "back": "Din spate"
+        },
+        "indicator": {
+          "expose_face": "Expune pentru față: reflector sau lumină de telefon",
+          "low_light": "Lumină slabă",
+          "sun_in_frame": "Soarele în cadru: umbră sau paravan",
+          "harsh_noon": "Lumină dură de amiază: umbră sau înnorat",
+          "back_light": "Soare din spate: reflector sau lumină de telefon",
+          "passing_cloud": "Nor care trece: blochează expunerea, ND sau preset înnorat"
+        }
+      }
     },
     "filmingDay": {
       "title": "Ziua de filmare",
@@ -2144,7 +2165,19 @@
           "weather": "Vremea verificată",
           "wind": "Protecție de vânt pentru microfon",
           "powerBank": "Baterie externă",
-          "guardian": "Acord scris de la tutore"
+          "guardian": "Acord scris de la tutore",
+          "reflector": "Reflector 5-în-1",
+          "diffuser": "Paravan",
+          "ndFilter": "Filtru ND",
+          "lensHood": "Parasolar pentru obiectiv",
+          "goldReflector": "Reflector auriu",
+          "ledPanel": "Panou LED 5600 K",
+          "clipLamp": "Lampă cu clips",
+          "tripod": "Trepied",
+          "stabiliser": "Stabilizator",
+          "spareBattery": "Baterie de rezervă",
+          "blackFlag": "Steag negru",
+          "colourGel": "Gel de corecție"
         },
         "blocking": "Obligatoriu"
       },

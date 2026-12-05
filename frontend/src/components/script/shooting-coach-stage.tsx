@@ -1,6 +1,7 @@
 'use client'
 
 import type { CameraViewMode, CameraVisualization } from '@/lib/camera-visualization'
+import type { CoachEnvironment } from '@/lib/coach-environment'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { StudioView } from './studio/studio-view'
@@ -15,7 +16,8 @@ export function ShootingCoachStage({
   view,
   seconds = 0,
   visualization,
-  measures = false
+  measures = false,
+  environment
 }: {
   label: string
   reduceMotion: boolean
@@ -27,6 +29,8 @@ export function ShootingCoachStage({
   visualization: CameraVisualization
   /** Distances and heights over the set, outside the camera view. */
   measures?: boolean
+  /** The scene's outdoor light and sky; absent for scenes without a shoot plan, which keep the studio. */
+  environment?: CoachEnvironment
 }) {
   const t = useTranslations('scriptGenerator.filming')
 
@@ -43,6 +47,7 @@ export function ShootingCoachStage({
         view={view}
         seconds={reduceMotion ? 0 : seconds}
         measures={measures}
+        environment={environment}
         label={label}
         errorLabel={t('previewError')}
       >

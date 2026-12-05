@@ -20,9 +20,15 @@ export function FilmingStage({ take, videoUrl }: { take: FilmingTake; videoUrl?:
   const [chosen, setChosen] = useState<StageView>('take')
   const view = videoUrl ? chosen : 'frame'
   const { shot, setup, scene } = take
+  const lightSource = scene.shoot?.light.source
   const visualization = useMemo(
-    () => buildCameraVisualization({ ...placeCamera(shot, setup).scene, lighting: scene.lighting }),
-    [shot, setup, scene.lighting]
+    () =>
+      buildCameraVisualization({
+        ...placeCamera(shot, setup).scene,
+        lighting: scene.lighting,
+        light_source: lightSource
+      }),
+    [shot, setup, scene.lighting, lightSource]
   )
 
   return (

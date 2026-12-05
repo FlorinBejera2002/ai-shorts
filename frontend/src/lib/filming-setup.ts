@@ -237,14 +237,23 @@ export type CameraPlacement = {
   scene: CameraSceneInput
 }
 
+export type CameraPlacementOptions = {
+  /** Indoors the ceiling limits tilted shots. Outdoors and in the studio's own set there is none to hit. */
+  indoor?: boolean
+}
+
 /** Places the camera that films `shot` with the given equipment and format. */
-export function placeCamera(shotId: ShotId, setup: FilmingSetup): CameraPlacement {
+export function placeCamera(
+  shotId: ShotId,
+  setup: FilmingSetup,
+  { indoor = true }: CameraPlacementOptions = {}
+): CameraPlacement {
   const shot = SHOTS[shotId]
   const { aspect, focalLength, frameHeight } = optics(shotId, setup)
   const distanceFor = (visibleHeight: number) => (visibleHeight * focalLength) / frameHeight
   const distance = Math.min(
     shot.maxDistance ?? Number.POSITIVE_INFINITY,
-    distanceToCeiling(shot),
+    indoor ? distanceToCeiling(shot) : Number.POSITIVE_INFINITY,
     Math.max(shot.minDistance, distanceFor(shot.visibleHeight))
   )
   const visibleHeight = (distance * frameHeight) / focalLength

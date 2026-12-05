@@ -27,6 +27,7 @@ const {
   applyCameraMovement,
   buildCameraVisualization,
   createCameraPose,
+  lensYawOf,
   normalizeCameraScene,
   projectCameraSceneAtElapsed,
   projectToFrame
@@ -54,6 +55,7 @@ test('normalizes malformed values into the supported camera envelope', () => {
       cameraMovementType: 'static',
       cameraMovementDirection: 'none',
       lighting: 'soft_key_left',
+      lightSource: undefined,
       cameraPanOffset: 0,
       cameraTiltOffset: 0,
       lensScale: 1,
@@ -399,4 +401,47 @@ test('every legacy lighting token places its key light on the side it names', ()
   assert.ok(sideOf('dramatic_backlight').z > 0, 'the backlight stands behind the person')
   assert.ok(sideOf('flat_daylight').z < -2, 'flat daylight comes from the front')
   assert.ok(sideOf('window_right').x > 0, 'the window is on the right')
+})
+
+test('every shoot light source places its light explicitly, not on the default left side', () => {
+  const positionOf = (light_source) =>
+    buildCameraVisualization({ light_source, lighting: 'soft_key_left', subject_position: [0, 0, 0] }).light.position
+  assert.ok(positionOf('kit').x < 0, 'the kit light is the left key light')
+  assert.ok(positionOf('window').x > 0, 'the window is on the right')
+  assert.ok(positionOf('sun_direct').y > 3, 'a high sun lights from above')
+  assert.ok(positionOf('golden').z > 0, 'the low golden sun lights from behind')
+  assert.ok(positionOf('blue').z < -2, 'blue hour is diffuse, from the front')
+  assert.ok(positionOf('sky_overcast').z < -2, 'overcast is diffuse, from the front')
+  assert.ok(positionOf('sky_open_shade').z < -2, 'open shade is diffuse, from the front')
+  assert.ok(positionOf('night_street').x < 0, 'a street lamp is on the left')
+  assert.ok(positionOf('night_practical').x < 0, 'a practical lamp is on the left')
+  assert.ok(positionOf('mixed').x < 0, 'a mixed set falls back to the kit side')
+})
+
+test('a legacy script without a shoot plan keeps its side, even when its text is a source name', () => {
+  const positionOf = (lighting) =>
+    buildCameraVisualization({ lighting, subject_position: [0, 0, 0] }).light.position
+  assert.deepEqual(positionOf('window'), positionOf('soft_key_left'), 'window is only a source for shoot plans')
+  assert.deepEqual(positionOf('blue'), positionOf('soft_key_left'), 'blue is only a source for shoot plans')
+})
+
+test('the shoot plan light source wins over the legacy lighting text of the same scene', () => {
+  const positionOf = (light_source) =>
+    buildCameraVisualization({ light_source, lighting: 'dramatic_backlight', subject_position: [0, 0, 0] }).light.position
+  assert.ok(positionOf('window').x > 0, 'the plan puts the window on the right')
+  assert.ok(positionOf('golden').z > 0, 'the plan puts the golden sun behind')
+})
+
+test('the lens yaw follows the pan the stage draws, not only the static shot', () => {
+  const panned = createCameraPose({ camera_yaw: 30, camera_pan_offset: 20 })
+  const still = createCameraPose({ camera_yaw: 30 })
+  assert.ok(Math.abs(lensYawOf(still.forward) - 30) < 0.01)
+  assert.ok(Math.abs(Math.abs(lensYawOf(panned.forward) - lensYawOf(still.forward)) - 20) < 0.01)
+})
+
+test('a free-text lighting keeps the left key light unless its words name another side', () => {
+  const positionOf = (lighting) =>
+    buildCameraVisualization({ lighting, subject_position: [0, 0, 0] }).light.position
+  assert.deepEqual(positionOf('golden hour'), positionOf('soft_key_left'))
+  assert.ok(positionOf('light from the back window').z > 0)
 })

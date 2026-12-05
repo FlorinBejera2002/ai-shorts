@@ -1,6 +1,7 @@
 'use client'
 
 import { ArrowLeftRight, Camera, Image, Lightbulb, User, Video, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { CoachScene, ShootingCoachLabels } from './shooting-coach'
 import {
   cleanDialogue,
@@ -20,7 +21,8 @@ export function ShootingCoachDetails({
   lensReadout,
   cameraReadout,
   lighting,
-  emotion
+  emotion,
+  children
 }: {
   scene: CoachScene
   index: number
@@ -29,6 +31,8 @@ export function ShootingCoachDetails({
   cameraReadout: string
   lighting: string
   emotion: string
+  /** Controls shown under the scene's plan, such as the light of a scene with a shoot plan. */
+  children?: ReactNode
 }) {
   const dialogue = cleanDialogue(scene.dialogue)
   const rows: DetailRow[] = [
@@ -69,6 +73,7 @@ export function ShootingCoachDetails({
           </div>
         ))}
       </dl>
+      {children}
     </aside>
   )
 }

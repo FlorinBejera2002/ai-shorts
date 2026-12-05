@@ -1,4 +1,5 @@
 import type { CameraVisualization, CameraViewMode, Vec3 } from '@/lib/camera-visualization'
+import type { CoachEnvironment } from '@/lib/coach-environment'
 import type { Presenter } from '@/lib/filming-setup'
 import {
   BufferGeometry,
@@ -19,12 +20,17 @@ import {
   RectAreaLight,
   Scene,
   SpotLight,
+  type Texture,
   VSMShadowMap,
   Vector3,
   WebGLRenderer
 } from 'three'
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'
+import type { SetKind } from './environments/environment-kit'
+import { environmentLighting } from './environments/environment-lighting'
+import { drawNightGrain } from './environments/night-grain'
 import { StudioCharacter } from './studio-character'
+import { StudioEnvironment } from './studio-environment'
 import { OCTABOX, createRig, createSoftbox } from './studio-gear'
 import { StudioMeasures } from './studio-measures'
 import { TABLE, createBackdrop, createTable, disposeProps } from './studio-props'
@@ -38,10 +44,15 @@ export type StudioShot = {
   measures: boolean
   /** Language of the measures written on the set. */
   locale: string
+  /** The place filmed; absent for the studio. */
+  environment?: CoachEnvironment
 }
 
 /** The scene model looks along +z; three.js looks along -z. */
 const toStudio = ({ x, y, z }: Vec3) => new Vector3(x, y, -z)
+/** Far plane of the studio camera; a set's sky lies further away, so its camera sees further. */
+const STUDIO_FAR = 80
+const SET_FAR = 400
 const BACKDROP_DISTANCE = 1.6
 /** Room left around the set for the controls laid over the stage. */
 const MARGIN = { x: 1.12, y: 1.32 }
@@ -84,6 +95,10 @@ export class StudioRenderer {
   private readonly equipment = new Group()
   private equipmentPlacement = ''
   private readonly measures = new StudioMeasures()
+  private readonly environment = new StudioEnvironment()
+  /** The view being drawn shows a set rather than the studio. */
+  private inSet = false
+  private readonly roomLight: Texture
 
   constructor(onContextLost: () => void) {
     RectAreaLightUniformsLib.init()
@@ -93,7 +108,8 @@ export class StudioRenderer {
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = VSMShadowMap
     this.scene.background = new Color('#a9a6a0')
-    this.scene.environment = this.createRoomLight()
+    this.roomLight = this.createRoomLight()
+    this.scene.environment = this.roomLight
     this.key.castShadow = true
     this.key.shadow.mapSize.set(1024, 1024)
     this.key.shadow.radius = 6
@@ -103,7 +119,12 @@ export class StudioRenderer {
     this.key.shadow.camera.near = 0.5
     this.key.shadow.camera.far = 9
     this.scene.add(this.key, this.key.target, this.area, this.rim, this.rim.target)
-    this.scene.add(this.backdrop, this.table, this.equipment, this.measures.group)
+    this.scene.add(this.backdrop, this.table, this.equipment, this.measures.group, this.environment.root)
+  }
+
+  /** Puts a place's set on the scene; resolves once it can be drawn. */
+  setEnvironment(kind: SetKind): Promise<void> {
+    return this.environment.request(kind)
   }
 
   async prepare(presenter: Presenter) {
@@ -120,6 +141,11 @@ export class StudioRenderer {
   }
 
   draw(canvas: HTMLCanvasElement, width: number, height: number, shot: StudioShot) {
+    const set = shot.environment?.kind === 'studio' ? undefined : shot.environment
+    // The set is loaded before its view is drawn; until then the view keeps its last frame.
+    if (set && !this.environment.holds(set.kind)) return
+    this.inSet = set !== undefined
+    this.environment.show(this.inSet)
     this.arrange(shot)
     const camera = this.createViewer(shot, width / height)
     if (this.measures.group.visible) {
@@ -133,11 +159,16 @@ export class StudioRenderer {
     this.renderer.render(this.scene, camera)
     if (canvas.width !== width) canvas.width = width
     if (canvas.height !== height) canvas.height = height
-    canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0)
+    const context = canvas.getContext('2d')
+    context?.drawImage(this.renderer.domElement, 0, 0)
+    if (context && shot.view === 'camera' && set?.kind === 'night_street') {
+      drawNightGrain(context, width, height)
+    }
   }
 
-  private arrange({ visualization, view, seconds, measures, locale }: StudioShot) {
-    const { scene, light } = visualization
+  private arrange(shot: StudioShot) {
+    const { visualization, view, seconds, measures, locale, environment } = shot
+    const { scene } = visualization
     const person = toStudio(scene.subjectPosition)
     person.z -= scene.subjectAdvance
     for (const [presenter, { root }] of this.characters) root.visible = presenter === scene.presenter
@@ -148,6 +179,26 @@ export class StudioRenderer {
     this.table.visible = scene.pose === 'table'
 
     const chest = toStudio(scene.subjectPosition).setY(1.2)
+    const studio = !this.inSet
+    this.backdrop.visible = studio
+    this.key.visible = studio
+    this.area.visible = studio
+    this.rim.visible = studio
+    this.scene.environment = studio ? this.roomLight : null
+    if (studio) {
+      this.lightStudio(visualization, chest)
+    } else if (environment) {
+      this.environment.update(environmentLighting(environment, toStudio(visualization.camera.forward)))
+    }
+
+    this.equipment.visible = view !== 'camera'
+    this.measures.group.visible = this.equipment.visible && measures
+    if (this.equipment.visible) this.placeEquipment(visualization, chest, locale)
+  }
+
+  /** The studio's own light: a softbox in front of the person, with an edge light behind. */
+  private lightStudio(visualization: CameraVisualization, chest: Vector3) {
+    const { light } = visualization
     // The light leaves the diffuser; closer, it needs less power for the same exposure.
     const softbox = softboxPosition(visualization)
     const power = light.key * SOFTBOX_REACH ** 2
@@ -163,16 +214,13 @@ export class StudioRenderer {
     this.rim.target.position.copy(chest).setY(1.4)
     this.rim.intensity = light.rim
     this.scene.environmentIntensity = light.fill
-
-    this.equipment.visible = view !== 'camera'
-    this.measures.group.visible = this.equipment.visible && measures
-    if (this.equipment.visible) this.placeEquipment(visualization, chest, locale)
   }
 
   /** Rebuilds the equipment only when it moves; most of a playback stands still. */
   private placeEquipment(visualization: CameraVisualization, chest: Vector3, locale: string) {
     const { scene, camera, light, horizontalFov, verticalFov } = visualization
     const placement = JSON.stringify([
+      this.inSet,
       scene.device,
       scene.frameAspect,
       camera,
@@ -188,9 +236,11 @@ export class StudioRenderer {
     this.equipmentPlacement = placement
     disposeProps(this.equipment)
     this.equipment.clear()
+    // A set has no softbox: its light comes from the sun, the windows or the lamps.
+    const softbox = !this.inSet ? [createSoftbox(softboxPosition(visualization), chest)] : []
     this.equipment.add(
       createRig(scene, toStudio(camera.position), toStudio(camera.forward)),
-      createSoftbox(softboxPosition(visualization), chest),
+      ...softbox,
       createFieldOfView(visualization)
     )
     this.placeMeasures(visualization, chest, locale)
@@ -198,6 +248,7 @@ export class StudioRenderer {
 
   /** How far the light and the camera stand from the person, and how high. */
   private placeMeasures({ scene, camera }: CameraVisualization, chest: Vector3, locale: string) {
+    const studio = !this.inSet
     const softbox = this.key.position
     const lens = toStudio(camera.position)
     const aim = toStudio(camera.aimPoint)
@@ -207,11 +258,11 @@ export class StudioRenderer {
     const subject = scene.pose === 'table' ? aim : person
     const overhead = camera.forward.y < -0.7
     this.measures.reset(locale)
-    this.measures.distance(softbox, chest)
+    if (studio) this.measures.distance(softbox, chest)
     this.measures.distance(lens, subject)
     // Heights sit below the light and the camera, away from the controls over
     // the top of the stage and from the distance next to them.
-    this.measures.height(softbox, -(OCTABOX.radius + 0.14))
+    if (studio) this.measures.height(softbox, -(OCTABOX.radius + 0.14))
     this.measures.height(lens, overhead ? 0.16 : -0.2)
   }
 
@@ -219,13 +270,14 @@ export class StudioRenderer {
     const { scene, camera, verticalFov } = visualization
     const person = toStudio(scene.subjectPosition)
     const lens = toStudio(camera.position)
+    const far = this.inSet ? SET_FAR : STUDIO_FAR
     if (view === 'camera') {
       const near = camera.forward.y < -0.7 ? Math.max(0.05, lens.y - OVERHEAD_TOP) : 0.05
-      const viewer = new PerspectiveCamera(verticalFov, aspect, near, 80)
+      const viewer = new PerspectiveCamera(verticalFov, aspect, near, far)
       viewer.position.copy(lens)
       viewer.up.copy(toStudio(camera.up))
       viewer.lookAt(lens.clone().add(toStudio(camera.forward)))
-      this.placeBackdrop(person, lens, BACKDROP_DISTANCE + scene.subjectAdvance)
+      this.placeBackdrop(person, lens, BACKDROP_DISTANCE + scene.subjectAdvance, scene.subjectAdvance)
       return viewer
     }
 
@@ -248,23 +300,37 @@ export class StudioRenderer {
       }
     }
     if (view === 'top') {
-      this.placeBackdrop(person, person.clone().setZ(person.z + 1), 40)
+      this.placeBackdrop(person, person.clone().setZ(person.z + 1), 40, scene.subjectAdvance)
       return fitPlan(points, aspect)
     }
     const viewer = fitDirector(
       points,
       aspect,
-      directorAzimuth(azimuthFrom(person, lens), azimuthFrom(person, softbox))
+      directorAzimuth(azimuthFrom(person, lens), azimuthFrom(person, softbox)),
+      far
     )
     const behind = Math.max(
       ...points.map((point) => point.clone().sub(person).setY(0).length())
     )
-    this.placeBackdrop(person, viewer.position, Math.max(BACKDROP_DISTANCE, behind + 0.6))
+    this.placeBackdrop(
+      person,
+      viewer.position,
+      Math.max(BACKDROP_DISTANCE, behind + 0.6),
+      scene.subjectAdvance
+    )
     return viewer
   }
 
-  /** The paper always hangs behind the person, as seen by the viewer. */
-  private placeBackdrop(person: Vector3, viewer: Vector3, distance: number) {
+  /**
+   * The paper always hangs behind the person, as seen by the viewer. A set stands
+   * around the point the person stands on, which is `subjectAdvance` short of the
+   * subject position while they walk in.
+   */
+  private placeBackdrop(person: Vector3, viewer: Vector3, distance: number, subjectAdvance: number) {
+    if (this.inSet) {
+      this.environment.place(person.clone().setZ(person.z - subjectAdvance), viewer)
+      return
+    }
     const angle = Math.atan2(viewer.x - person.x, viewer.z - person.z)
     this.backdrop.rotation.y = angle
     this.backdrop.position.set(
@@ -353,8 +419,8 @@ function directorAzimuth(camera: number, softbox: number) {
   )
 }
 
-function fitDirector(points: Vector3[], aspect: number, azimuth: number) {
-  const viewer = new PerspectiveCamera(DIRECTOR.fov, aspect, 0.1, 80)
+function fitDirector(points: Vector3[], aspect: number, azimuth: number, far: number) {
+  const viewer = new PerspectiveCamera(DIRECTOR.fov, aspect, 0.1, far)
   const direction = new Vector3().setFromSphericalCoords(
     1,
     MathUtils.degToRad(90 - DIRECTOR.elevation),

@@ -4,28 +4,30 @@ import {
   type CameraMovementDirection,
   type CameraMovementType,
   type CameraViewMode,
+  type CameraVisualization,
   buildCameraVisualization,
+  lensYawOf,
   projectCameraSceneAtElapsed
 } from '@/lib/camera-visualization'
+import { isIndoorEnvironment } from '@/lib/coach-environment'
 import {
+  type CameraPlacement,
   type FilmingSetup,
   type SceneRole,
   type ShotId,
   placeCamera,
   resolveShot
 } from '@/lib/filming-setup'
-import type { Shoot } from '@/lib/shoot'
+import type { Production, Shoot } from '@/lib/shoot'
 import { useReducedMotion } from 'framer-motion'
-import { Pause, Play, RotateCcw, Ruler, Volume2, VolumeX } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
 import { ShootingCoachDetails } from './shooting-coach-details'
+import { ShootingCoachLight } from './shooting-coach-light'
+import { ShootingCoachPlayback } from './shooting-coach-playback'
 import { ShootingCoachStage } from './shooting-coach-stage'
-import {
-  clamp,
-  formatLabel,
-  formatTime,
-  sceneDuration
-} from './shooting-coach-utils'
+import { clamp, formatLabel, sceneDuration } from './shooting-coach-utils'
+import { useCoachLight } from './use-coach-light'
 import { useCoachPlayback } from './use-coach-playback'
 import { useFilmingLabels } from './use-filming-labels'
 import styles from './shooting-coach.module.css'
@@ -123,12 +125,50 @@ const DEFAULT_SHOOTING_COACH_LABELS: ShootingCoachLabels = {
   fovReadout: '{lens} · {fov}° FOV'
 }
 
+type SceneProjection = {
+  placement: CameraPlacement
+  visualization: CameraVisualization
+}
+
+/** The active scene's camera at the playback position, as the stage draws it. */
+function projectActiveScene({
+  scene,
+  setup,
+  indoor,
+  elapsed,
+  sceneStart
+}: {
+  scene: CoachScene
+  setup: FilmingSetup
+  indoor: boolean
+  elapsed: number
+  sceneStart: number
+}): SceneProjection {
+  const placement = placeCamera(resolveShot(scene), setup, { indoor })
+  const projectedScene = projectCameraSceneAtElapsed(
+    {
+      ...placement.scene,
+      lighting: scene.lighting,
+      light_source: scene.shoot?.light.source,
+      camera_movement: scene.camera_movement,
+      camera_movement_type: scene.camera_movement_type,
+      camera_movement_direction: scene.camera_movement_direction
+    },
+    elapsed,
+    sceneStart,
+    sceneDuration(scene)
+  )
+  return { placement, visualization: buildCameraVisualization(projectedScene) }
+}
+
 type ShootingCoachProps = {
   scenes: CoachScene[]
   setup: FilmingSetup
   labels?: Partial<ShootingCoachLabels>
   speechLanguage?: string
   active?: boolean
+  /** The date, city and locations of the filming plan; the sun and the places of the scenes come from it. */
+  production?: Production
 }
 
 /** Dark 3D stage with view modes and playback, scene details and timeline. */
@@ -137,7 +177,8 @@ export function ShootingCoach({
   setup,
   labels,
   speechLanguage = 'en',
-  active = true
+  active = true,
+  production
 }: ShootingCoachProps) {
   const copy = useMemo(
     () => ({ ...DEFAULT_SHOOTING_COACH_LABELS, ...labels }),
@@ -149,6 +190,18 @@ export function ShootingCoach({
   const [measures, setMeasures] = useState(false)
   const timelineButtons = useRef<Array<HTMLButtonElement | null>>([])
   const { scene, activeIndex, elapsed, view, sceneStarts } = playback
+  const indoor = isIndoorEnvironment(scene?.shoot, production)
+  const projection = scene
+    ? projectActiveScene({ scene, setup, indoor, elapsed, sceneStart: sceneStarts[activeIndex] ?? 0 })
+    : null
+  // The sun is judged against the lens the stage draws, so a pan moves the warnings too.
+  const light = useCoachLight({
+    shoot: scene?.shoot,
+    sceneIndex: activeIndex,
+    lensYaw: projection ? lensYawOf(projection.visualization.camera.forward) : undefined,
+    production
+  })
+  const tTime = useTranslations('scriptGenerator.shootBrief.time')
 
   function handleTimelineKeyDown(
     event: KeyboardEvent<HTMLButtonElement>,
@@ -170,7 +223,7 @@ export function ShootingCoach({
     timelineButtons.current[nextIndex]?.focus()
   }
 
-  if (!scene) {
+  if (!scene || !projection) {
     return (
       <section
         aria-label={copy.title}
@@ -184,22 +237,8 @@ export function ShootingCoach({
     )
   }
 
-  const duration = sceneDuration(scene)
   const shot = resolveShot(scene)
-  const placement = placeCamera(shot, setup)
-  const projectedScene = projectCameraSceneAtElapsed(
-    {
-      ...placement.scene,
-      lighting: scene.lighting,
-      camera_movement: scene.camera_movement,
-      camera_movement_type: scene.camera_movement_type,
-      camera_movement_direction: scene.camera_movement_direction
-    },
-    elapsed,
-    sceneStarts[activeIndex] ?? 0,
-    duration
-  )
-  const visualization = buildCameraVisualization(projectedScene)
+  const { placement, visualization } = projection
   const lensReadout = formatLabel(copy.fovReadout, {
     lens: filming.lens(shot, setup),
     fov: Math.round(visualization.horizontalFov)
@@ -228,6 +267,7 @@ export function ShootingCoach({
           seconds={elapsed}
           visualization={visualization}
           measures={measures}
+          environment={light.environment ?? undefined}
         />
         <div className={styles.views} role="group" aria-label={copy.viewControls}>
           {views.map(([mode, label]) => (
@@ -251,60 +291,19 @@ export function ShootingCoach({
             <span className={styles.overlayText}>{scene.text_overlay}</span>
           ) : null}
         </div>
-        <div className={styles.playback}>
-          <button
-            type="button"
-            className={styles.stageButton}
-            onClick={playback.restart}
-            aria-label={copy.restart}
-            title={copy.restart}
-          >
-            <RotateCcw aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={styles.playButton}
-            onClick={playback.togglePlayback}
-            data-coach-play=""
-            aria-label={playback.playing ? copy.pause : copy.play}
-            title={playback.playing ? copy.pause : copy.play}
-          >
-            {playback.playing ? (
-              <Pause aria-hidden="true" />
-            ) : (
-              <Play aria-hidden="true" />
-            )}
-          </button>
-          <p className={styles.time}>
-            {formatTime(elapsed)} / {formatTime(playback.totalDuration)}
-          </p>
-          {view !== 'camera' ? (
-            <button
-              type="button"
-              className={styles.stageButton}
-              onClick={() => setMeasures((shown) => !shown)}
-              aria-pressed={measures}
-              aria-label={copy.measures}
-              title={copy.measures}
-              data-coach-measures=""
-            >
-              <Ruler aria-hidden="true" />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className={styles.stageButton}
-            onClick={playback.toggleSound}
-            aria-label={playback.sound ? copy.mute : copy.unmute}
-            title={playback.sound ? copy.mute : copy.unmute}
-          >
-            {playback.sound ? (
-              <Volume2 aria-hidden="true" />
-            ) : (
-              <VolumeX aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <ShootingCoachPlayback
+          labels={copy}
+          playing={playback.playing}
+          sound={playback.sound}
+          elapsed={elapsed}
+          totalDuration={playback.totalDuration}
+          measures={measures}
+          showMeasures={view !== 'camera'}
+          onRestart={playback.restart}
+          onTogglePlayback={playback.togglePlayback}
+          onToggleSound={playback.toggleSound}
+          onToggleMeasures={() => setMeasures((shown) => !shown)}
+        />
       </div>
 
       <ShootingCoachDetails
@@ -316,9 +315,13 @@ export function ShootingCoach({
           distance: filming.metres(placement.distance),
           height: filming.metres(placement.height)
         })}
-        lighting={filming.lighting(visualization.scene.lighting)}
+        lighting={
+          scene.shoot ? tTime(light.timeOfDay) : filming.lighting(visualization.scene.lighting)
+        }
         emotion={filming.emotion(scene.voice_emotion ?? 'confident')}
-      />
+      >
+        {scene.shoot ? <ShootingCoachLight light={light} /> : null}
+      </ShootingCoachDetails>
 
       <nav className={styles.timeline} aria-label={copy.timeline}>
         {scenes.map((item, index) => {

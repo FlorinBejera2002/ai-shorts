@@ -1,0 +1,210 @@
+{
+  "kit": {
+    "kelvin": {
+      "min": 5000,
+      "max": 5600,
+      "planning": 5600
+    },
+    "hardness": "soft",
+    "shadow": "medium",
+    "exposure": [],
+    "highlightEv": null,
+    "nd": "none",
+    "whiteBalance": "manual",
+    "phoneLens": "any",
+    "lowLight": false,
+    "kit": [
+      "ledPanel"
+    ]
+  },
+  "window": {
+    "kelvin": {
+      "min": 5000,
+      "max": 6500,
+      "planning": 5600
+    },
+    "hardness": "soft",
+    "shadow": "medium",
+    "exposure": [
+      "expose_face"
+    ],
+    "highlightEv": null,
+    "nd": "none",
+    "whiteBalance": "auto",
+    "phoneLens": "any",
+    "lowLight": false,
+    "kit": [
+      "reflector",
+      "blackFlag"
+    ]
+  },
+  "sun_direct": {
+    "kelvin": {
+      "min": 5200,
+      "max": 5600,
+      "planning": 5400
+    },
+    "hardness": "hard",
+    "shadow": "short",
+    "exposure": [
+      "expose_face"
+    ],
+    "highlightEv": null,
+    "nd": "if_needed",
+    "whiteBalance": "auto",
+    "phoneLens": "any",
+    "lowLight": false,
+    "kit": [
+      "reflector",
+      "diffuser",
+      "ndFilter",
+      "lensHood"
+    ]
+  },
+  "sky_overcast": {
+    "kelvin": {
+      "min": 6500,
+      "max": 7000,
+      "planning": 6700
+    },
+    "hardness": "soft",
+    "shadow": "none",
+    "exposure": [],
+    "highlightEv": null,
+    "nd": "none",
+    "whiteBalance": "auto",
+    "phoneLens": "any",
+    "lowLight": false,
+    "kit": [
+      "reflector",
+      "ledPanel"
+    ]
+  },
+  "sky_open_shade": {
+    "kelvin": {
+      "min": 7000,
+      "max": 8000,
+      "planning": 7500
+    },
+    "hardness": "soft",
+    "shadow": "none",
+    "exposure": [],
+    "highlightEv": null,
+    "nd": "none",
+    "whiteBalance": "manual",
+    "phoneLens": "any",
+    "lowLight": false,
+    "kit": [
+      "reflector"
+    ]
+  },
+  "golden": {
+    "kelvin": {
+      "min": 2500,
+      "max": 4000,
+      "planning": 3200
+    },
+    "hardness": "hard",
+    "shadow": "long",
+    "exposure": [
+      "protect_highlights"
+    ],
+    "highlightEv": {
+      "min": -0.6666666666666666,
+      "max": -0.3333333333333333
+    },
+    "nd": "if_needed",
+    "whiteBalance": "manual",
+    "phoneLens": "any",
+    "lowLight": false,
+    "kit": [
+      "goldReflector",
+      "ndFilter"
+    ]
+  },
+  "blue": {
+    "kelvin": {
+      "min": 7500,
+      "max": 10000,
+      "planning": 8500
+    },
+    "hardness": "soft",
+    "shadow": "none",
+    "exposure": [
+      "raise_iso"
+    ],
+    "highlightEv": null,
+    "nd": "none",
+    "whiteBalance": "manual",
+    "phoneLens": "any",
+    "lowLight": true,
+    "kit": [
+      "tripod",
+      "stabiliser"
+    ]
+  },
+  "night_street": {
+    "kelvin": {
+      "min": 2000,
+      "max": 5000,
+      "planning": 3000
+    },
+    "hardness": "hard",
+    "shadow": "medium",
+    "exposure": [
+      "lock_exposure",
+      "raise_iso"
+    ],
+    "highlightEv": null,
+    "nd": "none",
+    "whiteBalance": "manual",
+    "phoneLens": "one_x_only",
+    "lowLight": true,
+    "kit": [
+      "ledPanel",
+      "clipLamp",
+      "tripod",
+      "spareBattery"
+    ]
+  },
+  "night_practical": {
+    "kelvin": {
+      "min": 2700,
+      "max": 3200,
+      "planning": 3000
+    },
+    "hardness": "hard",
+    "shadow": "medium",
+    "exposure": [
+      "lock_exposure"
+    ],
+    "highlightEv": null,
+    "nd": "none",
+    "whiteBalance": "manual",
+    "phoneLens": "one_x_only",
+    "lowLight": true,
+    "kit": [
+      "clipLamp",
+      "tripod",
+      "spareBattery"
+    ]
+  },
+  "mixed": {
+    "kelvin": {
+      "min": 2700,
+      "max": 5600,
+      "planning": 4200
+    },
+    "hardness": "medium",
+    "shadow": "medium",
+    "exposure": [],
+    "highlightEv": null,
+    "nd": "none",
+    "whiteBalance": "manual",
+    "phoneLens": "any",
+    "lowLight": false,
+    "kit": [
+      "colourGel"
+    ]
+  }
+}

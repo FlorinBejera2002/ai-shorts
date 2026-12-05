@@ -2,12 +2,15 @@
 
 import { LoadingIndicator } from '@/components/ui/loading-indicator'
 import type { CameraViewMode, CameraVisualization } from '@/lib/camera-visualization'
+import type { CoachEnvironment } from '@/lib/coach-environment'
 import { useLocale } from 'next-intl'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useStudio } from './studio-loader'
 import styles from './studio-view.module.css'
 
 const MAX_PIXEL_RATIO = 2
+/** Phones draw a set, which is more geometry and light than the studio, at a lower density. */
+const MOBILE_SET_PIXEL_RATIO = 1.5
 
 type StudioViewProps = {
   visualization: CameraVisualization
@@ -16,6 +19,8 @@ type StudioViewProps = {
   seconds?: number
   /** Distances and heights over the set; never in the camera view. */
   measures?: boolean
+  /** The place filmed. Absent for the studio. */
+  environment?: CoachEnvironment
   /** Omitted for thumbnails, whose control already has a name. */
   label?: string
   errorLabel?: string
@@ -29,20 +34,29 @@ export function StudioView({
   view,
   seconds = 0,
   measures = false,
+  environment,
   label,
   errorLabel,
   children
 }: StudioViewProps) {
-  const { status, renderer } = useStudio(visualization.scene.presenter)
+  const kind = environment?.kind ?? 'studio'
+  const { status, renderer } = useStudio(visualization.scene.presenter, kind)
   const locale = useLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const { width, height } = useCanvasSize(canvasRef)
+  const { width, height } = useCanvasSize(canvasRef, kind !== 'studio')
   const aspect = view === 'camera' ? visualization.scene.frameAspect : undefined
 
   useLayoutEffect(() => {
     if (!renderer || !canvasRef.current || !width || !height) return
-    renderer.draw(canvasRef.current, width, height, { visualization, view, seconds, measures, locale })
-  }, [renderer, width, height, visualization, view, seconds, measures, locale])
+    renderer.draw(canvasRef.current, width, height, {
+      visualization,
+      view,
+      seconds,
+      measures,
+      locale,
+      environment
+    })
+  }, [renderer, width, height, visualization, view, seconds, measures, locale, environment])
 
   return (
     <div className={styles.view} data-studio={status}>
@@ -75,13 +89,13 @@ export function StudioView({
 }
 
 /** Drawing size in device pixels, known before the first paint. */
-function useCanvasSize(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
+function useCanvasSize(canvasRef: React.RefObject<HTMLCanvasElement | null>, sets: boolean) {
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const measure = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+      const ratio = Math.min(window.devicePixelRatio || 1, pixelRatioLimit(sets))
       const width = Math.round(canvas.clientWidth * ratio)
       const height = Math.round(canvas.clientHeight * ratio)
       setSize((current) =>
@@ -92,6 +106,12 @@ function useCanvasSize(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
     const observer = new ResizeObserver(measure)
     observer.observe(canvas)
     return () => observer.disconnect()
-  }, [canvasRef])
+  }, [canvasRef, sets])
   return size
+}
+
+/** The studio keeps full density everywhere; sets are capped on touch screens. */
+function pixelRatioLimit(sets: boolean) {
+  if (!sets) return MAX_PIXEL_RATIO
+  return window.matchMedia('(pointer: coarse)').matches ? MOBILE_SET_PIXEL_RATIO : MAX_PIXEL_RATIO
 }

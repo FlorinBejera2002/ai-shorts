@@ -2073,7 +2073,28 @@
       "fovReadout": "{lens} · {fov}° FOV",
       "sceneCounter": "Scene {current} / {total}",
       "stage": "3D studio plan",
-      "details": "Scene details"
+      "details": "Scene details",
+      "light": {
+        "time": "Time of day",
+        "sun": "Sun",
+        "warnings": "Exposure warnings",
+        "kit": "Scene kit",
+        "noWindow": "No light window on this date",
+        "sunChoice": {
+          "auto": "Auto",
+          "front": "From front",
+          "side": "Side",
+          "back": "From back"
+        },
+        "indicator": {
+          "expose_face": "Expose for the face: reflector or phone light",
+          "low_light": "Low light",
+          "sun_in_frame": "Sun in frame: shade or flag",
+          "harsh_noon": "Harsh midday light: shade or overcast",
+          "back_light": "Backlight: reflector or phone light",
+          "passing_cloud": "Passing cloud: lock exposure, ND or overcast preset"
+        }
+      }
     },
     "filmingDay": {
       "title": "Filming day",
@@ -2144,7 +2165,19 @@
           "weather": "Weather checked",
           "wind": "Wind cover for the microphone",
           "powerBank": "Power bank",
-          "guardian": "Written consent from a guardian"
+          "guardian": "Written consent from a guardian",
+          "reflector": "5-in-1 reflector",
+          "diffuser": "Diffuser",
+          "ndFilter": "ND filter",
+          "lensHood": "Lens hood",
+          "goldReflector": "Gold reflector",
+          "ledPanel": "LED panel 5600 K",
+          "clipLamp": "Clip lamp",
+          "tripod": "Tripod",
+          "stabiliser": "Stabiliser",
+          "spareBattery": "Spare battery",
+          "blackFlag": "Black flag",
+          "colourGel": "Colour correction gel"
         },
         "blocking": "Required"
       },

@@ -192,3 +192,14 @@ test('the AI vocabulary, the interface and the translations agree', () => {
     assert.deepEqual(Object.keys(filming.presenter), [...PRESENTERS], locale)
   }
 })
+
+test('the ceiling limits a tilted shot indoors, but outdoors the camera keeps its distance', () => {
+  const telephoto = setup({ device: 'camera', sensor: 'full_frame', focalLength: 85, format: '16:9' })
+  const indoor = placeCamera('overhead', telephoto)
+  const outdoor = placeCamera('overhead', telephoto, { indoor: false })
+  assert.ok(indoor.distance < 1.8, `indoors the overhead lens stops at the ceiling: ${indoor.distance}`)
+  assert.ok(Math.abs(indoor.height - 2.55) < 0.01, `indoors the camera stays under 2.55 m: ${indoor.height}`)
+  assert.ok(Math.abs(outdoor.distance - (0.8 * 85) / 20.25) < 0.01, `outdoors: ${outdoor.distance}`)
+  assert.ok(outdoor.height > 2.55, `outdoors the camera can hang above 2.55 m: ${outdoor.height}`)
+  assert.deepEqual(placeCamera('direct', telephoto), placeCamera('direct', telephoto, { indoor: false }))
+})

@@ -1,5 +1,6 @@
 'use client'
 
+import { LIGHT_PRESETS } from '@/lib/light-presets'
 import { type ChecklistItem, filmingChecklist } from '@/lib/filming-checklist'
 import type { ScriptRecord } from '@/lib/scripts-workspace'
 import { useTranslations } from 'next-intl'
@@ -35,7 +36,7 @@ function saveTicks(key: string, ticks: string[]) {
 export function FilmingChecklist({ scripts }: { scripts: ScriptRecord[] }) {
   const t = useTranslations('scriptGenerator.filmingDay.checklist')
   const key = storageKey(scripts)
-  const items = useMemo(() => filmingChecklist(scripts), [scripts])
+  const items = useMemo(() => filmingChecklist(scripts, LIGHT_PRESETS), [scripts])
   const [ticks, setTicks] = useState(() => ({ key, ids: savedTicks(key) }))
   // Another set of scripts has its own ticks.
   const ticked = new Set(ticks.key === key ? ticks.ids : savedTicks(key))

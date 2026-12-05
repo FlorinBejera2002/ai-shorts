@@ -734,6 +734,104 @@ async function versionsAndCoach() {
   } finally { await f.close() }
 }
 
+const sunnyProduction = {
+  schema_version: 2, date: '2026-06-20', city_id: 'bucharest', sky: 'clear', time_of_day: 'golden_evening',
+  locations: [{ id: 'park-1', label: 'Park', place: 'park', public: true, permit_status: 'unknown', noise: 'quiet', crowd: 'none' }],
+  talent_count: 1, talent_minor: false,
+  equipment: { device: 'phone', gimbal: false, tripod: false, mic: ['phone_internal'], windscreen: false, nd_filters: false, light_kit: false, power_bank: false, spare_battery: false },
+  operators_available: { solo: true, helper_count: 0 }
+}
+const sunnyShoot = {
+  location_id: 'park-1', time_of_day: 'golden_evening',
+  light: { source: 'sun_direct', exposure: 'expose_face' },
+  motion: { version: 1, preset: 'static_tripod', params: { distance_m: 0, angle_deg: 0, side: 'right' }, rig: 'tripod', operator: { kind: 'none', count: 0 }, lens: 'auto', stabilisation: 'none' },
+  audio: { capture: 'live_sync', mic: 'phone_internal', wind: 'none', noise: 'quiet' },
+  subjects: { count: 1, bystanders: 'none', minor_present: false },
+  coverage: 'main', hazards: [], requires_permit: true, permit_unknown: true, requires_release: false,
+  guardian_consent_required: false, low_light: false, bystander_risk: true
+}
+
+/** Scene 1 is planned outdoors with a sun window; the coach lights it from the date, and scene 2 keeps the studio. */
+async function coachLight() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  const themes = [['light', true], ['dark', false]]
+  for (const [[prefix, viewport], [theme, isLight]] of views.flatMap(view => themes.map(item => [view, item]))) {
+    const f = await fixture({ light: isLight, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      record.snapshot.production = structuredClone(sunnyProduction)
+      record.snapshot.scenes[0].shoot = structuredClone(sunnyShoot)
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      await coach.locator('[data-coach-scene="0"]').click()
+      const light = coach.locator('[data-coach-light]')
+      await light.waitFor()
+      assert.match(await light.locator('[data-coach-window]').innerText(), /\d{2}:\d{2}–\d{2}:\d{2}/, 'The golden window is a title')
+      assert.ok(await light.getByRole('radio', { name: 'From back', exact: true }).count() === 1, 'The sun toggle offers front, side and back')
+      await light.getByRole('radio', { name: 'From back', exact: true }).click()
+      assert.equal(await light.getByRole('radio', { name: 'From back', exact: true }).getAttribute('aria-checked'), 'true')
+      assert.ok(await light.getByRole('list', { name: 'Exposure warnings', exact: true }).getByText('Expose for the face: reflector or phone light', { exact: true }).count() === 1, 'A sun behind the lens warns about the face')
+      assert.ok(await light.getByRole('list', { name: 'Scene kit', exact: true }).locator('li').count() >= 1, 'The scene shows its light kit')
+      await light.getByRole('radio', { name: 'Auto', exact: true }).click()
+      assert.equal(await light.getByRole('radio', { name: 'Auto', exact: true }).getAttribute('aria-checked'), 'true', 'Auto returns to the calculated sun')
+      await light.getByRole('radio', { name: 'Night', exact: true }).click()
+      assert.equal(await light.getByRole('radio', { name: 'Night', exact: true }).getAttribute('aria-checked'), 'true')
+      await light.getByRole('radio', { name: 'Golden evening', exact: true }).click()
+      await capture(f, `${prefix}-coach-light-${theme}`, coach)
+      await coach.locator('[data-coach-scene="1"]').click()
+      assert.equal(await coach.locator('[data-coach-light]').count(), 0, 'A scene without a shoot plan has no light controls')
+      checks.push(`${prefix} ${theme}: coach light controls show the golden window, a sun toggle, exposure warnings and the scene kit; legacy scenes have none`)
+    } finally { await f.close() }
+  }
+}
+
+/** One synthetic place per set: the coach draws it for the shoot's place, light and time of day. */
+const coachSets = [
+  ['outdoor-golden', 'park', 'golden_evening', 'golden', 'clear'],
+  ['outdoor-sun', 'park', 'day', 'sun_direct', 'clear'],
+  ['outdoor-overcast', 'park', 'day', 'sky_overcast', 'overcast'],
+  ['outdoor-blue', 'park', 'blue_hour', 'blue', 'clear'],
+  ['night-street', 'street', 'night', 'night_street', 'clear'],
+  ['room-window', 'home', 'day', 'window', 'clear'],
+  ['car-parked', 'car_parked', 'day', 'window', 'clear'],
+  ['shop-interior', 'shop_interior', 'indoor', 'kit', 'unknown']
+]
+
+/** Every set renders in the director and camera views; the legacy studio scene keeps its own look. */
+async function coachEnvironments() {
+  for (const [name, place, timeOfDay, source, sky] of coachSets) {
+    const f = await fixture({ light: true, viewport: { width: 1440, height: 1000 } })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      const location = { ...sunnyProduction.locations[0], id: 'set-1', label: name, place, public: place !== 'home' }
+      record.snapshot.production = { ...structuredClone(sunnyProduction), sky, time_of_day: timeOfDay, locations: [location] }
+      record.snapshot.scenes[0].shoot = {
+        ...structuredClone(sunnyShoot), location_id: 'set-1', time_of_day: timeOfDay,
+        light: { source, exposure: 'expose_face' }
+      }
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      await coach.locator('[data-coach-scene="0"]').click()
+      for (const mode of ['director', 'camera']) {
+        await coach.locator(`[data-coach-view="${mode}"]`).click()
+        await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+        await capture(f, `desktop-environment-${name}-${mode}`, coach)
+      }
+      await coach.locator('[data-coach-scene="1"]').click()
+      await coach.locator('[data-coach-view="director"]').click()
+      await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+      await capture(f, `desktop-environment-${name}-legacy-studio`, coach)
+      checks.push(`${name}: the coach draws the place in director and camera views, and the next scene without a shoot plan stays in the studio`)
+    } finally { await f.close() }
+  }
+}
+
 async function responsiveVariants() {
   for (const light of [false, true]) {
     const theme = light ? 'light' : 'dark'
@@ -935,6 +1033,8 @@ try {
   if (run('filming')) await filmingSetup()
   if (run('shoot')) await shootBrief()
   if (run('coach')) await versionsAndCoach()
+  if (run('coach')) await coachLight()
+  if (run('environments')) await coachEnvironments()
   if (run('responsive')) await responsiveVariants()
   if (run('refresh')) await fastRefresh()
   assert.deepEqual(unexpectedMutations, [], 'Every API mutation stayed inside explicit synthetic fixture handlers')

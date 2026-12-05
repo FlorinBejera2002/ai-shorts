@@ -2073,7 +2073,28 @@
       "fovReadout": "{lens} · {fov}° FOV",
       "sceneCounter": "Escena {current} / {total}",
       "stage": "Plan de estudio 3D",
-      "details": "Detalles de la escena"
+      "details": "Detalles de la escena",
+      "light": {
+        "time": "Hora del día",
+        "sun": "Sol",
+        "warnings": "Avisos de exposición",
+        "kit": "Kit para la escena",
+        "noWindow": "Sin ventana de luz en esta fecha",
+        "sunChoice": {
+          "auto": "Automático",
+          "front": "Desde delante",
+          "side": "Lateral",
+          "back": "Desde atrás"
+        },
+        "indicator": {
+          "expose_face": "Expón para el rostro: reflector o luz del móvil",
+          "low_light": "Luz escasa",
+          "sun_in_frame": "Sol en el encuadre: sombra o paraván",
+          "harsh_noon": "Luz dura de mediodía: sombra o nublado",
+          "back_light": "Contraluz: reflector o luz del móvil",
+          "passing_cloud": "Nube pasajera: bloquear exposición, ND o nublado"
+        }
+      }
     },
     "filmingDay": {
       "title": "Día de rodaje",
@@ -2144,7 +2165,19 @@
           "weather": "Tiempo consultado",
           "wind": "Protección antiviento para el micrófono",
           "powerBank": "Batería externa",
-          "guardian": "Consentimiento escrito del tutor"
+          "guardian": "Consentimiento escrito del tutor",
+          "reflector": "Reflector 5 en 1",
+          "diffuser": "Difusor",
+          "ndFilter": "Filtro ND",
+          "lensHood": "Parasol del objetivo",
+          "goldReflector": "Reflector dorado",
+          "ledPanel": "Panel LED 5600 K",
+          "clipLamp": "Lámpara de pinza",
+          "tripod": "Trípode",
+          "stabiliser": "Estabilizador",
+          "spareBattery": "Batería de repuesto",
+          "blackFlag": "Bandera negra",
+          "colourGel": "Gel de corrección de color"
         },
         "blocking": "Obligatorio"
       },

@@ -399,3 +399,19 @@ Aceste puncte corectează planul acolo unde codul a ales altfel sau unde funcți
 - Cerul (`sky`) apare pentru orice locație în aer liber sau publică, indiferent de ora zilei aleasă în brief.
 - Ora zilei din brief: fiecare scenă fără oră validă o ia când locul o permite; altfel primește ora implicită a locului. Promptul afișează ora zilei doar când locurile o permit.
 - Lumina din coach: tokenurile vechi au ramuri explicite (`product_softbox` este lumină din stânga). Sursele noi (`shoot.light.source`) și tavanul de 2,55 m pentru exterior (`placeCamera`) se leagă în etapa 4, când coach-ul primește locul scenei. Până atunci, coach-ul desenează toate scenele în mediul de studio.
+
+## 13. Stare după verificarea etapei 4 (decizii de implementare)
+
+Etapa 4 este livrată cu următoarele abateri față de secțiunile 4 și 7. Fiecare punct spune ce s-a făcut și ce a rămas amânat.
+
+- Fără WebGL: nu există o vedere 2D. Când WebGL eșuează, coach-ul afișează doar textul de eroare. Premisa „vedere 2D existentă” din 7.4 era greșită; vederea 2D (proiecția planului) rămâne amânată.
+- FPS scăzut: nu există un monitor de cadre. Umbrele și mulțimea nu se reduc automat; amânat.
+- DPR: limita de 1,5 se aplică vederilor de set pe dispozitive cu ecran tactil (`pointer: coarse`). Studioul rămâne la 2 pe orice dispozitiv.
+- Valori de planificare din 4.2 (obturator, EV, balans de alb, regula lentilei 1x la noapte): rămân în checklist și în teste (`light-presets.ts`), nu în panoul de lumină. Amânat.
+- Avertismentele de expunere au sfatul în același titlu, ca în 4.3. Nor care trece (`passing_cloud`) apare doar când soarele este deasupra orizontului și cerul este parțial noros.
+- Soarele sub orizont nu are relație, chiar dacă brieful forțează o parte (`back`). Fără dată sau oraș, soarele este necunoscut și forțarea rămâne, ca înainte.
+- Lumina de studio pentru scenele cu bloc `shoot` vine din `shoot.light.source`. Scenele fără bloc păstrează tokenurile vechi și cuvintele din text liber.
+- Rândul „Lumină” din detalii arată ora zilei pentru scenele cu bloc `shoot`, ca să coincidă cu setul și cu cipurile.
+- Tavanul de 2,55 m se aplică doar în interior (`placeCamera` primește `indoor`). Studioul și scenele legacy rămân neschimbate.
+- Acoperire de test amânată: capturi mobile, `golden_morning`, comparație cu o linie de bază a studioului și măsurarea dimensiunii pachetului pentru mediile lazy (sub 150 KB gzip). Testul Fast Refresh rulează doar cu `RUN_FAST_REFRESH=1`, după ce editările se termină.
+- `StudioRenderer` rămâne o singură clasă (aprox. 470 de linii); mutarea logicii de seturi într-un helper este amânată.

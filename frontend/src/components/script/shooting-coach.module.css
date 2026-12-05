@@ -510,3 +510,40 @@
     font-size: 13px;
   }
 }
+
+/* Light controls in the details aside: chips from the brief, then titles only. */
+.light {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lightTitle {
+  margin: 0;
+  color: var(--publish-muted-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lightTitle:empty {
+  display: none;
+}
+
+.lightTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lightTag {
+  padding: 3px 9px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  background: var(--publish-surface);
+  color: var(--publish-text);
+  font-size: 12px;
+  font-weight: 500;
+}
