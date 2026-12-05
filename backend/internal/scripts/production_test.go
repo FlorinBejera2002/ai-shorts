@@ -12,7 +12,7 @@ func TestProductionNormalizesAndCountsReplacements(t *testing.T) {
 		"date":                "2026-02-30",
 		"city_id":             "atlantis",
 		"sky":                 "volcanic",
-		"talent_count":        2,
+		"talent_count":        3,
 		"talent_minor":        true,
 		"equipment":           map[string]any{"device": "toaster", "mic": []any{"lav_wired", "lav_wired", "laser"}},
 		"operators_available": map[string]any{"solo": false, "helper_count": 5},
@@ -57,6 +57,55 @@ func TestProductionNormalizesAndCountsReplacements(t *testing.T) {
 	// its invalid place, duplicate id and the fifth location.
 	if counter.count != 11 {
 		t.Fatalf("replacements = %d, want 11", counter.count)
+	}
+}
+
+func TestProductionTalentCountAllowsTwoPresenters(t *testing.T) {
+	cases := []struct {
+		name     string
+		raw      map[string]any
+		want     int
+		replaced int
+	}{
+		{name: "absent is one presenter", raw: map[string]any{}, want: 1},
+		{name: "nil is one presenter without a replacement", raw: map[string]any{"talent_count": nil}, want: 1},
+		{name: "one presenter", raw: map[string]any{"talent_count": 1}, want: 1},
+		{name: "two presenters", raw: map[string]any{"talent_count": 2}, want: 2},
+		{name: "two as text", raw: map[string]any{"talent_count": "2"}, want: 2, replaced: 0},
+		{name: "three is replaced", raw: map[string]any{"talent_count": 3}, want: 1, replaced: 1},
+		{name: "fraction is replaced", raw: map[string]any{"talent_count": 1.5}, want: 1, replaced: 1},
+		{name: "word is replaced", raw: map[string]any{"talent_count": "two"}, want: 1, replaced: 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			counter := &replacements{}
+			plan := normalizeProduction(tc.raw, counter)
+			if plan.TalentCount != tc.want || counter.count != tc.replaced {
+				t.Fatalf("talent = %d (replacements %d), want %d (%d)", plan.TalentCount, counter.count, tc.want, tc.replaced)
+			}
+		})
+	}
+}
+
+func TestShootSubjectsFollowThePlanPresenterCount(t *testing.T) {
+	plan := planWith(0, location("loc-1", "home", nil))
+	plan["talent_count"] = 2
+	scene := map[string]any{"shoot": map[string]any{"subjects": map[string]any{"count": 2}}}
+	if got := shootOf(t, scene, plan)["subjects"].(map[string]any)["count"]; got != 2 {
+		t.Fatalf("subjects count = %v, want the plan's 2", got)
+	}
+	if got := warningsOf(t, scene, plan); got != 0 {
+		t.Fatalf("matching count counted as a replacement: %d", got)
+	}
+	if got := warningsOf(t, map[string]any{"shoot": map[string]any{"subjects": map[string]any{"count": 1}}}, plan); got != 1 {
+		t.Fatalf("model count that disagrees with the plan not counted: %d", got)
+	}
+}
+
+func TestShootWithoutPlanHasOnePresenter(t *testing.T) {
+	scene := map[string]any{"shoot": map[string]any{}}
+	if got := shootOf(t, scene, nil)["subjects"].(map[string]any)["count"]; got != 1 {
+		t.Fatalf("subjects count without a plan = %v, want 1", got)
 	}
 }
 

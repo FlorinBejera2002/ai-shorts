@@ -22,16 +22,27 @@ const user = {
   email: 'filming-day@example.invalid', credits: 1000, plan: 'pro', access_role: 'member'
 }
 
-async function fixture({ phone = true, dark = false } = {}) {
+async function fixture({ phone = true, dark = false, noWebGL = false } = {}) {
   const context = await browser.newContext({
     viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 1000 },
     hasTouch: phone, isMobile: phone, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce'
   })
+  // Without WebGL the coach cannot create its 3D context, so it must draw its 2D plan.
+  if (noWebGL) {
+    await context.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+        return /webgl/.test(type) ? null : getContext.call(this, type, ...options)
+      }
+    })
+  }
   const page = await context.newPage()
   page.setDefaultTimeout(20000)
   page.setDefaultNavigationTimeout(120000)
   page.on('pageerror', (error) => runtimeErrors.push(error.message))
   page.on('console', (message) => {
+    // The 3D library reports the missing context it is meant to hit in the no-WebGL scenarios.
+    if (noWebGL && message.text().includes('Error creating WebGL context')) return
     if (message.type() === 'error' && !/^Failed to load resource:/.test(message.text()))
       runtimeErrors.push(message.text())
   })
@@ -105,7 +116,8 @@ async function fixture({ phone = true, dark = false } = {}) {
     }),
     status: (value) => page.locator(`footer [data-filming-status="${value}"]`).waitFor(),
     async shot(name) {
-      await page.waitForFunction(() => [...document.querySelectorAll('[data-studio]')].every((view) => view.dataset.studio === 'ready'))
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-studio]')].every((view) =>
+        view.dataset.studio === 'ready' || view.querySelector('[data-studio-plan]')))
       const width = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
       assert.ok(width[0] <= width[1] + 1, `${name}: horizontal overflow ${width}`)
       await page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, output)) })
@@ -347,8 +359,8 @@ async function dayWithoutDate() {
 }
 
 /** A walking push-in on a gimbal with one helper: its scene has a set-up card and a static backup take. */
-async function movingSceneSetUp({ phone, dark }) {
-  const f = await fixture({ phone, dark })
+async function movingSceneSetUp({ phone, dark, noWebGL = false }) {
+  const f = await fixture({ phone, dark, noWebGL })
   const [script] = f.scripts
   planScriptedDay(script)
   script.snapshot.production.operators_available = { solo: true, helper_count: 1 }
@@ -366,6 +378,12 @@ async function movingSceneSetUp({ phone, dark }) {
   assert.equal(await f.page.locator('[data-filming-backup]').count(), 1, 'A moving scene has a static backup take')
   assert.match(await f.page.locator('[data-filming-backup]').innerText(), /trepied|tripod|trípode/i, 'The backup is on a tripod')
   await f.shot(`${phone ? 'phone' : 'desktop'}-moving-scene${dark ? '-dark' : ''}`)
+  if (noWebGL) {
+    // Without WebGL each view draws its 2D plan in place of the canvas.
+    assert.ok((await f.page.locator('[data-studio-plan]').count()) >= 1, 'The scene draws its plan')
+    assert.equal(await f.page.locator('[data-studio-frame]').first().isVisible(), false, 'No 3D canvas is shown')
+    await f.shot(`${phone ? 'phone' : 'desktop'}-plan-fallback${dark ? '-dark' : ''}`)
+  }
   await f.context.close()
 }
 
@@ -375,6 +393,15 @@ async function movingSceneOnADesktop() {
 
 async function movingSceneOnAPhoneInTheDark() {
   await movingSceneSetUp({ phone: true, dark: true })
+}
+
+/** With no WebGL context the moving scene draws its 2D plan, on a desktop and on a phone. */
+async function movingSceneWithoutWebGLOnADesktop() {
+  await movingSceneSetUp({ phone: false, dark: false, noWebGL: true })
+}
+
+async function movingSceneWithoutWebGLOnAPhoneInTheDark() {
+  await movingSceneSetUp({ phone: true, dark: true, noWebGL: true })
 }
 
 /** A real clip in landscape, two seconds long and silent: it fails the length, format and sound checks. */
@@ -494,6 +521,7 @@ try {
     filmOneScriptOnAPhone, groupTwoScriptsOnADesktop, startFromTheEditor, reopenAnEditedScript,
     scriptedDayOnADesktop, scriptedDayOnAPhone, scriptedDayOnAPhoneInTheDark, dayWithoutDate,
     movingSceneOnADesktop, movingSceneOnAPhoneInTheDark,
+    movingSceneWithoutWebGLOnADesktop, movingSceneWithoutWebGLOnAPhoneInTheDark,
     planAndReleasesOnADesktop, planAndReleasesOnAPhoneInTheDark, adrOnADesktop, adrOnAPhoneInTheDark,
     retakeOnAPhone, retakeOnADesktopInTheDark
   ]) {

@@ -2196,6 +2196,7 @@
           "roomTone": "Room tone, 10 s of silence",
           "clap": "Clapper for sync",
           "recce": "Location recce",
+          "crowd": "Someone to keep the frame clear of the crowd",
           "microphone": "Microphone and mount",
           "backupPhone": "Backup phone in parallel",
           "tripodWeight": "Weight for the tripod (sandbag)"
@@ -2423,6 +2424,11 @@
         "0": "Solo",
         "1": "With one helper",
         "2": "With two helpers"
+      },
+      "presentersLabel": "Presenters",
+      "presenters": {
+        "1": "One",
+        "2": "Two"
       },
       "equipmentLabel": "Equipment",
       "equipment": {

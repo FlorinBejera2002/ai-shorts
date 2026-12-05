@@ -148,7 +148,7 @@ func (setup shootSetup) rules() string {
 	}
 	lines = append(lines,
 		"- Microphones: "+strings.Join(setup.plan.Equipment.Mic, ", "),
-		"- Talent: one person; minor on camera: "+yesNo(setup.plan.TalentMinor),
+		"- Talent: "+talentLine(setup.plan.TalentCount)+"; minor on camera: "+yesNo(setup.plan.TalentMinor),
 		"- Bystanders: "+strings.Join(setup.bystanders, ", "),
 		"- Hazards: "+strings.Join(catalog.HazardsForModel, ", "),
 		"RULES:",
@@ -209,4 +209,12 @@ func yesNo(value bool) string {
 		return "yes"
 	}
 	return "no"
+}
+
+// talentLine describes the presenters on camera for the model.
+func talentLine(count int) string {
+	if count == 2 {
+		return "two people"
+	}
+	return "one person"
 }

@@ -169,3 +169,15 @@ test('a separate microphone needs the clap, and a tripod or fixed stand needs it
   const handheld = checklist(shootDay([shootScene({ audio: { capture: 'live_sync', mic: 'phone_internal' }, motion: { rig: 'handheld' } })]))
   assert.equal(handheld.some((item) => item.id === 'clap' || item.id === 'tripodWeight'), false)
 })
+
+test('a busy crowd where a shoot scene is filmed adds a row to keep the frame clear', () => {
+  const plan = (crowd, id = 'strada') => ({ locations: [{ id, place: 'street', public: true, crowd }] })
+  const filmedAt = (location_id) => ({ shoot: { location_id, light: { source: 'sun_direct' } } })
+  const shootAt = (crowd, location_id = 'strada') => checklist([{ snapshot: { production: plan(crowd), scenes: [filmedAt(location_id)] } }])
+  const busy = shootAt('busy')
+  assert.equal(busy.some((item) => item.id === 'crowd' && item.section === 'place'), true)
+  assert.equal(shootAt('few').some((item) => item.id === 'crowd'), false)
+  assert.equal(shootAt('none').some((item) => item.id === 'crowd'), false)
+  assert.equal(checklist([{ snapshot: { production: plan('busy') } }]).some((item) => item.id === 'crowd'), false, 'no shoot scene')
+  assert.equal(shootAt('busy', 'other').some((item) => item.id === 'crowd'), false, 'the busy location is not used')
+})

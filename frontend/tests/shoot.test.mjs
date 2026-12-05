@@ -108,6 +108,17 @@ test('helpers are clamped to two and an invalid date is dropped', () => {
   assert.equal(normalizeProduction({ date: '2026-12-05' }).date, '2026-12-05')
 })
 
+test('a plan has one presenter unless the brief asks for two, and the scenes follow it', () => {
+  assert.equal(normalizeProduction(undefined).talent_count, 1)
+  assert.equal(normalizeProduction({ talent_count: 2 }).talent_count, 2)
+  assert.equal(normalizeProduction({ talent_count: '2' }).talent_count, 2)
+  assert.equal(normalizeProduction({ talent_count: 3 }).talent_count, 1)
+  assert.equal(normalizeProduction({ talent_count: 'two' }).talent_count, 1)
+  const plan = normalizeProduction({ talent_count: 2, locations: [{ id: 'sala', place: 'home' }] })
+  assert.equal(normalizeShoot({}, plan).subjects.count, 2)
+  assert.equal(normalizeShoot({}, undefined).subjects.count, 1)
+})
+
 test('the team the brief shows decides who can operate the camera', () => {
   assert.equal(availableOperator(undefined), 'self')
   assert.equal(availableOperator({ ...defaultProduction(), operators_available: teamOperators(0) }), 'self')

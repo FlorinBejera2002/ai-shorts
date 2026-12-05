@@ -81,7 +81,8 @@ type shootCatalog struct {
 	Sky           []string      `json:"sky"`
 	DefaultSky    string        `json:"defaultSky"`
 	MaxLocations  int           `json:"maxLocations"`
-	MaxTalent     int           `json:"maxTalentCount"`
+	TalentCounts  []int         `json:"talentCounts"`
+	DefaultTalent int           `json:"defaultTalentCount"`
 
 	PlaceGroups  map[string][]string `json:"placeGroups"`
 	Places       []string            `json:"places"`

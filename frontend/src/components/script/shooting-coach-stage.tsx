@@ -43,13 +43,14 @@ export function ShootingCoachStage({
 }) {
   const t = useTranslations('scriptGenerator.filming')
   const labels = useMotionLabels()
-  // Reduced motion holds the playhead at the start, so the camera and the operator stand still.
-  const playhead = reduceMotion ? 0 : seconds
+  // Reduced motion holds every position at rest: the camera's keyframes, the speaker's sway
+  // and the operator stay where the first frame puts them, as plan section 7.4 asks.
+  const restSeconds = reduceMotion ? 0 : seconds
   const moving = sceneMotion?.moves ? sceneMotion : null
   const { x, y, z } = visualization.scene.subjectPosition
   const posed = useMemo(
-    () => (moving ? posedVisualization(visualization, moving.keyframes, playhead) : visualization),
-    [moving, visualization, playhead]
+    () => (moving ? posedVisualization(visualization, moving.keyframes, restSeconds) : visualization),
+    [moving, visualization, restSeconds]
   )
   const operatorMotion = useMemo<OperatorMotion | undefined>(
     () =>
@@ -74,7 +75,7 @@ export function ShootingCoachStage({
       <StudioView
         visualization={posed}
         view={view}
-        seconds={playhead}
+        seconds={restSeconds}
         measures={measures}
         environment={environment}
         motion={operatorMotion}

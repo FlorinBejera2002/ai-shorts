@@ -961,6 +961,52 @@ async function movingCamera() {
   }
 }
 
+/** A busy street with two presenters and a walking subject, and a shop with featured people; the crowd draws in director and camera views. */
+const crowdLocations = [
+  { id: 'street-busy', label: 'Strada', place: 'street', public: true, permit_status: 'granted', noise: 'moderate', crowd: 'busy' },
+  { id: 'shop-few', label: 'Magazin', place: 'shop_interior', public: true, permit_status: 'granted', noise: 'quiet', crowd: 'few' }
+]
+const crowdScenes = [
+  ['busy-street-walk', 'street-busy', { preset: 'subject_walk_fixed_camera', params: { distance_m: 3, angle_deg: 0, side: 'right' }, rig: 'tripod', operator: { kind: 'self', count: 0 } }, 'none'],
+  ['shop-few', 'shop-few', { preset: 'static_tripod', params: { distance_m: 0, angle_deg: 0, side: 'right' }, rig: 'tripod', operator: { kind: 'none', count: 0 } }, 'none']
+]
+
+async function crowdAndPeople() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  for (const [prefix, viewport] of views) {
+    const f = await fixture({ light: true, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      record.snapshot.production = { ...structuredClone(sunnyProduction), talent_count: 2, time_of_day: 'day', sky: 'clear', locations: structuredClone(crowdLocations) }
+      crowdScenes.forEach(([, locationId, motion, bystanders], index) => {
+        record.snapshot.scenes[index].duration_seconds = 4
+        record.snapshot.scenes[index].shoot = {
+          ...structuredClone(sunnyShoot),
+          location_id: locationId,
+          time_of_day: 'day',
+          light: { source: 'sun_direct', exposure: 'expose_face' },
+          motion: { ...structuredClone(sunnyShoot.motion), ...motion, version: 1, lens: 'auto', stabilisation: 'none' },
+          subjects: { count: 2, bystanders, minor_present: false }
+        }
+      })
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      for (const [index, [name]] of crowdScenes.entries()) {
+        await coach.locator(`[data-coach-scene="${index}"]`).click()
+        for (const mode of ['director', 'camera']) {
+          await coach.locator(`[data-coach-view="${mode}"]`).click()
+          await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+          await capture(f, `${prefix}-crowd-${name}-${mode}`, coach)
+        }
+      }
+      checks.push(`${prefix}: a busy street with two presenters and a walking subject, and a shop with a few people, reach the ready state in director and camera views (figure counts are not measured here)`)
+    } finally { await f.close() }
+  }
+}
+
 async function responsiveVariants() {
   for (const light of [false, true]) {
     const theme = light ? 'light' : 'dark'
@@ -1166,6 +1212,7 @@ try {
   if (run('coach')) await coachAudio()
   if (run('environments')) await coachEnvironments()
   if (run('motion')) await movingCamera()
+  if (run('crowd')) await crowdAndPeople()
   if (run('movement')) await coachMovement()
   if (run('responsive')) await responsiveVariants()
   if (run('refresh')) await fastRefresh()

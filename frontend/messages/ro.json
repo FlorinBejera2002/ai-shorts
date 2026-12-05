@@ -2196,6 +2196,7 @@
           "roomTone": "Ton de cameră, 10 s de liniște",
           "clap": "Clapă pentru sincronizare",
           "recce": "Recunoaștere a locului",
+          "crowd": "Cineva care ține cadrul liber de mulțime",
           "microphone": "Microfon și prindere",
           "backupPhone": "Telefon de rezervă în paralel",
           "tripodWeight": "Greutate pentru trepied (sac cu nisip)"
@@ -2423,6 +2424,11 @@
         "0": "Solo",
         "1": "Cu un ajutor",
         "2": "Cu doi ajutori"
+      },
+      "presentersLabel": "Prezentatori",
+      "presenters": {
+        "1": "Unul",
+        "2": "Doi"
       },
       "equipmentLabel": "Echipament",
       "equipment": {

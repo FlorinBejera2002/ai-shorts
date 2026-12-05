@@ -5,6 +5,7 @@ import { useId } from 'react'
 import {
   EQUIPMENT_FLAGS,
   type HelperCount,
+  type PresenterCount,
   type Production,
   SHOOT_CATALOG,
   type ShootEquipment,
@@ -19,7 +20,7 @@ import { ShootSwitchRow } from './shoot-switch-row'
 
 const TEAM_SIZES: HelperCount[] = [0, 1, 2]
 
-/** Who operates the camera, what the creator owns, and whether a minor is in frame. */
+/** Who operates the camera, how many presenters, what the creator owns, and whether a minor is in frame. */
 export function ShootTeamFields({
   production,
   onChange
@@ -30,6 +31,10 @@ export function ShootTeamFields({
   const t = useTranslations('scriptGenerator.shootBrief')
   const minorId = useId()
   const teamOptions = TEAM_SIZES.map((count) => ({ value: String(count), label: t(`team.${count}`) }))
+  const presenterOptions = SHOOT_CATALOG.talentCounts.map((count) => ({
+    value: String(count),
+    label: t(`presenters.${count}`)
+  }))
   const micOptions = SHOOT_CATALOG.mics.map((mic) => ({ value: mic, label: t(`mic.${mic}`) }))
   const equipment = production.equipment
 
@@ -43,6 +48,13 @@ export function ShootTeamFields({
         onValueChange={(count) =>
           onChange({ operators_available: teamOperators(Number(count) as HelperCount) })
         }
+      />
+      <ScriptChoiceChips
+        id="shoot-presenters"
+        label={t('presentersLabel')}
+        options={presenterOptions}
+        value={String(production.talent_count)}
+        onValueChange={(count) => onChange({ talent_count: Number(count) as PresenterCount })}
       />
       <ScriptChoiceChips
         id="shoot-mic"

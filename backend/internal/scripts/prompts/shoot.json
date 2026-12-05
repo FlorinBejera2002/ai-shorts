@@ -81,7 +81,11 @@
   ],
   "defaultSky": "unknown",
   "maxLocations": 4,
-  "maxTalentCount": 1,
+  "talentCounts": [
+    1,
+    2
+  ],
+  "defaultTalentCount": 1,
   "placeGroups": {
     "indoor": [
       "studio",

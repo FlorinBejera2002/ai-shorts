@@ -431,3 +431,16 @@ Etapa 4 este livrată cu următoarele abateri față de secțiunile 4 și 7. Fie
 - Verificarea dublei se face în browser (durată ±1 s, orientare, rezoluție, liniște, cadre negre), fără server; un sunet care nu poate fi citit apare „neverificat”, nu „trecut”.
 - Amânat: replici de reînregistrat din duble eșuate (cere stocarea măsurătorilor), acord per persoană și stare „nu este necesar”, ton de cameră per locație, legături de continuitate, note pentru slow-motion/50 Hz/ecou, alegerea calității pentru estimarea spațiului.
 - Pe telefon, bula asistentului „Salut! Cu ce te ajutăm?” acoperă colțul benzii de sunet din coach.
+
+## 16. Stare după verificarea etapei 7 (mulțime, persoane, performanță)
+
+- Persoane prezentate (siluete): amânate. Brieful nu are încă opțiunea, iar `allowedBystanders` (shoot.ts, shoot.go) normalizează la `none` sau `incidental`. Codul de siluete și regula de distanță față de mulțime există, dar nu sunt atinse din aplicație. Nu se consideră livrate până la opțiunea din brief și fluxul de acord (10.2, punctul 9).
+- Mulțimea stă în picioare. Figurile nu merg, deci nu pot intra în zonele libere ale subiectului, camerei sau traseului operatorului. Doar prezentatorul merge (`subject_walk_fixed_camera`, `walk_selfie`, `chest_pov_walk`), cu pas procedural (`stepLiftAt`).
+- Mișcare redusă: toate pozițiile rămân în primul cadru (camera, prezentatorul, operatorul, mulțimea). Redarea încă avansează vorbirea și etichetele de timp; nu este oprită.
+- Cadre: mulțimea și siluetele se calculează din candidați trași înainte de filtrare, deci mutarea camerei nu reașază figurile neafectate.
+- Monitorul de cadre (`frame-budget.ts`) măsoară costul JavaScript al fiecărui apel de desenare, nu rata reală de cadre. Încetinirea de pe GPU pe telefon nu coboară calitatea.
+- Ploaia nu este desenată în v1. Reducerea la calitate scăzută nu scoate nimic pentru ploaie.
+- Vedere 2D (planul de la `studio-plan.ts` și `studio-fallback.tsx`): există acum ca vedere fără WebGL. Săgeata câmpului vizual are stânga și dreapta corecte.
+- Amânat: măsurarea dimensiunii gzip a kiturilor lazy (sub 150 KB, 7.1) și capturile Playwright pentru fiecare mediu și oră (7.5). Testele de browser verifică doar scenele cu mulțime și planul fără WebGL.
+- Rândul din checklist pentru mulțime apare doar când o scenă de filmare are locația cu mulțime `busy`. Pentru `few` rămâne fără rând; proprietarul trebuie să confirme dacă „busy sau crowd” din 7.3 include și `few`.
+- `studio-loader.ts`: importul pachetului 3D este din nou în calea de resetare. O descărcare eșuată nu rămâne în cache și se reîncearcă; `webglUnavailable` se marchează doar când constructorul de randare eșuează. Nu are test unitar, pentru că modulul depinde de React și de importul dinamic.

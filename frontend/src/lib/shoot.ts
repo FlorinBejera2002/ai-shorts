@@ -24,7 +24,8 @@ export const SHOOT_CATALOG = {
   sky: ['clear', 'partly_cloudy', 'overcast', 'rain', 'fog', 'snow', 'unknown'],
   defaultSky: 'unknown',
   maxLocations: 4,
-  maxTalentCount: 1,
+  talentCounts: [1, 2],
+  defaultTalentCount: 1,
   placeGroups: {
     indoor: ['studio', 'home', 'office', 'shop_interior'],
     vehicle: ['car_parked', 'public_transport'],
@@ -377,6 +378,8 @@ export type Hazard = Exclude<Catalog['hazards'][number], 'none'>
 export type Side = Catalog['sides'][number]
 export type PresetId = keyof Catalog['presets']
 export type HelperCount = 0 | 1 | 2
+/** Presenters on camera; a second one is shown only as a neutral figure in the coach. */
+export type PresenterCount = Catalog['talentCounts'][number]
 
 export type ShootLocation = {
   id: string
@@ -410,7 +413,7 @@ export type Production = {
   sky: Sky
   time_of_day: TimeOfDay
   locations: ShootLocation[]
-  talent_count: 1
+  talent_count: PresenterCount
   talent_minor: boolean
   equipment: ShootEquipment
   operators_available: ShootOperators
@@ -438,7 +441,7 @@ export type Shoot = {
   light: { source: LightSource; exposure: LightExposure }
   motion: ShootMotion
   audio: { capture: AudioCapture; mic: ShootMic; wind: Wind; noise: AudioNoise }
-  subjects: { count: 1; bystanders: Bystanders; minor_present: boolean }
+  subjects: { count: PresenterCount; bystanders: Bystanders; minor_present: boolean }
   coverage: Coverage
   hazards: Hazard[]
   wardrobe_id?: string
@@ -605,6 +608,12 @@ function normalizeOperators(value: unknown): ShootOperators {
   return { solo, helper_count: clamp(helpers, [0, 2]) as HelperCount }
 }
 
+/** An absent or unlisted presenter count is the default, as on the server. */
+function normalizePresenterCount(value: unknown): PresenterCount {
+  const count = numberOr(value, Number.NaN)
+  return SHOOT_CATALOG.talentCounts.find((option) => option === count) ?? SHOOT_CATALOG.defaultTalentCount
+}
+
 /** Completes a stored plan. Missing values take their defaults, unknown ones are replaced. */
 export function normalizeProduction(value: unknown): Production {
   const raw = asRecord(value)
@@ -620,7 +629,7 @@ export function normalizeProduction(value: unknown): Production {
     sky: oneOf(SHOOT_CATALOG.sky, raw.sky, SHOOT_CATALOG.defaultSky),
     time_of_day: oneOf(SHOOT_CATALOG.timesOfDay, raw.time_of_day, DEFAULT_TIME_OF_DAY),
     locations: normalizeLocations(raw.locations),
-    talent_count: 1,
+    talent_count: normalizePresenterCount(raw.talent_count),
     talent_minor: raw.talent_minor === true,
     equipment: normalizeEquipment(raw.equipment),
     operators_available: normalizeOperators(raw.operators_available)
@@ -981,7 +990,7 @@ export function normalizeShoot(
     light,
     motion,
     audio: normalizeAudio(raw.audio, location, production),
-    subjects: { count: 1, bystanders, minor_present: minor },
+    subjects: { count: production?.talent_count ?? SHOOT_CATALOG.defaultTalentCount, bystanders, minor_present: minor },
     coverage: oneOf(SHOOT_CATALOG.coverage, raw.coverage, SHOOT_CATALOG.defaults.coverage),
     hazards: allowedList(raw.hazards, SHOOT_CATALOG.hazards, MAX_HAZARDS).filter(
       (hazard): hazard is Hazard => hazard !== 'none'

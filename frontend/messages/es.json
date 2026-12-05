@@ -2196,6 +2196,7 @@
           "roomTone": "Tono de sala, 10 s de silencio",
           "clap": "Claqueta para sincronizar",
           "recce": "Visita previa al lugar",
+          "crowd": "Alguien que mantenga el encuadre libre de público",
           "microphone": "Micrófono y soporte",
           "backupPhone": "Teléfono de respaldo en paralelo",
           "tripodWeight": "Peso para el trípode (saco de arena)"
@@ -2423,6 +2424,11 @@
         "0": "Solo",
         "1": "Con un ayudante",
         "2": "Con dos ayudantes"
+      },
+      "presentersLabel": "Presentadores",
+      "presenters": {
+        "1": "Uno",
+        "2": "Dos"
       },
       "equipmentLabel": "Equipamiento",
       "equipment": {

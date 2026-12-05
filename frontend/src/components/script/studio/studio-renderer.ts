@@ -1,5 +1,8 @@
 import type { CameraVisualization, CameraViewMode } from '@/lib/camera-visualization'
-import type { CoachEnvironment } from '@/lib/coach-environment'
+import type { FrameQuality } from '@/lib/frame-budget'
+import type { CoachEnvironment, CoachPeople } from '@/lib/coach-environment'
+import { stepLiftAt } from '@/lib/crowd-motion'
+import type { FloorPoint } from '@/lib/crowd-layout'
 import type { Presenter } from '@/lib/filming-setup'
 import {
   BufferGeometry,
@@ -34,6 +37,7 @@ import { StudioEnvironment } from './studio-environment'
 import { OCTABOX, createRig, createSoftbox } from './studio-gear'
 import { StudioMeasures } from './studio-measures'
 import { type OperatorMotion, StudioOperator } from './studio-operator'
+import { type PeopleScene, StudioPeople, createSecondPresenter, crowdSeed, placeSecondPresenter } from './studio-people'
 import { toStudio } from './studio-space'
 import { TABLE, createBackdrop, createTable, disposeProps } from './studio-props'
 
@@ -50,7 +54,12 @@ export type StudioShot = {
   environment?: CoachEnvironment
   /** The walked route of a moving camera; absent for a still camera. */
   motion?: OperatorMotion
+  /** Reduced quality hides the crowd and turns the shadows off. Absent means full quality. */
+  quality?: FrameQuality
 }
+
+/** A scene without a shoot plan: one presenter and nobody else. */
+const NO_PEOPLE: CoachPeople = { crowd: 'none', presenterCount: 1, featuredCount: 0, walkingSubject: false }
 
 /** Far plane of the studio camera; a set's sky lies further away, so its camera sees further. */
 const STUDIO_FAR = 80
@@ -99,6 +108,10 @@ export class StudioRenderer {
   private readonly measures = new StudioMeasures()
   private readonly environment = new StudioEnvironment()
   private readonly operator = new StudioOperator()
+  /** The second presenter, a neutral capsule beside the first; shown only for two presenters. */
+  private readonly secondPresenter = createSecondPresenter()
+  /** The crowd and featured people of the set on screen, rebuilt when the set changes. */
+  private people: StudioPeople | undefined
   /** The view being drawn shows a set rather than the studio. */
   private inSet = false
   private readonly roomLight: Texture
@@ -128,7 +141,8 @@ export class StudioRenderer {
       this.equipment,
       this.operator.root,
       this.measures.group,
-      this.environment.root
+      this.environment.root,
+      this.secondPresenter
     )
   }
 
@@ -158,6 +172,7 @@ export class StudioRenderer {
     this.environment.show(this.inSet)
     this.arrange(shot)
     const camera = this.createViewer(shot, width / height)
+    this.arrangePeople(shot)
     if (this.measures.group.visible) {
       camera.updateMatrixWorld()
       this.measures.fit(camera, {
@@ -179,11 +194,15 @@ export class StudioRenderer {
   private arrange(shot: StudioShot) {
     const { visualization, view, seconds, measures, locale, environment, motion } = shot
     const { scene } = visualization
+    const plan = environment?.people ?? NO_PEOPLE
+    const full = shot.quality !== 'reduced'
+    this.applyQuality(full)
     const person = toStudio(scene.subjectPosition)
     person.z -= scene.subjectAdvance
     for (const [presenter, { root }] of this.characters) root.visible = presenter === scene.presenter
     const character = this.characters.get(scene.presenter)
-    character?.root.position.copy(person)
+    // A walking subject lifts a little with each step; a playhead that stands still keeps it on the floor.
+    character?.root.position.copy(person).setY(stepLiftAt(seconds, plan.walkingSubject))
     character?.pose(scene.pose, seconds)
     this.table.position.copy(person)
     this.table.visible = scene.pose === 'table'
@@ -198,7 +217,8 @@ export class StudioRenderer {
     if (studio) {
       this.lightStudio(visualization, chest)
     } else if (environment) {
-      this.environment.update(environmentLighting(environment, toStudio(visualization.camera.forward)))
+      const lighting = environmentLighting(environment, toStudio(visualization.camera.forward))
+      this.environment.update({ ...lighting, castsShadows: lighting.castsShadows && full })
     }
 
     this.equipment.visible = view !== 'camera'
@@ -209,6 +229,61 @@ export class StudioRenderer {
       this.operator.setRoute(motion.path)
       this.operator.setLabel(motion.label)
       this.operator.place(visualization.camera, seconds, motion.walking)
+    }
+  }
+
+  /** Reduced quality turns the shadows off: the renderer's map, the studio key light and the second presenter. */
+  private applyQuality(full: boolean) {
+    this.renderer.shadowMap.enabled = full
+    this.key.castShadow = full
+    this.secondPresenter.castShadow = full
+  }
+
+  /**
+   * The people of the frame. A second presenter stands beside the first in every view.
+   * A set also gets its crowd and featured people, placed in the set's own frame once
+   * its view has turned the set towards the viewer.
+   */
+  private arrangePeople(shot: StudioShot) {
+    const { scene, camera } = shot.visualization
+    const plan = shot.environment?.people ?? NO_PEOPLE
+    const person = toStudio(scene.subjectPosition)
+    person.z -= scene.subjectAdvance
+    this.secondPresenter.visible = plan.presenterCount === 2
+    placeSecondPresenter(this.secondPresenter, person, toStudio(camera.right))
+    const kind = shot.environment?.kind
+    if (!this.inSet || !kind || kind === 'studio') return
+    const root = this.environment.root
+    root.updateMatrixWorld(true)
+    const people = this.peopleOf(kind)
+    people.setQuality(shot.quality !== 'reduced')
+    people.arrange(this.peopleScene(shot, kind, plan))
+  }
+
+  /** The people of a set are built for the set on screen and freed when another set replaces it. */
+  private peopleOf(kind: SetKind): StudioPeople {
+    if (this.people?.kind !== kind) {
+      this.people?.dispose()
+      this.people = new StudioPeople(kind)
+      this.environment.root.add(this.people.root)
+    }
+    return this.people
+  }
+
+  /** The camera, the route and the crowd's seed, measured in the set's frame. */
+  private peopleScene(shot: StudioShot, kind: SetKind, plan: CoachPeople): PeopleScene {
+    const { scene, camera, horizontalFov } = shot.visualization
+    const root = this.environment.root
+    const floorOf = (point: Vector3): FloorPoint => ({ x: point.x, z: point.z })
+    return {
+      seed: crowdSeed(kind, scene.subjectPosition),
+      crowd: plan.crowd,
+      featuredCount: plan.featuredCount,
+      camera: floorOf(root.worldToLocal(toStudio(camera.position))),
+      frameSlope: Math.tan(MathUtils.degToRad(horizontalFov) / 2),
+      path: (shot.motion?.path.ticks ?? []).map((tick) =>
+        floorOf(root.worldToLocal(toStudio({ x: tick.x, y: 0, z: tick.z })))
+      )
     }
   }
 

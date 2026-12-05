@@ -24,9 +24,11 @@ export const SHOOT_GEAR_CHECKS = [
 ] as const
 /** A location visit before the day, for a day with shoot scenes. */
 export const SHOOT_PLACE_CHECKS = ['recce'] as const
+/** A location with a busy crowd needs someone to keep the frame clear of passers-by. */
+export const CROWD_CHECK = 'crowd'
 
 export type GearCheck = (typeof GEAR_CHECKS)[number] | (typeof SHOOT_GEAR_CHECKS)[number] | LightKit
-export type PlaceCheck = (typeof PLACE_CHECKS)[number] | (typeof SHOOT_PLACE_CHECKS)[number]
+export type PlaceCheck = (typeof PLACE_CHECKS)[number] | (typeof SHOOT_PLACE_CHECKS)[number] | typeof CROWD_CHECK
 
 /** A planning figure shown next to a gear item: the storage a day's takes need, or the battery time. */
 export type ChecklistEstimate = { kind: 'storage'; gigabytes: number } | { kind: 'battery'; minutes: number }
@@ -72,6 +74,15 @@ function isPublicShoot({ production, setup }: ChecklistSnapshot) {
 function isOutdoorShoot(snapshot: ChecklistSnapshot, isOutdoor: ChecklistContext['isOutdoor']) {
   if (snapshot.production) return snapshot.production.locations.some(isOutdoor)
   return snapshot.setup?.place === 'public'
+}
+
+/** Ids of the locations with a busy crowd, across every script of the day. */
+function busyLocationIds(snapshots: ChecklistSnapshot[]): Set<string> {
+  return new Set(
+    snapshots.flatMap((snapshot) =>
+      (snapshot.production?.locations ?? []).filter((location) => location.crowd === 'busy').map((location) => location.id)
+    )
+  )
 }
 
 function hasMinorInPublic(snapshot: ChecklistSnapshot) {
@@ -160,6 +171,10 @@ export function filmingChecklist(scripts: ChecklistScript[], context: ChecklistC
   if (isShootDay) {
     items.push(...SHOOT_PLACE_CHECKS.map((check) => ({ id: check, section: 'place' as const, check })))
     items.push(...hazardItems(shoots))
+  }
+  const busyLocations = busyLocationIds(snapshots)
+  if (isShootDay && shoots.some((shoot) => busyLocations.has(shoot.location_id))) {
+    items.push({ id: CROWD_CHECK, section: 'place', check: CROWD_CHECK })
   }
   if (snapshots.some(hasMinorInPublic)) {
     items.push({ id: GUARDIAN_CHECK, section: 'place', check: GUARDIAN_CHECK, blocking: true })

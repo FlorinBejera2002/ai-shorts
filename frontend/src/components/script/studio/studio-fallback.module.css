@@ -1,0 +1,74 @@
+/* The plan is drawn in the coach stage's ink, so it reads on the dark stage in both themes. */
+.plan {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 56px 16px 16px;
+  box-sizing: border-box;
+  color: #fff;
+}
+
+.drawing {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.fieldOfView {
+  fill: rgb(255 255 255 / 10%);
+  stroke: currentColor;
+  stroke-dasharray: 6 4;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.route {
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 6 4;
+  stroke-width: 1.5;
+  opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+
+.light {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.subject {
+  fill: currentColor;
+}
+
+.camera {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.mark circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.mark text {
+  fill: currentColor;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.caption {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+}

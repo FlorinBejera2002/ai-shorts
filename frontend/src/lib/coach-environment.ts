@@ -5,7 +5,17 @@
  * module only type-imports its neighbours.
  */
 import type { LightKit, LightPreset, LightPresetTable } from './light-presets'
-import type { LightSource, Production, Shoot, Sky, ShootPlace, TimeOfDay } from './shoot'
+import type {
+  Crowd,
+  LightSource,
+  PresenterCount,
+  PresetId,
+  Production,
+  Shoot,
+  ShootPlace,
+  Sky,
+  TimeOfDay
+} from './shoot'
 import type { SunDay, SunPosition, TimeWindow } from './sun-position'
 
 export type CoachEnvironmentKind =
@@ -41,6 +51,18 @@ export type SunState = {
   inFrame: boolean
 }
 
+/** The people in a scene, from its plan. A scene without a shoot plan has one presenter and nobody else. */
+export type CoachPeople = {
+  /** The crowd of the scene's location. */
+  crowd: Crowd
+  /** Presenters on camera; a second one is drawn as a neutral capsule. */
+  presenterCount: PresenterCount
+  /** Featured people in the camera's field, behind the subject. */
+  featuredCount: number
+  /** The subject walks in the scene, so it bobs with its steps. */
+  walkingSubject: boolean
+}
+
 export type CoachEnvironment = {
   kind: CoachEnvironmentKind
   /** Filmed indoors, where the camera's ceiling limit applies. */
@@ -53,6 +75,7 @@ export type CoachEnvironment = {
   indicators: ExposureIndicator[]
   /** Kit for the scene; empty for scenes without a shoot block. */
   kit: LightKit[]
+  people: CoachPeople
 }
 
 export type SunInput = {
@@ -64,14 +87,16 @@ export type SunInput = {
 export type CoachEnvironmentInput = {
   presets: LightPresetTable
   /** Absent for scripts written before the plan; they are filmed in the studio. */
-  shoot?: Pick<Shoot, 'location_id' | 'time_of_day' | 'light'>
-  production?: Pick<Production, 'locations' | 'sky'>
+  shoot?: Pick<Shoot, 'location_id' | 'time_of_day' | 'light' | 'subjects' | 'motion'>
+  production?: Pick<Production, 'locations' | 'sky' | 'talent_count'>
   /** The lens direction of the scene's camera, in degrees, as placeCamera returns them. */
   camera?: { yaw: number; pitch: number }
   sun?: SunInput
   sunOverride?: SunRelationOverride
 }
 
+/** Featured people are declared without a count; a declared scene places this many. */
+const FEATURED_PEOPLE_WHEN_DECLARED = 2
 /** The sun is in the frame when it is this close to the lens axis, in degrees. */
 export const IN_FRAME_DEGREES = 20
 /** Above this altitude, direct sun makes harsh shadows under the eyes and nose. */
@@ -101,6 +126,30 @@ function environmentKind(
   if (PUBLIC_INTERIOR_PLACES.includes(place)) return 'public_interior'
   if (OUTDOOR_PLACES.includes(place)) return shoot.time_of_day === 'night' ? 'night_street' : 'outdoor'
   return 'studio'
+}
+
+/** Presets where the presenter is the operator and walks with the camera; the bob follows their steps. */
+const SUBJECT_WALKING_PRESETS: readonly PresetId[] = [
+  'subject_walk_fixed_camera',
+  'walk_selfie',
+  'chest_pov_walk'
+]
+
+function isSubjectWalk(preset: PresetId | undefined): boolean {
+  return preset !== undefined && SUBJECT_WALKING_PRESETS.includes(preset)
+}
+
+function peopleOf(
+  shoot: CoachEnvironmentInput['shoot'],
+  production: CoachEnvironmentInput['production']
+): CoachPeople {
+  const location = production?.locations.find((item) => item.id === shoot?.location_id)
+  return {
+    crowd: location?.crowd ?? 'none',
+    presenterCount: production?.talent_count ?? 1,
+    featuredCount: shoot?.subjects?.bystanders === 'featured' ? FEATURED_PEOPLE_WHEN_DECLARED : 0,
+    walkingSubject: isSubjectWalk(shoot?.motion?.preset)
+  }
 }
 
 /** Whether a scene is filmed indoors, where the ceiling limits the camera. Needs only the plan. */
@@ -244,6 +293,7 @@ export function coachEnvironment(input: CoachEnvironmentInput): CoachEnvironment
     lightPreset,
     sun,
     indicators: exposureIndicators(lightPreset, lightSource, sun, sky),
-    kit: input.shoot ? [...lightPreset.kit] : []
+    kit: input.shoot ? [...lightPreset.kit] : [],
+    people: peopleOf(input.shoot, input.production)
   }
 }

@@ -343,3 +343,30 @@ test('the plan alone decides whether a scene is indoors, so the camera ceiling c
   assert.equal(isIndoorEnvironment(shoot('sun_direct'), production('beach')), false)
   assert.equal(isIndoorEnvironment(shoot('night_street', 'night'), production('street')), false)
 })
+
+test('the people of a scene come from its location, the plan and the shoot block', () => {
+  const plan = {
+    locations: [{ id: 'spot', place: 'street', public: true, crowd: 'busy' }],
+    sky: 'clear',
+    talent_count: 2
+  }
+  const walking = { ...shoot('sun_direct', 'day'), subjects: { count: 2, bystanders: 'featured', minor_present: false }, motion: { preset: 'subject_walk_fixed_camera' } }
+  const result = environment({ shoot: walking, production: plan, sun: sunAt(40, 180) })
+  assert.deepEqual(result.people, { crowd: 'busy', presenterCount: 2, featuredCount: 2, walkingSubject: true })
+})
+
+test('a scene without a shoot plan has one presenter, no crowd and no walk', () => {
+  assert.deepEqual(environment({}).people, { crowd: 'none', presenterCount: 1, featuredCount: 0, walkingSubject: false })
+  const planned = environment({ shoot: shoot('kit', 'indoor'), production: production('studio') })
+  assert.deepEqual(planned.people, { crowd: 'none', presenterCount: 1, featuredCount: 0, walkingSubject: false })
+})
+
+test('every preset where the presenter walks bobs the presenter, and no other preset does', () => {
+  const walksOf = (preset) => environment({ shoot: { ...shoot('sun_direct', 'day'), motion: { preset } } }).people.walkingSubject
+  for (const preset of ['subject_walk_fixed_camera', 'walk_selfie', 'chest_pov_walk']) {
+    assert.equal(walksOf(preset), true, preset)
+  }
+  for (const preset of ['helper_follow_behind', 'helper_lead', 'static_tripod']) {
+    assert.equal(walksOf(preset), false, preset)
+  }
+})

@@ -3,15 +3,18 @@
 import { LoadingIndicator } from '@/components/ui/loading-indicator'
 import type { CameraViewMode, CameraVisualization } from '@/lib/camera-visualization'
 import type { CoachEnvironment } from '@/lib/coach-environment'
+import { FULL_FRAME_BUDGET, type FrameBudget, type FrameQuality, recordFrame } from '@/lib/frame-budget'
 import { useLocale } from 'next-intl'
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { StudioFallback } from './studio-fallback'
 import { useStudio } from './studio-loader'
 import type { OperatorMotion } from './studio-operator'
 import styles from './studio-view.module.css'
 
 const MAX_PIXEL_RATIO = 2
-/** Phones draw a set, which is more geometry and light than the studio, at a lower density. */
-const MOBILE_SET_PIXEL_RATIO = 1.5
+/** Touch screens draw the set views at a lower density, which keeps the frame rate up. The studio keeps MAX_PIXEL_RATIO. */
+const TOUCH_PIXEL_RATIO = 1.5
+const TOUCH_QUERY = '(pointer: coarse)'
 
 type StudioViewProps = {
   visualization: CameraVisualization
@@ -44,33 +47,24 @@ export function StudioView({
   children
 }: StudioViewProps) {
   const kind = environment?.kind ?? 'studio'
-  const { status, renderer } = useStudio(visualization.scene.presenter, kind)
-  const locale = useLocale()
+  const { status, renderer, unsupported } = useStudio(visualization.scene.presenter, kind)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const { width, height } = useCanvasSize(canvasRef, kind !== 'studio')
+  useStudioDraw(canvasRef, renderer, kind === 'studio', { visualization, view, seconds, measures, environment, motion })
   const aspect = view === 'camera' ? visualization.scene.frameAspect : undefined
-
-  useLayoutEffect(() => {
-    if (!renderer || !canvasRef.current || !width || !height) return
-    renderer.draw(canvasRef.current, width, height, {
-      visualization,
-      view,
-      seconds,
-      measures,
-      locale,
-      environment,
-      motion
-    })
-  }, [renderer, width, height, visualization, view, seconds, measures, locale, environment, motion])
+  const showPlan = status === 'failed' && unsupported
 
   return (
     <div className={styles.view} data-studio={status} data-studio-motion={motion ? '' : undefined}>
+      {showPlan ? (
+        <StudioFallback visualization={visualization} motion={motion} label={label} errorLabel={errorLabel} />
+      ) : null}
       <div
         className={aspect ? styles.frame : styles.fill}
         style={
           aspect ? { aspectRatio: aspect, width: `min(100cqw, calc(100cqh * ${aspect}))` } : undefined
         }
         data-studio-frame=""
+        hidden={showPlan}
       >
         <canvas
           ref={canvasRef}
@@ -81,26 +75,81 @@ export function StudioView({
         />
         {status === 'ready' ? children : null}
       </div>
-      {label && (status === 'idle' || status === 'loading') ? (
-        <LoadingIndicator className={styles.loading} />
-      ) : null}
-      {errorLabel && status === 'failed' ? (
-        <p className={styles.error} role="status">
-          {errorLabel}
-        </p>
-      ) : null}
+      <StudioStatus status={status} label={label} errorLabel={showPlan ? undefined : errorLabel} />
     </div>
   )
 }
 
+/** The loading mark while the studio loads, or the error text when it failed without a plan view. */
+function StudioStatus({ status, label, errorLabel }: { status: StudioStatusKind; label?: string; errorLabel?: string }) {
+  if (label && (status === 'idle' || status === 'loading')) return <LoadingIndicator className={styles.loading} />
+  if (errorLabel && status === 'failed') {
+    return (
+      <p className={styles.error} role="status">
+        {errorLabel}
+      </p>
+    )
+  }
+  return null
+}
+
+type StudioStatusKind = ReturnType<typeof useStudio>['status']
+type StudioRenderer = NonNullable<ReturnType<typeof useStudio>['renderer']>
+type DrawInput = Pick<StudioViewProps, 'visualization' | 'view' | 'environment' | 'motion'> & {
+  seconds: number
+  measures: boolean
+}
+
+/** Draws the shot into the canvas whenever it or the canvas size changes, at the current frame quality. */
+function useStudioDraw(
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+  renderer: StudioRenderer | null | undefined,
+  isStudio: boolean,
+  { visualization, view, seconds, measures, environment, motion }: DrawInput
+) {
+  const locale = useLocale()
+  const { width, height } = useCanvasSize(canvasRef, isStudio)
+  const { quality, reportDraw } = useFrameQuality()
+  useLayoutEffect(() => {
+    if (!renderer || !canvasRef.current || !width || !height) return
+    const started = performance.now()
+    renderer.draw(canvasRef.current, width, height, {
+      visualization,
+      view,
+      seconds,
+      measures,
+      locale,
+      environment,
+      motion,
+      quality
+    })
+    reportDraw(started)
+  }, [canvasRef, renderer, width, height, visualization, view, seconds, measures, locale, environment, motion, quality, reportDraw])
+}
+
+/**
+ * The view's draw quality, lowered while its draws run slower than 30 fps. Each draw
+ * is timed; the budget decides the quality of the next one.
+ */
+function useFrameQuality() {
+  const [quality, setQuality] = useState<FrameQuality>('full')
+  const budget = useRef<FrameBudget>(FULL_FRAME_BUDGET)
+  const reportDraw = useCallback((started: number) => {
+    const finished = performance.now()
+    budget.current = recordFrame(budget.current, { at: finished, costMs: finished - started })
+    setQuality(budget.current.quality)
+  }, [])
+  return { quality, reportDraw }
+}
+
 /** Drawing size in device pixels, known before the first paint. */
-function useCanvasSize(canvasRef: React.RefObject<HTMLCanvasElement | null>, sets: boolean) {
+function useCanvasSize(canvasRef: React.RefObject<HTMLCanvasElement | null>, isStudio: boolean) {
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const measure = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, pixelRatioLimit(sets))
+      const ratio = Math.min(window.devicePixelRatio || 1, pixelRatioLimit(isStudio))
       const width = Math.round(canvas.clientWidth * ratio)
       const height = Math.round(canvas.clientHeight * ratio)
       setSize((current) =>
@@ -111,12 +160,12 @@ function useCanvasSize(canvasRef: React.RefObject<HTMLCanvasElement | null>, set
     const observer = new ResizeObserver(measure)
     observer.observe(canvas)
     return () => observer.disconnect()
-  }, [canvasRef, sets])
+  }, [canvasRef, isStudio])
   return size
 }
 
-/** The studio keeps full density everywhere; sets are capped on touch screens. */
-function pixelRatioLimit(sets: boolean) {
-  if (!sets) return MAX_PIXEL_RATIO
-  return window.matchMedia('(pointer: coarse)').matches ? MOBILE_SET_PIXEL_RATIO : MAX_PIXEL_RATIO
+/** The studio keeps full density on every device; set views on a touch screen draw at 1.5. */
+function pixelRatioLimit(isStudio: boolean) {
+  if (isStudio) return MAX_PIXEL_RATIO
+  return window.matchMedia(TOUCH_QUERY).matches ? TOUCH_PIXEL_RATIO : MAX_PIXEL_RATIO
 }

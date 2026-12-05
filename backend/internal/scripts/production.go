@@ -2,7 +2,9 @@ package scripts
 
 import (
 	"encoding/json"
+	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -70,16 +72,27 @@ func normalizeProduction(raw map[string]any, counter *replacements) Production {
 		CityID:        counter.choiceID(raw["city_id"], cityIDs, catalog.DefaultCity),
 		Sky:           counter.choice(raw["sky"], catalog.Sky, catalog.DefaultSky),
 		TimeOfDay:     counter.choice(raw["time_of_day"], catalog.TimesOfDay, defaultProductionTimeOfDay),
-		TalentCount:   1,
+		TalentCount:   normalizeTalentCount(raw["talent_count"], counter),
 		TalentMinor:   boolean(raw["talent_minor"]),
 		Equipment:     normalizeEquipment(raw["equipment"], counter),
 		Operators:     normalizeOperators(raw["operators_available"], counter),
 	}
-	if talent, present := raw["talent_count"]; present && talent != nil && number(talent, 1) != 1 {
-		counter.count++
-	}
 	production.Locations = normalizeLocations(raw["locations"], counter)
 	return production
+}
+
+// normalizeTalentCount keeps a presenter count from the catalog. An absent value
+// is the default; any other value outside the list is replaced and counted.
+func normalizeTalentCount(value any, counter *replacements) int {
+	if value == nil {
+		return catalog.DefaultTalent
+	}
+	count := number(value, 0)
+	if count != math.Trunc(count) || !slices.Contains(catalog.TalentCounts, int(count)) {
+		counter.count++
+		return catalog.DefaultTalent
+	}
+	return int(count)
 }
 
 // normalizeSnapshot normalizes the production block of a saved snapshot and the

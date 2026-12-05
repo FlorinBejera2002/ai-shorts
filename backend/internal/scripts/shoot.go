@@ -56,7 +56,8 @@ func normalizeShoot(raw map[string]any, production *Production, legacyLighting s
 	group := placeGroup(location.Place)
 	time := normalizeTimeOfDay(raw["time_of_day"], group, production, counter)
 	source, exposure := normalizeLight(childMap(raw, "light"), group, time, skyOf(production), legacyLighting, counter)
-	subjects := normalizeSubjects(childMap(raw, "subjects"), talentMinor(production), allowedBystanders(production), counter)
+	talent := talentCountOf(production)
+	subjects := normalizeSubjects(childMap(raw, "subjects"), talent, talentMinor(production), allowedBystanders(production), counter)
 	motion := normalizeMotion(childMap(raw, "motion"), motionInputs{
 		place:       location.Place,
 		public:      location.Public,
@@ -70,7 +71,7 @@ func normalizeShoot(raw map[string]any, production *Production, legacyLighting s
 		"light":       map[string]any{"source": source, "exposure": exposure},
 		"motion":      motion.data,
 		"audio":       normalizeAudio(childMap(raw, "audio"), location, production, counter),
-		"subjects":    map[string]any{"count": catalog.MaxTalent, "bystanders": subjects.bystanders, "minor_present": subjects.minor},
+		"subjects":    map[string]any{"count": talent, "bystanders": subjects.bystanders, "minor_present": subjects.minor},
 		"coverage":    counter.choice(raw["coverage"], catalog.Coverage, catalog.Defaults.Coverage),
 		"hazards":     normalizeHazards(raw["hazards"], counter),
 	}
@@ -107,6 +108,14 @@ func skyOf(production *Production) string {
 
 func talentMinor(production *Production) bool {
 	return production != nil && production.TalentMinor
+}
+
+// talentCountOf is the number of presenters the plan records. Without a plan there is one.
+func talentCountOf(production *Production) int {
+	if production == nil {
+		return catalog.DefaultTalent
+	}
+	return production.TalentCount
 }
 
 // legacyLightingToken returns the scene's old lighting token when it maps to a source.
@@ -188,8 +197,10 @@ func allowedBystanders(production *Production) []string {
 	return []string{"none"}
 }
 
-func normalizeSubjects(raw map[string]any, minorTalent bool, bystanders []string, counter *replacements) shootSubjects {
-	if count, present := raw["count"]; present && count != nil && number(count, 1) != float64(catalog.MaxTalent) {
+// normalizeSubjects takes the presenter count from the plan. A model count that
+// disagrees with the plan is not used and is counted.
+func normalizeSubjects(raw map[string]any, talent int, minorTalent bool, bystanders []string, counter *replacements) shootSubjects {
+	if count, present := raw["count"]; present && count != nil && number(count, 1) != float64(talent) {
 		counter.count++
 	}
 	return shootSubjects{
