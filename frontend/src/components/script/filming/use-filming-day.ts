@@ -16,9 +16,13 @@ import {
   type FilmingTake,
   filmingEditSettings,
   filmingPositions,
-  filmingTakes
+  filmingTakes,
+  lensOf,
+  shootDateOf
 } from '@/lib/filming-day'
+import { filmingDaylight } from '@/lib/filming-schedule'
 import type { ScriptRecord } from '@/lib/scripts-workspace'
+import { takeMetadataOf } from '@/lib/take-metadata'
 import { toast } from '@/lib/toast'
 import { useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
@@ -62,7 +66,8 @@ export function useFilmingDay(scriptIds: string[]) {
   }
 
   const scriptsToFilm = scripts.filter((script) => !editedProject(script.id))
-  const positions = filmingPositions(scriptsToFilm)
+  const daylight = filmingDaylight(shootDateOf(scriptsToFilm))
+  const positions = filmingPositions(scriptsToFilm, daylight)
   const takes = positions.flatMap((position) => position.takes)
 
   function assetOf(take: FilmingTake): StoryAsset | undefined {
@@ -138,7 +143,15 @@ export function useFilmingDay(scriptIds: string[]) {
     try {
       const project = openProject(script.id) ?? (await createProject(script))
       uploadsOf(take).forEach((item) => uploads.forget(item.id))
-      uploads.enqueue([{ projectId: project.id, file, order: take.order, sceneId: take.sceneId }])
+      uploads.enqueue([
+        {
+          projectId: project.id,
+          file,
+          order: take.order,
+          sceneId: take.sceneId,
+          take: takeMetadataOf(take, lensOf(take))
+        }
+      ])
     } catch (cause) {
       // A video filmed from here exists nowhere else, so the retry keeps the file.
       toast.error(problem(cause instanceof Error ? cause.message : ''), {
@@ -182,6 +195,7 @@ export function useFilmingDay(scriptIds: string[]) {
 
   return {
     scripts,
+    daylight,
     positions,
     takes,
     loading,

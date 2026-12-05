@@ -3,10 +3,17 @@
 import { Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
-import { SHOOT_CATALOG, type ShootLocation, type ShootPlace, createLocation } from '@/lib/shoot'
+import {
+  SHOOT_CATALOG,
+  type ShootLocation,
+  type ShootPlace,
+  createLocation,
+  isOutdoorLocation
+} from '@/lib/shoot'
 import { ScriptChoiceChips } from '../script-choice-chips'
 import shared from '../scripts-workspace.module.css'
 import styles from '../script-brief.module.css'
+import { ShootLocationOptions } from './shoot-location-options'
 import { ShootSwitchRow } from './shoot-switch-row'
 
 /** The places the script is filmed at, one card each, up to the catalog limit. */
@@ -107,6 +114,7 @@ function ShootLocationCard({
         checked={location.public}
         onCheckedChange={(isPublic) => onChange({ public: isPublic })}
       />
+      <ShootLocationOptions location={location} outdoor={isOutdoorLocation(location)} onChange={onChange} />
     </div>
   )
 }

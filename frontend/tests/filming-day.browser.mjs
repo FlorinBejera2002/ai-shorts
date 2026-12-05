@@ -255,8 +255,100 @@ async function reopenAnEditedScript() {
   await f.context.close()
 }
 
+/** A plan for a day in Bucharest: two outdoor locations, golden and night scenes, one take each. */
+function planScriptedDay(script, date = '2026-06-20') {
+  const equipment = {
+    device: 'phone', gimbal: false, tripod: true, mic: ['lav_wireless'], windscreen: true,
+    nd_filters: false, light_kit: false, power_bank: true, spare_battery: false
+  }
+  script.snapshot.production = {
+    schema_version: 2, date, city_id: 'bucharest', sky: 'clear', time_of_day: 'day', talent_count: 1,
+    talent_minor: false, equipment, operators_available: { solo: true, helper_count: 0 },
+    locations: [
+      { id: 'loc-1', label: 'Strada Lipscani', place: 'street', public: true, permit_status: 'granted', noise: 'loud', crowd: 'busy' },
+      { id: 'loc-2', label: 'Parcul Cismigiu', place: 'park', public: true, permit_status: 'unknown', noise: 'quiet', crowd: 'few' }
+    ]
+  }
+  const shoot = (location_id, time_of_day, source) => ({
+    location_id, time_of_day, light: { source, exposure: 'expose_face' },
+    motion: {
+      version: 1, preset: 'static_tripod', params: { distance_m: 2, angle_deg: 0, side: 'front' },
+      rig: 'tripod', operator: { kind: 'self', count: 0 }, lens: '1x', stabilisation: 'none'
+    },
+    audio: { capture: 'live_sync', mic: 'lav_wireless', wind: 'none', noise: 'quiet' },
+    subjects: { count: 1, bystanders: 'none', minor_present: false }, coverage: 'main', hazards: ['none'],
+    requires_permit: true, permit_unknown: false, requires_release: false, guardian_consent_required: false,
+    low_light: false, bystander_risk: false
+  })
+  const [first, second, third] = script.snapshot.scenes
+  first.shoot = shoot('loc-1', 'golden_evening', 'golden')
+  second.shoot = shoot('loc-2', 'night', 'night_street')
+  third.shoot = shoot('loc-1', 'golden_evening', 'golden')
+}
+
+async function scriptedDay({ phone, dark }) {
+  const f = await fixture({ phone, dark })
+  const [script] = f.scripts
+  planScriptedDay(script)
+  await f.open([script.id], '/ro')
+  const lights = f.page.locator('[data-filming-daylight] li')
+  await lights.first().waitFor()
+  const titles = await lights.allInnerTexts()
+  assert.ok(titles.some((title) => /^Răsărit \d{2}:\d{2}$/.test(title)), titles.join(' | '))
+  assert.ok(titles.some((title) => /^Auriu \d{2}:\d{2}–\d{2}:\d{2}$/.test(title)), titles.join(' | '))
+  assert.ok(titles.some((title) => /^Apus \d{2}:\d{2}$/.test(title)), titles.join(' | '))
+  assert.ok(titles.some((title) => /^Noapte \d{2}:\d{2}–\d{2}:\d{2}$/.test(title)), titles.join(' | '))
+  assert.deepEqual(
+    await f.page.locator('[data-filming-location-heading]').allInnerTexts(),
+    ['Strada Lipscani', 'Parcul Cismigiu']
+  )
+  assert.deepEqual(
+    await f.page.locator('[data-filming-take]').evaluateAll((rows) => rows.map((row) => row.dataset.filmingTake.split('.')[1])),
+    ['scene-1', 'scene-3', 'scene-2'],
+    'Scenes at one location and window are filmed together, the night last'
+  )
+  await f.shot(`${phone ? 'phone' : 'desktop'}-scripted-day${dark ? '-dark' : ''}`)
+
+  await f.page.locator('[data-filming-start]').click()
+  await f.page.locator('[data-filming-scene]').waitFor()
+  await f.choose('golden.mp4')
+  await f.status('done')
+  const [registration] = f.calls.assets
+  assert.equal(registration.scene_id, 'scene-1')
+  assert.deepEqual(registration.take, {
+    place: 'street', time_of_day: 'golden_evening', operator: 'self', bystanders: 'none', lens: '1x', rig: 'tripod'
+  }, 'The take keeps how it was filmed')
+  await f.shot(`${phone ? 'phone' : 'desktop'}-scripted-scene${dark ? '-dark' : ''}`)
+  await f.context.close()
+}
+
+async function scriptedDayOnADesktop() {
+  await scriptedDay({ phone: false, dark: false })
+}
+
+async function scriptedDayOnAPhone() {
+  await scriptedDay({ phone: true, dark: false })
+}
+
+async function scriptedDayOnAPhoneInTheDark() {
+  await scriptedDay({ phone: true, dark: true })
+}
+
+async function dayWithoutDate() {
+  const f = await fixture({ phone: false })
+  planScriptedDay(f.scripts[0], '')
+  await f.open([f.scripts[0].id], '/ro')
+  await f.page.getByText('Alege data', { exact: true }).waitFor()
+  assert.equal(await f.page.locator('[data-filming-daylight]').count(), 0, 'No sun without a date')
+  await f.shot('desktop-undated-day')
+  await f.context.close()
+}
+
 try {
-  for (const scenario of [filmOneScriptOnAPhone, groupTwoScriptsOnADesktop, startFromTheEditor, reopenAnEditedScript]) {
+  for (const scenario of [
+    filmOneScriptOnAPhone, groupTwoScriptsOnADesktop, startFromTheEditor, reopenAnEditedScript,
+    scriptedDayOnADesktop, scriptedDayOnAPhone, scriptedDayOnAPhoneInTheDark, dayWithoutDate
+  ]) {
     await scenario().catch(async (error) => {
       const page = browser.contexts().at(-1)?.pages()[0]
       console.error(page?.url(), (await page?.locator('body').innerText())?.slice(0, 400), runtimeErrors)

@@ -278,7 +278,8 @@ func (h *Handler) asset(w http.ResponseWriter, r *http.Request) {
 		Order          *int   `json:"order"`
 		Kind           string `json:"kind"`
 		ReplaceAssetID string `json:"replace_asset_id"`
-		SceneID        string `json:"scene_id"`
+		SceneID        string              `json:"scene_id"`
+		Take           *story.TakeMetadata `json:"take"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -299,6 +300,10 @@ func (h *Handler) asset(w http.ResponseWriter, r *http.Request) {
 	p, err := h.repo.Get(r.Context(), user, id)
 	if err != nil {
 		failure(w, err)
+		return
+	}
+	if in.Take != nil && (in.SceneID == "" || in.Take.Validate() != nil) {
+		failure(w, ErrInvalid)
 		return
 	}
 	if in.SceneID != "" && p.ScriptID == nil {
@@ -373,6 +378,7 @@ func (h *Handler) asset(w http.ResponseWriter, r *http.Request) {
 	a.Name = strings.TrimSpace(in.Name)
 	a.Kind = in.Kind
 	a.SceneID = in.SceneID
+	a.Take = in.Take
 	a.Order = -1
 	if in.Order != nil {
 		if *in.Order < 0 || *in.Order > 1000000 {

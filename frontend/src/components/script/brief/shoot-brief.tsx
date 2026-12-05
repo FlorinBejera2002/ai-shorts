@@ -7,6 +7,7 @@ import { SHOOT_CATALOG, type Production, type Sky, type TimeOfDay, isOutdoorLoca
 import { ScriptChoiceChips } from '../script-choice-chips'
 import styles from '../script-brief.module.css'
 import { ShootPublicChecklist } from './shoot-public-checklist'
+import { ShootDayFields } from './shoot-day'
 import { ShootLocations } from './shoot-locations'
 import { ShootTeamFields } from './shoot-team'
 
@@ -41,6 +42,7 @@ export function ShootBrief({
       </button>
       {expanded && (
         <div id={fieldsId} className={styles.fields}>
+          <ShootDayFields production={production} onChange={onChange} />
           <ScriptChoiceChips
             id="shoot-time"
             label={t('timeLabel')}

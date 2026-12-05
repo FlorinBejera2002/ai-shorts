@@ -342,13 +342,14 @@ function oneOfId<T extends string>(allowed: readonly T[], value: unknown, fallba
 
 /** Keeps the allowed entries once each, up to a limit. Other entries are dropped. */
 function allowedList<T extends string>(value: unknown, allowed: readonly T[], limit: number): T[] {
-  const result: T[] = []
+  const permitted = new Set<string>(allowed)
+  const kept = new Set<T>()
   for (const item of Array.isArray(value) ? value : []) {
     const token = enumToken(item) as T
-    if (!allowed.includes(token) || result.includes(token) || result.length === limit) continue
-    result.push(token)
+    if (kept.size === limit) break
+    if (permitted.has(token)) kept.add(token)
   }
-  return result
+  return [...kept]
 }
 
 /** Parses numbers the way the server does: blank text is missing, not zero. */

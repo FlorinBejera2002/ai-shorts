@@ -1,3 +1,4 @@
+import type { TakeMetadata } from '@/lib/take-metadata'
 import type { CaptionStyle } from '@/components/dashboard/brand/caption-style'
 export interface StoryOptions {
   caption_style?: CaptionStyle
@@ -202,6 +203,8 @@ export interface StoryAsset {
   kind?: 'narration' | 'video'
   /** Script scene this source was filmed for. */
   scene_id?: string
+  /** How the scene was filmed, from the filming day. */
+  take?: TakeMetadata
   source_url?: string
   proxy_url?: string
   thumbnail_url?: string

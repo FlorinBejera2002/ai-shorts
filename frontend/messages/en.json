@@ -2147,7 +2147,23 @@
           "guardian": "Written consent from a guardian"
         },
         "blocking": "Required"
-      }
+      },
+      "light": {
+        "label": "Daylight",
+        "noDate": "Choose date",
+        "sunrise": "Sunrise {time}",
+        "sunset": "Sunset {time}",
+        "golden": "Golden {from}–{to}",
+        "blue": "Blue {from}–{to}",
+        "night": "Night {from}–{to}",
+        "unsteady": "The sun moves a lot in this window"
+      },
+      "windowName": {
+        "golden": "Golden hour",
+        "blue": "Blue hour",
+        "night": "Night"
+      },
+      "outsideWindow": "{window} does not fit this day"
     },
     "filming": {
       "deviceLabel": "Filming with",
@@ -2296,6 +2312,40 @@
         "lav_wireless": "Wireless lavalier",
         "shotgun": "Shotgun",
         "boom": "Boom"
+      },
+      "city": {
+        "bucharest": "Bucharest",
+        "cluj-napoca": "Cluj-Napoca",
+        "iasi": "Iași",
+        "timisoara": "Timișoara",
+        "constanta": "Constanța",
+        "brasov": "Brașov",
+        "sibiu": "Sibiu",
+        "oradea": "Oradea",
+        "craiova": "Craiova",
+        "galati": "Galați",
+        "ploiesti": "Ploiești"
+      },
+      "dateLabel": "Filming date",
+      "cityLabel": "City",
+      "noiseLabel": "Noise",
+      "noise": {
+        "quiet": "Quiet",
+        "moderate": "Moderate",
+        "loud": "Loud"
+      },
+      "crowdLabel": "Crowd",
+      "crowd": {
+        "none": "None",
+        "few": "A few",
+        "busy": "Busy"
+      },
+      "permitLabel": "Permit",
+      "permit": {
+        "none_needed": "Not needed",
+        "unknown": "Not sure yet",
+        "requested": "Requested",
+        "granted": "Granted"
       }
     }
   },

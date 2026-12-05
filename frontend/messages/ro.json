@@ -2147,7 +2147,23 @@
           "guardian": "Acord scris de la tutore"
         },
         "blocking": "Obligatoriu"
-      }
+      },
+      "light": {
+        "label": "Lumina zilei",
+        "noDate": "Alege data",
+        "sunrise": "Răsărit {time}",
+        "sunset": "Apus {time}",
+        "golden": "Auriu {from}–{to}",
+        "blue": "Albastru {from}–{to}",
+        "night": "Noapte {from}–{to}",
+        "unsteady": "Soarele se mută mult în fereastră"
+      },
+      "windowName": {
+        "golden": "Ora aurie",
+        "blue": "Ora albastră",
+        "night": "Noaptea"
+      },
+      "outsideWindow": "{window} nu încape în această zi"
     },
     "filming": {
       "deviceLabel": "Cu ce filmezi",
@@ -2296,6 +2312,40 @@
         "lav_wireless": "Lavalier wireless",
         "shotgun": "Shotgun",
         "boom": "Boom"
+      },
+      "city": {
+        "bucharest": "București",
+        "cluj-napoca": "Cluj-Napoca",
+        "iasi": "Iași",
+        "timisoara": "Timișoara",
+        "constanta": "Constanța",
+        "brasov": "Brașov",
+        "sibiu": "Sibiu",
+        "oradea": "Oradea",
+        "craiova": "Craiova",
+        "galati": "Galați",
+        "ploiesti": "Ploiești"
+      },
+      "dateLabel": "Data filmării",
+      "cityLabel": "Oraș",
+      "noiseLabel": "Zgomot",
+      "noise": {
+        "quiet": "Liniștit",
+        "moderate": "Moderat",
+        "loud": "Zgomotos"
+      },
+      "crowdLabel": "Public",
+      "crowd": {
+        "none": "Nimeni",
+        "few": "Puțini",
+        "busy": "Multă lume"
+      },
+      "permitLabel": "Permis",
+      "permit": {
+        "none_needed": "Nu e nevoie",
+        "unknown": "Nu știu încă",
+        "requested": "Cerut",
+        "granted": "Obținut"
       }
     }
   },

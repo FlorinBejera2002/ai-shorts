@@ -7,11 +7,11 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { ScriptStateCard } from '../script-state-card'
 import shared from '../scripts-workspace.module.css'
-import { useFilmingLabels } from '../use-filming-labels'
 import { FilmingChecklist } from './filming-checklist'
+import { FilmingDaylight } from './filming-daylight'
+import { FilmingPositions } from './filming-positions'
 import { FilmingScriptCard } from './filming-script-card'
 import { FilmingScriptPicker } from './filming-script-picker'
-import { FilmingTakeRow } from './filming-take-row'
 import type { FilmingDay } from './use-filming-day'
 import styles from './filming-day.module.css'
 
@@ -27,10 +27,11 @@ export function FilmingOverview({
 }) {
   const t = useTranslations('scriptGenerator.filmingDay')
   const router = useRouter()
-  const labels = useFilmingLabels()
   const [pickerOpen, setPickerOpen] = useState(false)
   const next = nextTake(day.takes, (take) => day.takeState(take).status !== 'empty')
   const started = day.takes.some((take) => day.takeState(take).status !== 'empty')
+  // Legacy scripts without a filming plan have no date, so they show no sun.
+  const planned = day.scripts.some((script) => Boolean(script.snapshot?.production))
 
   function chooseScripts(ids: string[]) {
     router.replace(filmingHref(ids))
@@ -79,6 +80,7 @@ export function FilmingOverview({
                 }
               />
             ))}
+            {planned && <FilmingDaylight daylight={day.daylight} />}
             <FilmingChecklist scripts={day.scripts} />
             {next && (
               <button
@@ -92,24 +94,7 @@ export function FilmingOverview({
             )}
           </div>
 
-          <div className={styles.positions}>
-            {day.positions.map((position, index) => (
-              <section key={position.key} className={`${shared.card} ${styles.position}`}>
-                <h2>
-                  {t('position', { number: index + 1 })} · {labels.shot(position.shot)}
-                </h2>
-                {position.takes.map((take) => (
-                  <FilmingTakeRow
-                    key={take.key}
-                    take={take}
-                    state={day.takeState(take)}
-                    showScript={day.scripts.length > 1}
-                    onOpen={() => onOpenScene(take.key)}
-                  />
-                ))}
-              </section>
-            ))}
-          </div>
+          <FilmingPositions day={day} onOpenScene={onOpenScene} />
         </div>
       )}
 

@@ -105,6 +105,8 @@ type Asset struct {
 	Include                 string                   `json:"include"` // auto, required, excluded
 	// SceneID names the script scene this source was filmed for.
 	SceneID                 string                   `json:"scene_id,omitempty"`
+	// Take describes how the scene was filmed; it is set when the source is registered with a scene.
+	Take                    *TakeMetadata            `json:"take,omitempty"`
 	ProxyKey                string                   `json:"proxy_key,omitempty"`
 	ThumbnailKey            string                   `json:"thumbnail_key,omitempty"`
 	Mapping                 TimeMap                  `json:"mapping"`

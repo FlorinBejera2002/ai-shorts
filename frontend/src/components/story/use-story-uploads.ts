@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { storyRequest, uploadStoryFile } from './api'
+import type { TakeMetadata } from '@/lib/take-metadata'
 import type { StoryProject } from './types'
 
 export interface PendingUpload {
@@ -11,13 +12,15 @@ export interface PendingUpload {
   bytes: number
   order: number
   sceneId?: string
+  /** How the scene was filmed; stored with the source. */
+  take?: TakeMetadata
   reference?: string
   error?: string
   retryAt?: number
   duration?: number
 }
 
-export type UploadRequest = Pick<PendingUpload, 'projectId' | 'file' | 'order' | 'sceneId'>
+export type UploadRequest = Pick<PendingUpload, 'projectId' | 'file' | 'order' | 'sceneId' | 'take'>
 
 /** Two transfers, with up to two more files waiting for server validation. */
 export function useStoryUploads(
@@ -99,7 +102,8 @@ export function useStoryUploads(
               reference,
               name: item.file.name,
               order: item.order,
-              ...(item.sceneId ? { scene_id: item.sceneId } : {})
+              ...(item.sceneId ? { scene_id: item.sceneId } : {}),
+              ...(item.take ? { take: item.take } : {})
             },
             controller.signal
           ))
