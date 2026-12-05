@@ -16,12 +16,14 @@ import {
   PMREMGenerator,
   PerspectiveCamera,
   PlaneGeometry,
+  RectAreaLight,
   Scene,
   SpotLight,
   VSMShadowMap,
   Vector3,
   WebGLRenderer
 } from 'three'
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'
 import { StudioCharacter } from './studio-character'
 import { OCTABOX, createRig, createSoftbox } from './studio-gear'
 import { StudioMeasures } from './studio-measures'
@@ -46,6 +48,13 @@ const MARGIN = { x: 1.12, y: 1.32 }
 const DIRECTOR = { fov: 34, elevation: 12 }
 /** The softbox stands closer than the light it gives, so the set stays compact. */
 const SOFTBOX_REACH = 0.68
+/**
+ * Share of the softbox given by its whole front, for soft wrap and falloff;
+ * the rest comes from a spot that casts the shadow.
+ */
+const AREA_SHARE = 0.6
+/** Square with the same surface as the octagonal front: 2√2 r² for its 0.443 m radius. */
+const SOFTBOX_FACE = 0.745
 /** Sides the studio is seen from, best first. */
 const DIRECTOR_AZIMUTHS = [42, 72, -42, -72]
 /** Closer than this, the camera or the softbox would stand in front of the person. */
@@ -69,6 +78,7 @@ export class StudioRenderer {
   private readonly table = createTable()
   private readonly key = new SpotLight('#fff1e2', 38, 14, 0.6, 0.9, 2)
   private readonly rim = new SpotLight('#fff4ea', 13, 10, 0.5, 0.8, 2)
+  private readonly area = new RectAreaLight('#fff1e2', 1, SOFTBOX_FACE, SOFTBOX_FACE)
   private readonly characters = new Map<Presenter, StudioCharacter>()
   /** Camera, light and field of view, for the views from outside the shot. */
   private readonly equipment = new Group()
@@ -76,6 +86,7 @@ export class StudioRenderer {
   private readonly measures = new StudioMeasures()
 
   constructor(onContextLost: () => void) {
+    RectAreaLightUniformsLib.init()
     this.renderer = new WebGLRenderer({ antialias: true })
     this.renderer.domElement.addEventListener('webglcontextlost', onContextLost, { once: true })
     this.renderer.toneMapping = NeutralToneMapping
@@ -91,7 +102,7 @@ export class StudioRenderer {
     this.key.shadow.normalBias = 0.012
     this.key.shadow.camera.near = 0.5
     this.key.shadow.camera.far = 9
-    this.scene.add(this.key, this.key.target, this.rim, this.rim.target)
+    this.scene.add(this.key, this.key.target, this.area, this.rim, this.rim.target)
     this.scene.add(this.backdrop, this.table, this.equipment, this.measures.group)
   }
 
@@ -138,9 +149,15 @@ export class StudioRenderer {
 
     const chest = toStudio(scene.subjectPosition).setY(1.2)
     // The light leaves the diffuser; closer, it needs less power for the same exposure.
-    this.key.position.copy(softboxPosition(visualization))
+    const softbox = softboxPosition(visualization)
+    const power = light.key * SOFTBOX_REACH ** 2
+    this.key.position.copy(softbox)
     this.key.target.position.copy(chest)
-    this.key.intensity = light.key * SOFTBOX_REACH ** 2
+    this.key.intensity = power * (1 - AREA_SHARE)
+    // Same light on the person from the whole front: power over the face's surface.
+    this.area.position.copy(softbox)
+    this.area.lookAt(chest)
+    this.area.intensity = (power * AREA_SHARE) / SOFTBOX_FACE ** 2
     // The edge light stands opposite the main one, behind the person.
     this.rim.position.set(chest.x - Math.sign(light.position.x - chest.x) * 1.9, 2.7, chest.z - 1.4)
     this.rim.target.position.copy(chest).setY(1.4)
