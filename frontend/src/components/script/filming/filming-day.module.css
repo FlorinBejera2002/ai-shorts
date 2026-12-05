@@ -745,3 +745,239 @@
 .backupTake span:last-child {
   color: var(--publish-muted-text);
 }
+
+/* Titles of the cards on the filming day overview. */
+.cardTitle {
+  margin: 0;
+  font-size: 17px;
+}
+
+/* The right column: the planned day above the camera positions. */
+.schedule {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The planned day: one section per day, rows in planned order, white with a border. */
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border-radius: var(--publish-card-radius);
+}
+
+.planDay {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.planDay h3 {
+  margin: 0;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.planRows {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.planTransit,
+.planScene {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  color: var(--publish-text);
+  font-size: 14px;
+}
+
+.planTransit {
+  border-style: dashed;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+}
+
+.planTime {
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.planSceneTitle {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.planMove {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.planBlocked {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.planBlocked h4 {
+  margin: 0;
+  color: var(--publish-warning-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.planBlocked ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.planReason {
+  color: var(--publish-warning-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Releases and the finish action: ticks in the checklist's style, with the warnings as text. */
+.releaseRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.releaseWarning {
+  margin: 0;
+  color: var(--publish-warning-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.finishRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.finishedMark {
+  color: var(--publish-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.missing {
+  margin: 0;
+  color: var(--publish-danger);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.checklistEstimate {
+  margin-left: auto;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The ADR list: one white row per line, with the reasons as text. */
+.adrList {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.adrRow {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+}
+
+.adrReason {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--publish-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--publish-text);
+  font-size: 12px;
+  font-style: normal;
+}
+
+/* Take checks after an upload: one row per check, with its status as text. */
+.takeChecks {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.checkNote {
+  margin: 0;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+}
+
+.checkList {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.checkItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  color: var(--publish-text);
+  font-size: 13px;
+}
+
+.checkItem em {
+  color: var(--publish-secondary-text);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.checkItem[data-check-status='warn'] em {
+  color: var(--publish-warning-text);
+}
+
+.checkItem[data-check-status='fail'] em {
+  color: var(--publish-danger);
+}

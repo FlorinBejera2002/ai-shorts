@@ -2094,6 +2094,20 @@
           "back_light": "Soare din spate: reflector sau lumină de telefon",
           "passing_cloud": "Nor care trece: blochează expunerea, ND sau preset înnorat"
         }
+      },
+      "audio": {
+        "title": "Sunet",
+        "status": {
+          "good": "Bun",
+          "risky": "Riscant",
+          "adr_needed": "ADR necesar"
+        },
+        "reason": {
+          "windscreen": "Folosește paravântul",
+          "voice_over": "Vânt ridicat: voice-over",
+          "lav_mic": "Lavalier wireless",
+          "adr": "ADR planificat"
+        }
       }
     },
     "filmingDay": {
@@ -2177,9 +2191,29 @@
           "stabiliser": "Stabilizator",
           "spareBattery": "Baterie de rezervă",
           "blackFlag": "Steag negru",
-          "colourGel": "Gel de corecție"
+          "colourGel": "Gel de corecție",
+          "wipes": "Șervețele pentru obiectiv",
+          "roomTone": "Ton de cameră, 10 s de liniște",
+          "clap": "Clapă pentru sincronizare",
+          "recce": "Recunoaștere a locului",
+          "microphone": "Microfon și prindere",
+          "backupPhone": "Telefon de rezervă în paralel",
+          "tripodWeight": "Greutate pentru trepied (sac cu nisip)"
         },
-        "blocking": "Obligatoriu"
+        "blocking": "Obligatoriu",
+        "estimate": {
+          "storage": "{gigabytes} GB",
+          "battery": "{minutes} min"
+        },
+        "hazard": {
+          "traffic": "Verifică traficul din zonă",
+          "water": "Verifică apa și solul alunecos",
+          "height": "Verifică înălțimea și balustrada",
+          "heat": "Verifică căldura și apa de băut",
+          "cold": "Verifică frigul și îmbrăcămintea",
+          "low_light": "Verifică lumina slabă și zgomotul ISO",
+          "animals": "Verifică animalele din zonă"
+        }
       },
       "light": {
         "label": "Lumina zilei",
@@ -2192,11 +2226,63 @@
         "unsteady": "Soarele se mută mult în fereastră"
       },
       "windowName": {
-        "golden": "Ora aurie",
-        "blue": "Ora albastră",
-        "night": "Noaptea"
+        "golden": "aurie",
+        "blue": "albastră",
+        "night": "de noapte"
       },
-      "outsideWindow": "{window} nu încape în această zi"
+      "outsideWindow": "{window} nu încape în această zi",
+      "takeChecks": {
+        "checking": "Se verifică filmarea",
+        "unreadable": "Filmarea nu se poate verifica",
+        "retake": "Refă filmarea",
+        "status": {
+          "ok": "În regulă",
+          "warn": "Atenție",
+          "fail": "De refăcut",
+          "unchecked": "Nemăsurat"
+        },
+        "check": {
+          "duration": "Durata ca în plan",
+          "orientation": "Format {format}",
+          "resolution": "Rezoluție suficientă",
+          "silence": "Sunet prezent",
+          "black_frames": "Fără cadre negre"
+        }
+      },
+      "plan": {
+        "title": "Programul zilei",
+        "noDate": "Alege data pentru program",
+        "day": "Ziua {number}",
+        "emptyDay": "Nicio scenă în această zi",
+        "travel": "Deplasare · {minutes} min",
+        "break": "Pauză · {minutes} min",
+        "move": "Mută pe ziua {day}",
+        "blockedTitle": "Nu încap în această zi",
+        "overflow": {
+          "no_day": "Ziua nu există",
+          "no_date": "Alege data",
+          "no_window": "Nu există lumină în această zi",
+          "outside_window": "Fereastra {window}: {from}–{to}, nu încape în această zi",
+          "guardian": "Așteaptă acordul tutorelui"
+        }
+      },
+      "releases": {
+        "title": "Eliberări",
+        "people": "Acord persoane · scena {scene}",
+        "peopleWarning": "Atenție: persoane identificabile, fără estompare",
+        "guardian": "Acord scris de la tutore (minor)",
+        "guardianBlocked": "Locație publică: nu se filmează fără acord",
+        "permit": "Permis · {place}",
+        "finish": "Ziua e gata",
+        "finished": "Ziua e gata",
+        "reopen": "Redeschide ziua",
+        "missing": "Lipsește: {items}",
+        "mark": "Marchează ziua ca gata"
+      },
+      "adr": {
+        "title": "Replici de înregistrat din nou (ADR)",
+        "noise": "Zgomot"
+      }
     },
     "filming": {
       "deviceLabel": "Cu ce filmezi",

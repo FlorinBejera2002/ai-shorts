@@ -548,6 +548,45 @@
   font-weight: 500;
 }
 
+/* The sound band of a scene with a shoot plan: status first, then the reasons as tags. */
+.audio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audioStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--publish-muted-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.audioStatus strong {
+  color: var(--publish-text);
+  font-weight: 600;
+}
+
+.audioDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--publish-muted-text);
+}
+
+.audioDot[data-status='good'] {
+  background: var(--publish-success);
+}
+
+.audioDot[data-status='risky'],
+.audioDot[data-status='adr_needed'] {
+  background: var(--publish-warning);
+}
+
 /* The move of a camera that moves: its rig, preset, steps and frame check. */
 .motion {
   display: flex;

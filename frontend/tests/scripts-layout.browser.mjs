@@ -788,6 +788,38 @@ async function coachLight() {
   }
 }
 
+/** A windy park with a few passers-by: the sound band is risky and names its reasons; legacy scenes have none. */
+async function coachAudio() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  for (const [prefix, viewport] of views) {
+    const f = await fixture({ light: true, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      const windyProduction = structuredClone(sunnyProduction)
+      windyProduction.locations[0].crowd = 'few'
+      record.snapshot.production = windyProduction
+      record.snapshot.scenes[0].shoot = {
+        ...structuredClone(sunnyShoot), audio: { capture: 'live_sync', mic: 'phone_internal', wind: 'high', noise: 'ambient' }
+      }
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      await coach.locator('[data-coach-scene="0"]').click()
+      const band = coach.locator('[data-coach-audio]')
+      await band.waitFor()
+      assert.equal(await band.getAttribute('data-coach-audio'), 'risky', 'Live dialogue in strong wind and a crowd is risky')
+      const reasons = await band.getByRole('list', { name: 'Sound', exact: true }).locator('li').allInnerTexts()
+      assert.deepEqual(reasons, ['Use a windscreen', 'High wind: voice-over', 'Wireless lavalier'], 'The band names each reason as a title')
+      await capture(f, `${prefix}-coach-audio-band`, band)
+      await coach.locator('[data-coach-scene="1"]').click()
+      assert.equal(await coach.locator('[data-coach-audio]').count(), 0, 'A scene without a shoot plan has no sound band')
+      checks.push(`${prefix}: the coach sound band is risky for live dialogue in wind and a crowd, with titled reasons; legacy scenes show none`)
+    } finally { await f.close() }
+  }
+}
+
 /** A walking push-in on a gimbal, with one helper: the coach shows its steps, frame check and safe zone. */
 async function coachMovement() {
   const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
@@ -1131,6 +1163,7 @@ try {
   if (run('shoot')) await shootBrief()
   if (run('coach')) await versionsAndCoach()
   if (run('coach')) await coachLight()
+  if (run('coach')) await coachAudio()
   if (run('environments')) await coachEnvironments()
   if (run('motion')) await movingCamera()
   if (run('movement')) await coachMovement()

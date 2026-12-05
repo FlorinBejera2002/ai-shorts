@@ -7,8 +7,11 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { ScriptStateCard } from '../script-state-card'
 import shared from '../scripts-workspace.module.css'
+import { FilmingAdr } from './filming-adr'
 import { FilmingChecklist } from './filming-checklist'
+import { FilmingDayPlan } from './filming-day-plan'
 import { FilmingDaylight } from './filming-daylight'
+import { FilmingFinishDay, FilmingReleases } from './filming-releases'
 import { FilmingPositions } from './filming-positions'
 import { FilmingScriptCard } from './filming-script-card'
 import { FilmingScriptPicker } from './filming-script-picker'
@@ -81,7 +84,10 @@ export function FilmingOverview({
               />
             ))}
             {planned && <FilmingDaylight daylight={day.daylight} />}
-            <FilmingChecklist scripts={day.scripts} />
+            <FilmingChecklist scripts={day.scripts} ticked={day.ticked} onToggle={day.toggleTick} />
+            <FilmingReleases day={day} />
+            {planned && <FilmingFinishDay day={day} />}
+            <FilmingAdr day={day} />
             {next && (
               <button
                 type="button"
@@ -94,7 +100,10 @@ export function FilmingOverview({
             )}
           </div>
 
-          <FilmingPositions day={day} onOpenScene={onOpenScene} />
+          <div className={styles.schedule}>
+            {planned && <FilmingDayPlan day={day} />}
+            <FilmingPositions day={day} onOpenScene={onOpenScene} />
+          </div>
         </div>
       )}
 

@@ -2094,6 +2094,20 @@
           "back_light": "Backlight: reflector or phone light",
           "passing_cloud": "Passing cloud: lock exposure, ND or overcast preset"
         }
+      },
+      "audio": {
+        "title": "Sound",
+        "status": {
+          "good": "Good",
+          "risky": "Risky",
+          "adr_needed": "ADR needed"
+        },
+        "reason": {
+          "windscreen": "Use a windscreen",
+          "voice_over": "High wind: voice-over",
+          "lav_mic": "Wireless lavalier",
+          "adr": "ADR planned"
+        }
       }
     },
     "filmingDay": {
@@ -2177,9 +2191,29 @@
           "stabiliser": "Stabiliser",
           "spareBattery": "Spare battery",
           "blackFlag": "Black flag",
-          "colourGel": "Colour correction gel"
+          "colourGel": "Colour correction gel",
+          "wipes": "Lens wipes",
+          "roomTone": "Room tone, 10 s of silence",
+          "clap": "Clapper for sync",
+          "recce": "Location recce",
+          "microphone": "Microphone and mount",
+          "backupPhone": "Backup phone in parallel",
+          "tripodWeight": "Weight for the tripod (sandbag)"
         },
-        "blocking": "Required"
+        "blocking": "Required",
+        "estimate": {
+          "storage": "{gigabytes} GB",
+          "battery": "{minutes} min"
+        },
+        "hazard": {
+          "traffic": "Check the traffic nearby",
+          "water": "Check the water and slippery ground",
+          "height": "Check the height and railings",
+          "heat": "Check the heat and drinking water",
+          "cold": "Check the cold and warm clothing",
+          "low_light": "Check the low light and ISO noise",
+          "animals": "Check the animals nearby"
+        }
       },
       "light": {
         "label": "Daylight",
@@ -2192,11 +2226,63 @@
         "unsteady": "The sun moves a lot in this window"
       },
       "windowName": {
-        "golden": "Golden hour",
-        "blue": "Blue hour",
-        "night": "Night"
+        "golden": "golden",
+        "blue": "blue",
+        "night": "night"
       },
-      "outsideWindow": "{window} does not fit this day"
+      "outsideWindow": "{window} does not fit this day",
+      "takeChecks": {
+        "checking": "Checking the take",
+        "unreadable": "The take cannot be checked",
+        "retake": "Film again",
+        "status": {
+          "ok": "OK",
+          "warn": "Check",
+          "fail": "Redo",
+          "unchecked": "Not measured"
+        },
+        "check": {
+          "duration": "Length as planned",
+          "orientation": "Format {format}",
+          "resolution": "Enough resolution",
+          "silence": "Sound present",
+          "black_frames": "No black frames"
+        }
+      },
+      "plan": {
+        "title": "Day plan",
+        "noDate": "Choose a date for the plan",
+        "day": "Day {number}",
+        "emptyDay": "No scene on this day",
+        "travel": "Travel · {minutes} min",
+        "break": "Break · {minutes} min",
+        "move": "Move to day {day}",
+        "blockedTitle": "Do not fit on this day",
+        "overflow": {
+          "no_day": "The day does not exist",
+          "no_date": "Choose a date",
+          "no_window": "No light on this day",
+          "outside_window": "{window} window: {from}–{to}, does not fit this day",
+          "guardian": "Waiting for the guardian’s consent"
+        }
+      },
+      "releases": {
+        "title": "Releases",
+        "people": "Consent of people · scene {scene}",
+        "peopleWarning": "Warning: identifiable people, not blurred",
+        "guardian": "Written consent from a guardian (minor)",
+        "guardianBlocked": "Public location: not filmed without consent",
+        "permit": "Permit · {place}",
+        "finish": "Day is done",
+        "finished": "Day is done",
+        "reopen": "Reopen the day",
+        "missing": "Missing: {items}",
+        "mark": "Mark the day as done"
+      },
+      "adr": {
+        "title": "Lines to record again (ADR)",
+        "noise": "Noise"
+      }
     },
     "filming": {
       "deviceLabel": "Filming with",

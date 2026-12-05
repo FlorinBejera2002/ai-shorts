@@ -7,10 +7,10 @@ import { useTranslations } from 'next-intl'
 import { type ChangeEvent, useRef, useSyncExternalStore } from 'react'
 import shared from '../scripts-workspace.module.css'
 import { FilmingStatus } from './filming-status'
+import { FilmingTakeChecks } from './filming-take-checks'
 import type { TakeState } from './use-filming-day'
 import styles from './filming-day.module.css'
-
-const outlineButton = `${shared.secondaryButton} ${styles.outlineButton}`
+import { outlineButtonClass } from './filming-buttons'
 
 const touchQuery = '(pointer: coarse)'
 
@@ -53,6 +53,11 @@ export function FilmingCapture({
   const preparing = state.status === 'preparing'
   const frontCamera = activePhoneLens(take.shot, take.setup) === 'front'
 
+  /** Opens the camera, or the file chooser where no camera is offered, for this scene again. */
+  function retake() {
+    ;(opensCamera ? cameraInput : fileInput).current?.click()
+  }
+
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     // Choosing the same file again must still count as a change.
@@ -90,6 +95,9 @@ export function FilmingCapture({
             </button>
           )}
           {state.error && <p>{state.error}</p>}
+          {state.status === 'done' && state.file && (
+            <FilmingTakeChecks take={take} file={state.file} onRetake={retake} />
+          )}
         </div>
       )}
 
@@ -107,7 +115,7 @@ export function FilmingCapture({
         {opensCamera && (
           <button
             type="button"
-            className={filmed ? outlineButton : shared.primaryButton}
+            className={filmed ? outlineButtonClass : shared.primaryButton}
             disabled={preparing}
             onClick={() => cameraInput.current?.click()}
             data-filming-camera=""
@@ -118,7 +126,7 @@ export function FilmingCapture({
         )}
         <button
           type="button"
-          className={filmed || opensCamera ? outlineButton : shared.primaryButton}
+          className={filmed || opensCamera ? outlineButtonClass : shared.primaryButton}
           disabled={preparing}
           onClick={() => fileInput.current?.click()}
         >

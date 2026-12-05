@@ -10,12 +10,13 @@ async function loadTypeScriptModule(relativePath) {
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
 }
 
-const { GEAR_CHECKS, GUARDIAN_CHECK, PLACE_CHECKS, filmingChecklist } = await loadTypeScriptModule(
-  '../src/lib/filming-checklist.ts'
-)
+const { GEAR_CHECKS, GUARDIAN_CHECK, PLACE_CHECKS, SHOOT_GEAR_CHECKS, SHOOT_PLACE_CHECKS, filmingChecklist } =
+  await loadTypeScriptModule('../src/lib/filming-checklist.ts')
 const { LIGHT_PRESETS } = await loadTypeScriptModule('../src/lib/light-presets.ts')
 
-const checklist = (scripts) => filmingChecklist(scripts, LIGHT_PRESETS)
+/** A street or park, or any place marked public, is outdoors. */
+const isOutdoor = (location) => location.public || ['street', 'park'].includes(location.place)
+const checklist = (scripts, needs = null) => filmingChecklist(scripts, { presets: LIGHT_PRESETS, needs, isOutdoor })
 const ids = (items) => items.map((item) => item.id)
 const scene = (source) => ({ shoot: { light: { source } } })
 
@@ -83,7 +84,12 @@ test('scenes with a shoot block add the kit of their light, each item once acros
     'kit:ledPanel',
     'kit:clipLamp',
     'kit:tripod',
-    'kit:spareBattery'
+    'kit:spareBattery',
+    'wipes',
+    'roomTone',
+    'microphone',
+    'powerBank',
+    'recce'
   ])
   const reflector = items.find((item) => item.id === 'kit:reflector')
   assert.deepEqual(reflector, { id: 'kit:reflector', section: 'gear', check: 'reflector' })
@@ -92,4 +98,74 @@ test('scenes with a shoot block add the kit of their light, each item once acros
 test('scripts without a shoot block add no kit, so legacy checklists stay the same', () => {
   const items = checklist([{ snapshot: { scenes: [{ lighting: 'soft_key_left' }] } }])
   assert.deepEqual(ids(items), [...GEAR_CHECKS])
+})
+
+const shootScene = (overrides = {}) => ({
+  duration_seconds: 20,
+  shoot: { light: { source: 'window' }, audio: { capture: 'live_sync' }, ...overrides }
+})
+const shootDay = (scenes, production) => [{ snapshot: { scenes, production } }]
+
+test('a day with shoot scenes adds the shoot gear and the recce, each once', () => {
+  const items = checklist(shootDay([shootScene(), shootScene()]))
+  assert.deepEqual(
+    items.filter((item) => SHOOT_GEAR_CHECKS.includes(item.check)).map((item) => item.check),
+    ['wipes', 'roomTone', 'microphone', 'backupPhone', 'powerBank']
+  )
+  assert.deepEqual(
+    items.filter((item) => SHOOT_PLACE_CHECKS.includes(item.check)).map((item) => item.id),
+    ['recce']
+  )
+})
+
+test('live backup audio adds a clap for sync, and separate sound only in shoot scenes', () => {
+  const items = checklist(shootDay([shootScene({ audio: { capture: 'live_backup' } })]))
+  assert.equal(items.some((item) => item.id === 'clap'), true)
+  assert.equal(checklist(shootDay([shootScene()])).some((item) => item.id === 'clap'), false)
+})
+
+test('a public shoot day lists the power bank once, under its place checks', () => {
+  const production = { talent_minor: false, locations: [{ id: 'street', public: true }] }
+  const items = checklist(shootDay([shootScene()], production))
+  const powerBanks = items.filter((item) => item.id === 'powerBank')
+  assert.deepEqual(powerBanks.map((item) => item.section), ['place'])
+})
+
+test('the storage and battery items carry the day estimate only on a shoot day', () => {
+  const needs = { storageGigabytes: 0.4, batteryMinutes: 5 }
+  const shootItems = checklist(shootDay([shootScene()]), needs)
+  assert.deepEqual(shootItems.find((item) => item.id === 'storage').estimate, { kind: 'storage', gigabytes: 0.4 })
+  assert.deepEqual(shootItems.find((item) => item.id === 'battery').estimate, { kind: 'battery', minutes: 5 })
+  const legacyItems = checklist([{ snapshot: {} }], needs)
+  assert.deepEqual(legacyItems.find((item) => item.id === 'storage'), { id: 'storage', section: 'gear', check: 'storage' })
+})
+
+test('a legacy day ignores the estimate and gets none of the shoot items', () => {
+  const items = checklist([{ snapshot: { scenes: [{ lighting: 'soft_key_left' }] } }], { storageGigabytes: 1, batteryMinutes: 1 })
+  assert.deepEqual(ids(items), [...GEAR_CHECKS])
+})
+
+test('an outdoor place that is not public still gets its place checks and a power-bank place item', () => {
+  const production = { talent_minor: false, locations: [{ id: 'street', place: 'street', public: false }] }
+  const items = checklist(shootDay([shootScene()], production))
+  assert.equal(items.some((item) => item.id === 'permission'), true)
+  assert.equal(items.find((item) => item.id === 'powerBank').section, 'place')
+})
+
+test('each hazard of the shoot blocks gets one place item, and no hazard adds none', () => {
+  const scenes = [shootScene({ hazards: ['traffic', 'water'] }), shootScene({ hazards: ['traffic'] })]
+  const hazards = checklist(shootDay(scenes)).filter((item) => 'hazard' in item)
+  assert.deepEqual(hazards.map((item) => [item.id, item.section, item.hazard]), [
+    ['hazard:traffic', 'place', 'traffic'],
+    ['hazard:water', 'place', 'water']
+  ])
+  assert.equal(checklist(shootDay([shootScene({ hazards: [] })])).some((item) => 'hazard' in item), false)
+})
+
+test('a separate microphone needs the clap, and a tripod or fixed stand needs its weight', () => {
+  const wireless = checklist(shootDay([shootScene({ audio: { capture: 'live_sync', mic: 'lav_wireless' }, motion: { rig: 'tripod' } })]))
+  assert.equal(wireless.some((item) => item.id === 'clap'), true)
+  assert.equal(wireless.some((item) => item.id === 'tripodWeight'), true)
+  const handheld = checklist(shootDay([shootScene({ audio: { capture: 'live_sync', mic: 'phone_internal' }, motion: { rig: 'handheld' } })]))
+  assert.equal(handheld.some((item) => item.id === 'clap' || item.id === 'tripodWeight'), false)
 })

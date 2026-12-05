@@ -1,54 +1,55 @@
 'use client'
 
 import { LIGHT_PRESETS } from '@/lib/light-presets'
-import { type ChecklistItem, filmingChecklist } from '@/lib/filming-checklist'
+import { type ChecklistEstimate, type ChecklistItem, filmingChecklist } from '@/lib/filming-checklist'
 import type { ScriptRecord } from '@/lib/scripts-workspace'
-import { useTranslations } from 'next-intl'
-import { useMemo, useState } from 'react'
+import { isOutdoorLocation } from '@/lib/shoot'
+import { dayNeedsOf } from '@/lib/storage-estimate'
+import { useLocale, useTranslations } from 'next-intl'
+import { useMemo } from 'react'
 import shared from '../scripts-workspace.module.css'
 import styles from './filming-day.module.css'
 
 const SECTIONS = ['gear', 'place', 'tips'] as const
 
-/** Ticks are kept on this device for the same set of scripts. */
-function storageKey(scripts: ScriptRecord[]) {
-  return `sneepcut.filming-checklist.${scripts.map((script) => script.id).sort().join(',')}`
-}
-
-function savedTicks(key: string): string[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-function saveTicks(key: string, ticks: string[]) {
-  try {
-    localStorage.setItem(key, JSON.stringify(ticks))
-  } catch {
-    /* Storage may be disabled; the ticks then last until the page closes. */
-  }
+/** A planning figure next to its item: gigabytes of storage or minutes of battery. */
+function EstimateText({ estimate }: { estimate: ChecklistEstimate }) {
+  const t = useTranslations('scriptGenerator.filmingDay.checklist')
+  const locale = useLocale()
+  const text =
+    estimate.kind === 'storage'
+      ? t('estimate.storage', { gigabytes: estimate.gigabytes.toLocaleString(locale, { maximumFractionDigits: 1 }) })
+      : t('estimate.battery', { minutes: estimate.minutes })
+  return <em className={styles.checklistEstimate}>{text}</em>
 }
 
 /** What to prepare before the first take: gear, the place and the script's tips. */
-export function FilmingChecklist({ scripts }: { scripts: ScriptRecord[] }) {
+export function FilmingChecklist({
+  scripts,
+  ticked,
+  onToggle
+}: {
+  scripts: ScriptRecord[]
+  ticked: ReadonlySet<string>
+  onToggle: (id: string) => void
+}) {
   const t = useTranslations('scriptGenerator.filmingDay.checklist')
-  const key = storageKey(scripts)
-  const items = useMemo(() => filmingChecklist(scripts, LIGHT_PRESETS), [scripts])
-  const [ticks, setTicks] = useState(() => ({ key, ids: savedTicks(key) }))
-  // Another set of scripts has its own ticks.
-  const ticked = new Set(ticks.key === key ? ticks.ids : savedTicks(key))
+  const items = useMemo(
+    () =>
+      filmingChecklist(scripts, {
+        presets: LIGHT_PRESETS,
+        needs: dayNeedsOf(scripts.flatMap((script) => script.snapshot?.scenes ?? [])),
+        isOutdoor: isOutdoorLocation
+      }),
+    [scripts]
+  )
   const done = items.filter((item) => ticked.has(item.id)).length
 
-  function toggle(id: string) {
-    const ids = ticked.has(id) ? [...ticked].filter((tick) => tick !== id) : [...ticked, id]
-    setTicks({ key, ids })
-    saveTicks(key, ids)
+  const label = (item: ChecklistItem) => {
+    if ('text' in item) return item.text
+    if ('hazard' in item) return t(`hazard.${item.hazard}`)
+    return t(`check.${item.check}`)
   }
-
-  const label = (item: ChecklistItem) => ('text' in item ? item.text : t(`check.${item.check}`))
 
   return (
     <section className={`${shared.card} ${styles.checklist}`} data-filming-checklist="">
@@ -64,12 +65,9 @@ export function FilmingChecklist({ scripts }: { scripts: ScriptRecord[] }) {
             <legend>{t(`section.${section}`)}</legend>
             {entries.map((item) => (
               <label key={item.id} className={styles.checklistItem}>
-                <input
-                  type="checkbox"
-                  checked={ticked.has(item.id)}
-                  onChange={() => toggle(item.id)}
-                />
+                <input type="checkbox" checked={ticked.has(item.id)} onChange={() => onToggle(item.id)} />
                 <span>{label(item)}</span>
+                {'estimate' in item && item.estimate && <EstimateText estimate={item.estimate} />}
                 {'blocking' in item && <em className={styles.checklistBlocking}>{t('blocking')}</em>}
               </label>
             ))}

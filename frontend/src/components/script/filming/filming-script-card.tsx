@@ -10,8 +10,7 @@ import { useState } from 'react'
 import shared from '../scripts-workspace.module.css'
 import type { FilmingDay } from './use-filming-day'
 import styles from './filming-day.module.css'
-
-const outlineButton = `${shared.secondaryButton} ${styles.outlineButton}`
+import { outlineButtonClass } from './filming-buttons'
 
 const editHref = (projectId: string) => `/dashboard/create?mode=upload&story=${projectId}`
 
@@ -51,7 +50,7 @@ export function FilmingScriptCard({
           </Link>
           <button
             type="button"
-            className={outlineButton}
+            className={outlineButtonClass}
             onClick={() => day.filmAgain(script.id)}
           >
             {t('filmAgain')}
@@ -96,7 +95,7 @@ function ScriptProgress({ day, script }: { day: FilmingDay; script: ScriptRecord
         <div className={styles.scriptActions}>
           <button
             type="button"
-            className={done === statuses.length ? shared.primaryButton : outlineButton}
+            className={done === statuses.length ? shared.primaryButton : outlineButtonClass}
             // Opening the edit leaves this page, which would stop any upload.
             disabled={day.unsaved || opening}
             onClick={() => void edit()}

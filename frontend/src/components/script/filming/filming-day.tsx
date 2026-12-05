@@ -13,8 +13,7 @@ import { FilmingOverview } from './filming-overview'
 import { FilmingScene } from './filming-scene'
 import { useFilmingDay } from './use-filming-day'
 import styles from './filming-day.module.css'
-
-const outlineButton = `${shared.secondaryButton} ${styles.outlineButton}`
+import { outlineButtonClass } from './filming-buttons'
 
 /** Films the scenes of the chosen scripts, one per screen. The address holds the place. */
 export function FilmingDayView({
@@ -93,7 +92,7 @@ export function FilmingDayView({
           <button type="button" className={shared.primaryButton} onClick={guard.stay}>
             {t('stay')}
           </button>
-          <button type="button" className={outlineButton} onClick={guard.leave}>
+          <button type="button" className={outlineButtonClass} onClick={guard.leave}>
             {t('leave')}
           </button>
         </div>

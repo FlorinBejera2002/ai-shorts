@@ -423,3 +423,11 @@ Etapa 4 este livrată cu următoarele abateri față de secțiunile 4 și 7. Fie
 - Un singur constructor (`sceneMotionOf`) servește coach-ul, detaliile și cardul din ziua de filmare.
 - Amânat: verificarea „operator în cadru” (operatorul stă în spatele obiectivului), viteze și înălțimi minime (decizie de produs), obstacole (briefingul nu are câmp), schimbarea obiectivului la `lens_zoom`, orientarea subiectului, limita de 6 m a traseului, regula de spațiu liber pentru `helper_lead`.
 - Alegerea echipamentului și a mișcării din brief nu trece încă prin normalizarea din backend la salvare.
+
+## 15. Stare după verificarea etapei 6 (ziua de filmare)
+
+- Planificatorul vizitează fiecare locație o singură dată, în fereastra ei de lumină, cu drum și 15 minute de pauză între locații; scenele de noapte la final; „Mută pe ziua 2” manual.
+- Acordurile: avertisment plus bifă pentru persoane identificabile, acordul tutorelui blochează programarea minorilor în public, permisul doar unde scena îl cere. „Marchează ziua ca gata” rămâne blocat până nu lipsește nimic.
+- Verificarea dublei se face în browser (durată ±1 s, orientare, rezoluție, liniște, cadre negre), fără server; un sunet care nu poate fi citit apare „neverificat”, nu „trecut”.
+- Amânat: replici de reînregistrat din duble eșuate (cere stocarea măsurătorilor), acord per persoană și stare „nu este necesar”, ton de cameră per locație, legături de continuitate, note pentru slow-motion/50 Hz/ecou, alegerea calității pentru estimarea spațiului.
+- Pe telefon, bula asistentului „Salut! Cu ce te ajutăm?” acoperă colțul benzii de sunet din coach.

@@ -2094,6 +2094,20 @@
           "back_light": "Contraluz: reflector o luz del móvil",
           "passing_cloud": "Nube pasajera: bloquear exposición, ND o nublado"
         }
+      },
+      "audio": {
+        "title": "Sonido",
+        "status": {
+          "good": "Bueno",
+          "risky": "Arriesgado",
+          "adr_needed": "ADR necesario"
+        },
+        "reason": {
+          "windscreen": "Usa pantalla antiviento",
+          "voice_over": "Viento fuerte: voz en off",
+          "lav_mic": "Lavalier inalámbrico",
+          "adr": "ADR previsto"
+        }
       }
     },
     "filmingDay": {
@@ -2177,9 +2191,29 @@
           "stabiliser": "Estabilizador",
           "spareBattery": "Batería de repuesto",
           "blackFlag": "Bandera negra",
-          "colourGel": "Gel de corrección de color"
+          "colourGel": "Gel de corrección de color",
+          "wipes": "Paños para la óptica",
+          "roomTone": "Tono de sala, 10 s de silencio",
+          "clap": "Claqueta para sincronizar",
+          "recce": "Visita previa al lugar",
+          "microphone": "Micrófono y soporte",
+          "backupPhone": "Teléfono de respaldo en paralelo",
+          "tripodWeight": "Peso para el trípode (saco de arena)"
         },
-        "blocking": "Obligatorio"
+        "blocking": "Obligatorio",
+        "estimate": {
+          "storage": "{gigabytes} GB",
+          "battery": "{minutes} min"
+        },
+        "hazard": {
+          "traffic": "Revisa el tráfico cercano",
+          "water": "Revisa el agua y el suelo resbaladizo",
+          "height": "Revisa la altura y las barandillas",
+          "heat": "Revisa el calor y el agua potable",
+          "cold": "Revisa el frío y la ropa de abrigo",
+          "low_light": "Revisa la poca luz y el ruido ISO",
+          "animals": "Revisa los animales cercanos"
+        }
       },
       "light": {
         "label": "Luz del día",
@@ -2192,11 +2226,63 @@
         "unsteady": "El sol se mueve mucho en esta ventana"
       },
       "windowName": {
-        "golden": "La hora dorada",
-        "blue": "La hora azul",
-        "night": "La noche"
+        "golden": "dorada",
+        "blue": "azul",
+        "night": "nocturna"
       },
-      "outsideWindow": "{window} no cabe en este día"
+      "outsideWindow": "{window} no cabe en este día",
+      "takeChecks": {
+        "checking": "Revisando la toma",
+        "unreadable": "La toma no se puede revisar",
+        "retake": "Volver a grabar",
+        "status": {
+          "ok": "Correcto",
+          "warn": "Revisar",
+          "fail": "Repetir",
+          "unchecked": "Sin medir"
+        },
+        "check": {
+          "duration": "Duración según el plan",
+          "orientation": "Formato {format}",
+          "resolution": "Resolución suficiente",
+          "silence": "Sonido presente",
+          "black_frames": "Sin fotogramas negros"
+        }
+      },
+      "plan": {
+        "title": "Programa del día",
+        "noDate": "Elige una fecha para el programa",
+        "day": "Día {number}",
+        "emptyDay": "Ninguna escena este día",
+        "travel": "Desplazamiento · {minutes} min",
+        "break": "Pausa · {minutes} min",
+        "move": "Pasar al día {day}",
+        "blockedTitle": "No caben este día",
+        "overflow": {
+          "no_day": "El día no existe",
+          "no_date": "Elige una fecha",
+          "no_window": "No hay luz este día",
+          "outside_window": "Ventana {window}: {from}–{to}, no cabe en este día",
+          "guardian": "Espera el consentimiento del tutor"
+        }
+      },
+      "releases": {
+        "title": "Autorizaciones",
+        "people": "Consentimiento de personas · escena {scene}",
+        "peopleWarning": "Atención: personas identificables, sin difuminar",
+        "guardian": "Consentimiento escrito del tutor (menor)",
+        "guardianBlocked": "Lugar público: no se graba sin consentimiento",
+        "permit": "Permiso · {place}",
+        "finish": "Día terminado",
+        "finished": "Día terminado",
+        "reopen": "Reabrir el día",
+        "missing": "Falta: {items}",
+        "mark": "Marcar el día como terminado"
+      },
+      "adr": {
+        "title": "Diálogos para regrabar (ADR)",
+        "noise": "Ruido"
+      }
     },
     "filming": {
       "deviceLabel": "Grabas con",

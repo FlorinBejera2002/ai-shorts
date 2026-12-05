@@ -1,7 +1,7 @@
 // Start local Vite first. Every API call is synthetic: nothing is uploaded, no
 // database is read and no edit is generated.
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { libraryRecords } from './fixtures/scripts-workspace.mjs'
 import { projectAccess } from './publishing-project-fixture.mjs'
@@ -134,6 +134,8 @@ async function filmOneScriptOnAPhone() {
   await checklist.getByText('1 din 10').waitFor()
   await f.page.reload()
   assert.equal(await f.page.locator('[data-filming-checklist]').getByLabel('Permisiunea locului').isChecked(), true, 'Ticks survive a reload')
+  // A script without a filming plan keeps the page it had: no day plan and no finish action.
+  assert.equal(await f.page.locator('[data-filming-plan], [data-filming-finish], [data-filming-releases]').count(), 0)
   await f.shot('phone-overview')
 
   await f.page.locator('[data-filming-start]').click()
@@ -375,11 +377,125 @@ async function movingSceneOnAPhoneInTheDark() {
   await movingSceneSetUp({ phone: true, dark: true })
 }
 
+/** A real clip in landscape, two seconds long and silent: it fails the length, format and sound checks. */
+const landscapeTake = () => readFile(new URL('./fixtures/filming-take-landscape.mp4', import.meta.url))
+
+/** A minor at public locations: every scene waits for the guardian, then the permit and the finish follow. */
+async function planAndReleases({ phone, dark }) {
+  const f = await fixture({ phone, dark })
+  const [script] = f.scripts
+  planScriptedDay(script)
+  script.snapshot.production.talent_minor = true
+  await f.open([script.id], '/ro')
+  await f.page.locator('[data-filming-plan]').waitFor()
+  assert.equal(await f.page.locator('[data-filming-plan-blocked-scene]').count(), 3, 'Every scene waits for consent')
+  assert.equal(await f.page.locator('[data-filming-plan-row="scene"]').count(), 0, 'Nothing is scheduled before consent')
+  assert.equal(await f.page.locator('[data-filming-finish]').isDisabled(), true)
+  assert.match(await f.page.locator('[data-filming-missing]').innerText(), /tutore/)
+  await f.shot(`${phone ? 'phone' : 'desktop'}-consent-waiting${dark ? '-dark' : ''}`)
+
+  await f.page.locator('[data-filming-release="guardian"] input').check()
+  await f.page.locator('[data-filming-plan-row="scene"]').first().waitFor()
+  assert.equal(await f.page.locator('[data-filming-plan-blocked-scene]').count(), 0)
+  const planned = await f.page.locator('[data-filming-plan-day="1"] [data-filming-plan-scene]')
+    .evaluateAll((rows) => rows.map((row) => row.dataset.filmingPlanScene.split('.')[1]))
+  assert.deepEqual(planned, ['scene-1', 'scene-3', 'scene-2'], 'Night last, one location after the other')
+  assert.ok(await f.page.locator('[data-filming-plan-row="travel"]').count() >= 1, 'Travel between the locations')
+  assert.ok(await f.page.locator('[data-filming-plan-row="break"]').count() >= 1, 'A break after the travel')
+  await f.shot(`${phone ? 'phone' : 'desktop'}-plan${dark ? '-dark' : ''}`)
+
+  assert.match(await f.page.locator('[data-filming-missing]').innerText(), /Permis/, 'The unknown permit is named')
+  await f.page.locator('[data-filming-release="location_permit"] input:enabled').check()
+  await f.page.locator('[data-filming-missing]').waitFor({ state: 'detached' })
+  await f.page.locator('[data-filming-finish]').click()
+  await f.page.locator('[data-filming-finished]').waitFor()
+
+  // A scene moved to day two stays there after a reload.
+  await f.page.locator('[data-filming-plan-scene$=".scene-2"] [data-filming-move]').click()
+  await f.page.locator('[data-filming-plan-day="2"] [data-filming-plan-scene$=".scene-2"]').waitFor()
+  await f.page.reload({ waitUntil: 'networkidle' })
+  await f.page.locator('[data-filming-plan-day="2"] [data-filming-plan-scene$=".scene-2"]').waitFor()
+  await f.page.locator('[data-filming-finished]').waitFor()
+  assert.match(await f.page.locator('[data-filming-checklist]').innerText(), /\d+(,\d+)? GB/, 'Storage estimate')
+  assert.match(await f.page.locator('[data-filming-checklist]').innerText(), /\d+ min/, 'Battery estimate')
+  await f.shot(`${phone ? 'phone' : 'desktop'}-moved-day${dark ? '-dark' : ''}`)
+  await f.context.close()
+}
+
+async function planAndReleasesOnADesktop() {
+  await planAndReleases({ phone: false, dark: false })
+}
+
+async function planAndReleasesOnAPhoneInTheDark() {
+  await planAndReleases({ phone: true, dark: true })
+}
+
+/** Lines recorded live in a noisy place are listed, a quiet one is not; a person in frame needs a warning and a tick. */
+async function adrAndPeople({ phone, dark }) {
+  const f = await fixture({ phone, dark })
+  const [script] = f.scripts
+  planScriptedDay(script)
+  script.snapshot.scenes[0].shoot.subjects.bystanders = 'incidental'
+  script.snapshot.scenes[0].shoot.audio.noise = 'busy'
+  script.snapshot.scenes[2].shoot.audio.noise = 'busy'
+  await f.open([script.id], '/ro')
+  await f.page.locator('[data-filming-adr-scene]').first().waitFor()
+  assert.equal(await f.page.locator('[data-filming-adr-scene]').count(), 2, 'Each live line in a noisy place is recorded again')
+  const people = f.page.locator('[data-filming-release="identifiable_people"]')
+  assert.match(await people.innerText(), /identificabile/, 'The warning names identifiable people')
+  await people.locator('input').check()
+  assert.equal(await people.locator('input').isChecked(), true)
+  await f.shot(`${phone ? 'phone' : 'desktop'}-adr${dark ? '-dark' : ''}`)
+  await f.context.close()
+}
+
+async function adrOnAPhoneInTheDark() {
+  await adrAndPeople({ phone: true, dark: true })
+}
+
+async function adrOnADesktop() {
+  await adrAndPeople({ phone: false, dark: false })
+}
+
+/** A take that fails its checks is listed as titles and can be filmed again for the same scene. */
+async function retakeAfterFailedChecks({ phone, dark }) {
+  const f = await fixture({ phone, dark })
+  const [script] = f.scripts
+  planScriptedDay(script)
+  await f.open([script.id], '/ro')
+  await f.page.locator('[data-filming-start]').click()
+  await f.page.locator('[data-filming-scene]').waitFor()
+  await f.page.locator('[data-filming-file]').setInputFiles({
+    name: 'landscape.mp4', mimeType: 'video/mp4', buffer: await landscapeTake()
+  })
+  await f.status('done')
+  await f.page.locator('[data-filming-take-checks]').waitFor()
+  assert.equal(await f.page.locator('[data-check-id="duration"][data-check-status="fail"]').count(), 1, 'Two seconds, not the planned length')
+  assert.equal(await f.page.locator('[data-check-id="orientation"][data-check-status="fail"]').count(), 1, 'Landscape, not 9:16')
+  assert.equal(await f.page.locator('[data-check-id="black_frames"][data-check-status="ok"]').count(), 1)
+  assert.equal(await f.page.locator('[data-check-id="silence"][data-check-status="fail"]').count(), 1, 'A live scene with no sound')
+  await f.shot(`${phone ? 'phone' : 'desktop'}-take-checks${dark ? '-dark' : ''}`)
+  const chooser = f.page.waitForEvent('filechooser')
+  await f.page.locator('[data-filming-retake]').click()
+  await chooser
+  await f.context.close()
+}
+
+async function retakeOnAPhone() {
+  await retakeAfterFailedChecks({ phone: true, dark: false })
+}
+
+async function retakeOnADesktopInTheDark() {
+  await retakeAfterFailedChecks({ phone: false, dark: true })
+}
+
 try {
   for (const scenario of [
     filmOneScriptOnAPhone, groupTwoScriptsOnADesktop, startFromTheEditor, reopenAnEditedScript,
     scriptedDayOnADesktop, scriptedDayOnAPhone, scriptedDayOnAPhoneInTheDark, dayWithoutDate,
-    movingSceneOnADesktop, movingSceneOnAPhoneInTheDark
+    movingSceneOnADesktop, movingSceneOnAPhoneInTheDark,
+    planAndReleasesOnADesktop, planAndReleasesOnAPhoneInTheDark, adrOnADesktop, adrOnAPhoneInTheDark,
+    retakeOnAPhone, retakeOnADesktopInTheDark
   ]) {
     await scenario().catch(async (error) => {
       const page = browser.contexts().at(-1)?.pages()[0]

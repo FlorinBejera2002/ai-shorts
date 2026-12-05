@@ -10,8 +10,7 @@ import { ScriptSheet } from '../script-sheet'
 import { ScriptStateSkeleton } from '../script-state-card'
 import shared from '../scripts-workspace.module.css'
 import styles from './filming-day.module.css'
-
-const outlineButton = `${shared.secondaryButton} ${styles.outlineButton}`
+import { outlineButtonClass } from './filming-buttons'
 
 async function loadScripts(signal: AbortSignal): Promise<ScriptRecord[]> {
   const response = await apiFetch('/api/scripts/items', { signal })
@@ -81,7 +80,7 @@ function ScriptChoices({
         {scripts.isError && (
           <button
             type="button"
-            className={outlineButton}
+            className={outlineButtonClass}
             onClick={() => void scripts.refetch()}
           >
             {t('retry')}

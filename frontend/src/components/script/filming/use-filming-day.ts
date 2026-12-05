@@ -21,11 +21,20 @@ import {
   shootDateOf
 } from '@/lib/filming-day'
 import { filmingDaylight } from '@/lib/filming-schedule'
+import { missingReleases } from '@/lib/release-tracker'
 import type { ScriptRecord } from '@/lib/scripts-workspace'
 import { takeMetadataOf } from '@/lib/take-metadata'
 import { toast } from '@/lib/toast'
 import { useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
+import {
+  adrItemsOfTakes,
+  buildFilmingSchedule,
+  dayOfTake,
+  planLocationNamesOf,
+  releaseStateOf
+} from './filming-plan'
+import { useFilmingPlanState } from './use-filming-plan-state'
 import { useFilmingProjects } from './use-filming-projects'
 
 export type TakeState = {
@@ -33,6 +42,8 @@ export type TakeState = {
   percent: number
   error?: string
   videoUrl?: string
+  /** The file uploaded in this session, measured by the take checks. */
+  file?: File
 }
 
 const UPLOAD_STATUS = {
@@ -66,9 +77,16 @@ export function useFilmingDay(scriptIds: string[]) {
   }
 
   const scriptsToFilm = scripts.filter((script) => !editedProject(script.id))
-  const daylight = filmingDaylight(shootDateOf(scriptsToFilm))
+  const shootDate = shootDateOf(scriptsToFilm)
+  const daylight = filmingDaylight(shootDate)
   const positions = filmingPositions(scriptsToFilm, daylight)
   const takes = positions.flatMap((position) => position.takes)
+  const planState = useFilmingPlanState(scripts)
+  const { plan } = planState
+  const releases = releaseStateOf(takes, scriptsToFilm, plan.signed)
+  const schedule = buildFilmingSchedule({ takes, shoot: shootDate, days: plan.days, releases })
+  const adrItems = adrItemsOfTakes(takes)
+  const ticked: ReadonlySet<string> = new Set(plan.ticks)
 
   function assetOf(take: FilmingTake): StoryAsset | undefined {
     return openProject(take.scriptId)?.assets.find((asset) => asset.scene_id === take.sceneId)
@@ -82,18 +100,20 @@ export function useFilmingDay(scriptIds: string[]) {
 
   function takeState(take: FilmingTake): TakeState {
     if (preparing.has(take.key)) return { status: 'preparing', percent: 0 }
+    const latest = uploadsOf(take).at(-1)
     const upload = uploadsOf(take).findLast((item) => item.status !== 'complete')
     if (upload) {
       return {
         status: UPLOAD_STATUS[upload.status],
         percent: Math.floor((upload.bytes / upload.file.size) * 100),
         error: upload.error && problem(upload.error),
-        videoUrl: upload.preview
+        videoUrl: upload.preview,
+        file: upload.file
       }
     }
     const asset = assetOf(take)
     return asset
-      ? { status: 'done', percent: 100, videoUrl: asset.proxy_url ?? asset.source_url }
+      ? { status: 'done', percent: 100, videoUrl: asset.proxy_url ?? asset.source_url, file: latest?.file }
       : { status: 'empty', percent: 0 }
   }
 
@@ -209,7 +229,19 @@ export function useFilmingDay(scriptIds: string[]) {
     retryUpload,
     editedProject,
     prepareEdit,
-    filmAgain: (scriptId: string) => setRestarted((current) => new Set(current).add(scriptId))
+    filmAgain: (scriptId: string) => setRestarted((current) => new Set(current).add(scriptId)),
+    schedule,
+    dayOf: (take: FilmingTake) => dayOfTake(plan.days, take),
+    moveTake: (take: FilmingTake, targetDay: number) => planState.moveScene(take.key, targetDay),
+    locationNames: planLocationNamesOf(takes),
+    adrItems,
+    releases,
+    missingReleases: missingReleases(releases),
+    toggleRelease: planState.toggleSigned,
+    finished: plan.finished,
+    setFinished: planState.setFinished,
+    ticked,
+    toggleTick: planState.toggleTick
   }
 }
 

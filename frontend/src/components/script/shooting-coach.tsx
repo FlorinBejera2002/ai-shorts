@@ -23,6 +23,7 @@ import type { Production, Shoot } from '@/lib/shoot'
 import { useReducedMotion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
+import { ShootingCoachAudio } from './shooting-coach-audio'
 import { ShootingCoachDetails } from './shooting-coach-details'
 import { ShootingCoachLight } from './shooting-coach-light'
 import { ShootingCoachMotion } from './shooting-coach-motion'
@@ -310,6 +311,7 @@ export function ShootingCoach({
         sceneMotion={sceneMotion}
       >
         {scene.shoot ? <ShootingCoachLight light={light} /> : null}
+        <ShootingCoachAudio scene={scene} production={production} indoor={indoor} />
         {sceneMotion ? (
           <ShootingCoachMotion sceneMotion={sceneMotion} />
         ) : null}
