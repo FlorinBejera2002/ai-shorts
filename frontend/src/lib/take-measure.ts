@@ -77,15 +77,17 @@ async function sampleFrameLumas(video: HTMLVideoElement, duration: number, signa
   const context = canvas.getContext('2d', { willReadFrequently: true })
   if (!context) throw new TakeUnreadableError()
 
-  const lumas: number[] = []
-  for (const time of frameSampleTimes(duration)) {
+  // One video element can seek to one time at a time, so each sample waits for the previous one.
+  const sampleAt = async (times: number[], lumas: number[]): Promise<number[]> => {
+    const [time, ...rest] = times
+    if (time === undefined) return lumas
     const seeked = awaitMediaEvent(video, 'seeked', signal)
     video.currentTime = time
     await seeked
     context.drawImage(video, 0, 0, FRAME_SAMPLE_WIDTH, FRAME_SAMPLE_HEIGHT)
-    lumas.push(meanLuma(context.getImageData(0, 0, FRAME_SAMPLE_WIDTH, FRAME_SAMPLE_HEIGHT).data))
+    return sampleAt(rest, [...lumas, meanLuma(context.getImageData(0, 0, FRAME_SAMPLE_WIDTH, FRAME_SAMPLE_HEIGHT).data)])
   }
-  return lumas
+  return sampleAt(frameSampleTimes(duration), [])
 }
 
 /** Share of silent windows in the first AUDIO_MEASURE_SECONDS, or null when the audio is not measured. */

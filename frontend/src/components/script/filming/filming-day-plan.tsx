@@ -3,6 +3,7 @@
 import { type FilmingTake, sunWindowKindOf } from '@/lib/filming-day'
 import { formatLocalTime } from '@/lib/sun-position'
 import { useLocale, useTranslations } from 'next-intl'
+import { useMemo } from 'react'
 import shared from '../scripts-workspace.module.css'
 import type { ScheduleBlock, ScheduleDay, ScheduleRow } from './filming-plan'
 import type { FilmingDay } from './use-filming-day'
@@ -38,9 +39,11 @@ export function FilmingDayPlan({ day }: { day: FilmingDay }) {
 function PlanDay({ day, planDay, timeZone }: { day: FilmingDay; planDay: ScheduleDay; timeZone: string }) {
   const t = useTranslations('scriptGenerator.filmingDay.plan')
   const locale = useLocale()
-  const dateLabel = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
-    new Date(`${planDay.date}T12:00:00Z`)
+  const dateFormat = useMemo(
+    () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+    [locale]
   )
+  const dateLabel = dateFormat.format(new Date(`${planDay.date}T12:00:00Z`))
 
   return (
     <div className={styles.planDay} data-filming-plan-day={planDay.day}>
