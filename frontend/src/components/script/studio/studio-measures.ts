@@ -34,7 +34,7 @@ type Box = { x: number; y: number; width: number }
 export class StudioMeasures {
   readonly group = new Group()
   private labels: Label[] = []
-  private format = new Intl.NumberFormat(undefined)
+  private format = metresFormat('en')
 
   constructor() {
     this.group.renderOrder = ON_TOP
@@ -42,12 +42,7 @@ export class StudioMeasures {
 
   /** Starts a new set of measures; the previous ones are released. */
   reset(locale: string) {
-    if (this.format.resolvedOptions().locale !== locale) {
-      this.format = new Intl.NumberFormat(locale, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      })
-    }
+    this.format = metresFormat(locale)
     this.dispose()
   }
 
@@ -122,6 +117,18 @@ export class StudioMeasures {
     this.labels.push({ sprite, aspect, anchor: position.clone() })
     this.group.add(sprite)
   }
+}
+
+const formats = new Map<string, Intl.NumberFormat>()
+
+/** Centimetre precision, as read on a tape; one formatter per language. */
+function metresFormat(locale: string) {
+  let format = formats.get(locale)
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    formats.set(locale, format)
+  }
+  return format
 }
 
 function overlaps(a: Box, b: Box) {
