@@ -23,13 +23,17 @@ import {
   WebGLRenderer
 } from 'three'
 import { StudioCharacter } from './studio-character'
-import { TABLE, createBackdrop, createRig, createSoftbox, createTable, disposeProps } from './studio-props'
+import { OCTABOX, createRig, createSoftbox } from './studio-gear'
+import { StudioMeasures } from './studio-measures'
+import { TABLE, createBackdrop, createTable, disposeProps } from './studio-props'
 
 export type StudioShot = {
   visualization: CameraVisualization
   view: CameraViewMode
   /** Playback position, for the small moves of the person. */
   seconds: number
+  /** Language of the measures written on the set. */
+  locale: string
 }
 
 /** The scene model looks along +z; three.js looks along -z. */
@@ -67,6 +71,7 @@ export class StudioRenderer {
   /** Camera, light and field of view, for the views from outside the shot. */
   private readonly equipment = new Group()
   private equipmentPlacement = ''
+  private readonly measures = new StudioMeasures()
 
   constructor(onContextLost: () => void) {
     this.renderer = new WebGLRenderer({ antialias: true })
@@ -85,7 +90,7 @@ export class StudioRenderer {
     this.key.shadow.camera.near = 0.5
     this.key.shadow.camera.far = 9
     this.scene.add(this.key, this.key.target, this.rim, this.rim.target)
-    this.scene.add(this.backdrop, this.table, this.equipment)
+    this.scene.add(this.backdrop, this.table, this.equipment, this.measures.group)
   }
 
   async prepare(presenter: Presenter) {
@@ -104,6 +109,13 @@ export class StudioRenderer {
   draw(canvas: HTMLCanvasElement, width: number, height: number, shot: StudioShot) {
     this.arrange(shot)
     const camera = this.createViewer(shot, width / height)
+    if (this.measures.group.visible) {
+      camera.updateMatrixWorld()
+      this.measures.fit(camera, {
+        width: canvas.clientWidth || width,
+        height: canvas.clientHeight || height
+      })
+    }
     this.renderer.setSize(width, height, false)
     this.renderer.render(this.scene, camera)
     if (canvas.width !== width) canvas.width = width
@@ -111,7 +123,7 @@ export class StudioRenderer {
     canvas.getContext('2d')?.drawImage(this.renderer.domElement, 0, 0)
   }
 
-  private arrange({ visualization, view, seconds }: StudioShot) {
+  private arrange({ visualization, view, seconds, locale }: StudioShot) {
     const { scene, light } = visualization
     const person = toStudio(scene.subjectPosition)
     person.z -= scene.subjectAdvance
@@ -123,9 +135,10 @@ export class StudioRenderer {
     this.table.visible = scene.pose === 'table'
 
     const chest = toStudio(scene.subjectPosition).setY(1.2)
-    this.key.position.copy(toStudio(light.position))
+    // The light leaves the diffuser; closer, it needs less power for the same exposure.
+    this.key.position.copy(softboxPosition(visualization))
     this.key.target.position.copy(chest)
-    this.key.intensity = light.key
+    this.key.intensity = light.key * SOFTBOX_REACH ** 2
     // The edge light stands opposite the main one, behind the person.
     this.rim.position.set(chest.x - Math.sign(light.position.x - chest.x) * 1.9, 2.7, chest.z - 1.4)
     this.rim.target.position.copy(chest).setY(1.4)
@@ -133,11 +146,12 @@ export class StudioRenderer {
     this.scene.environmentIntensity = light.fill
 
     this.equipment.visible = view !== 'camera'
-    if (this.equipment.visible) this.placeEquipment(visualization, chest)
+    this.measures.group.visible = this.equipment.visible
+    if (this.equipment.visible) this.placeEquipment(visualization, chest, locale)
   }
 
   /** Rebuilds the equipment only when it moves; most of a playback stands still. */
-  private placeEquipment(visualization: CameraVisualization, chest: Vector3) {
+  private placeEquipment(visualization: CameraVisualization, chest: Vector3, locale: string) {
     const { scene, camera, light, horizontalFov, verticalFov } = visualization
     const placement = JSON.stringify([
       scene.device,
@@ -145,7 +159,11 @@ export class StudioRenderer {
       camera,
       light.position,
       horizontalFov,
-      verticalFov
+      verticalFov,
+      scene.pose,
+      scene.subjectPosition,
+      scene.subjectAdvance,
+      locale
     ])
     if (placement === this.equipmentPlacement) return
     this.equipmentPlacement = placement
@@ -156,6 +174,25 @@ export class StudioRenderer {
       createSoftbox(softboxPosition(visualization), chest),
       createFieldOfView(visualization)
     )
+    this.placeMeasures(visualization, chest, locale)
+  }
+
+  /** How far the light and the camera stand from the person, and how high. */
+  private placeMeasures({ scene, camera }: CameraVisualization, chest: Vector3, locale: string) {
+    const softbox = this.key.position
+    const lens = toStudio(camera.position)
+    const aim = toStudio(camera.aimPoint)
+    // At a table the camera films the product; otherwise it films the person where they stand.
+    const person = toStudio(scene.subjectPosition).setY(aim.y)
+    person.z -= scene.subjectAdvance
+    const subject = scene.pose === 'table' ? aim : person
+    const overhead = camera.forward.y < -0.7
+    this.measures.reset(locale)
+    this.measures.distance(softbox, chest)
+    this.measures.distance(lens, subject)
+    this.measures.height(softbox, OCTABOX.radius + 0.14)
+    // Below the camera, so its height never covers the distance next to it.
+    this.measures.height(lens, overhead ? 0.16 : -0.2)
   }
 
   private createViewer({ visualization, view }: StudioShot, aspect: number): Camera {

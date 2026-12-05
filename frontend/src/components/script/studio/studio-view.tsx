@@ -2,6 +2,7 @@
 
 import { LoadingIndicator } from '@/components/ui/loading-indicator'
 import type { CameraViewMode, CameraVisualization } from '@/lib/camera-visualization'
+import { useLocale } from 'next-intl'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useStudio } from './studio-loader'
 import styles from './studio-view.module.css'
@@ -30,14 +31,15 @@ export function StudioView({
   children
 }: StudioViewProps) {
   const { status, renderer } = useStudio(visualization.scene.presenter)
+  const locale = useLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { width, height } = useCanvasSize(canvasRef)
   const aspect = view === 'camera' ? visualization.scene.frameAspect : undefined
 
   useLayoutEffect(() => {
     if (!renderer || !canvasRef.current || !width || !height) return
-    renderer.draw(canvasRef.current, width, height, { visualization, view, seconds })
-  }, [renderer, width, height, visualization, view, seconds])
+    renderer.draw(canvasRef.current, width, height, { visualization, view, seconds, locale })
+  }, [renderer, width, height, visualization, view, seconds, locale])
 
   return (
     <div className={styles.view} data-studio={status}>
