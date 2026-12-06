@@ -87,6 +87,14 @@
   display: none;
 }
 
+.format {
+  flex: none;
+}
+
+.stats {
+  justify-content: center;
+}
+
 .error {
   display: flex;
   width: 100%;

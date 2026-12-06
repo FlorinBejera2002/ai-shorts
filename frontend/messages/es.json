@@ -1942,7 +1942,6 @@
     "expandAll": "Expandir todo",
     "collapseAll": "Contraer todo",
     "visualLabel": "Visual",
-    "cameraLabel": "Cámara",
     "dialogueLabel": "Diálogo",
     "overlayLabel": "Texto superpuesto",
     "musicLabel": "Música",
@@ -2065,15 +2064,481 @@
       "pause": "Pausar vista previa",
       "mute": "Silenciar vista previa",
       "unmute": "Activar sonido de la vista previa",
+      "measures": "Mostrar distancias",
       "timeline": "Línea de tiempo de escenas",
       "timelineScene": "Escena {number}",
       "visualizationLabel": "Plan de estudio proyectado que muestra la cámara, el sujeto y el campo de visión",
       "focalLength": "Objetivo y campo de visión",
       "cameraReadout": "a {distance} m · altura {height} m",
-      "fovReadout": "{lens} mm · {fov}° FOV",
+      "fovReadout": "{lens} · {fov}° FOV",
       "sceneCounter": "Escena {current} / {total}",
       "stage": "Plan de estudio 3D",
-      "details": "Detalles de la escena"
+      "details": "Detalles de la escena",
+      "light": {
+        "time": "Hora del día",
+        "sun": "Sol",
+        "warnings": "Avisos de exposición",
+        "kit": "Kit para la escena",
+        "noWindow": "Sin ventana de luz en esta fecha",
+        "sunChoice": {
+          "auto": "Automático",
+          "front": "Desde delante",
+          "side": "Lateral",
+          "back": "Desde atrás"
+        },
+        "indicator": {
+          "expose_face": "Expón para el rostro: reflector o luz del móvil",
+          "low_light": "Luz escasa",
+          "sun_in_frame": "Sol en el encuadre: sombra o paraván",
+          "harsh_noon": "Luz dura de mediodía: sombra o nublado",
+          "back_light": "Contraluz: reflector o luz del móvil",
+          "passing_cloud": "Nube pasajera: bloquear exposición, ND o nublado"
+        }
+      },
+      "audio": {
+        "title": "Sonido",
+        "status": {
+          "good": "Bueno",
+          "risky": "Arriesgado",
+          "adr_needed": "ADR necesario"
+        },
+        "reason": {
+          "windscreen": "Usa pantalla antiviento",
+          "voice_over": "Viento fuerte: voz en off",
+          "lav_mic": "Lavalier inalámbrico",
+          "adr": "ADR previsto"
+        }
+      }
+    },
+    "filmingDay": {
+      "title": "Día de rodaje",
+      "back": "Guiones",
+      "addScript": "Añadir guion",
+      "chooseScripts": "Elige los guiones",
+      "removeScript": "Quitar {title}",
+      "close": "Cerrar",
+      "start": "Empezar a grabar",
+      "resume": "Seguir grabando",
+      "progress": "{done} de {total} grabadas",
+      "edit": "Montar el video",
+      "openEdit": "Abrir el montaje",
+      "filmAgain": "Grabar de nuevo",
+      "scene": "Escena {number}",
+      "takeCount": "{current} de {total}",
+      "position": "Posición {number}",
+      "moveDevice": {
+        "phone": "Mueve el teléfono",
+        "other": "Mueve la cámara"
+      },
+      "keepDevice": {
+        "phone": "El teléfono no se mueve",
+        "other": "La cámara no se mueve"
+      },
+      "placement": "{distance} m de distancia · {height} m de altura",
+      "views": {
+        "label": "Vista previa",
+        "frame": "Encuadre",
+        "take": "Tu video"
+      },
+      "frameLabel": "Cómo queda la persona en el encuadre",
+      "film": "Grabar",
+      "chooseVideo": "Elegir un video",
+      "next": "Escena siguiente",
+      "finish": "Listo",
+      "retry": "Reintentar",
+      "status": {
+        "empty": "Sin grabar",
+        "preparing": "Preparando",
+        "uploading": "Subiendo {percent} %",
+        "checking": "Comprobando",
+        "failed": "Error al subir",
+        "done": "Grabada"
+      },
+      "alreadyUsed": "Este video ya se usa en otra escena.",
+      "loadError": "No se pudo cargar el día de rodaje",
+      "emptyTitle": "Elige qué grabas hoy",
+      "noScripts": "Aún no tienes guiones con escenas",
+      "openFailed": "No se pudo abrir el montaje. Inténtalo de nuevo.",
+      "leaveTitle": "Un video todavía se está subiendo",
+      "stay": "Quedarme aquí",
+      "leave": "Salir igualmente",
+      "checklist": {
+        "title": "Antes de grabar",
+        "count": "{done} de {total}",
+        "section": {
+          "gear": "Equipo",
+          "place": "Lugar",
+          "tips": "Consejos"
+        },
+        "check": {
+          "battery": "Batería cargada",
+          "storage": "Espacio libre para vídeo",
+          "lens": "Lente limpia",
+          "permission": "Permiso del lugar",
+          "consent": "Consentimiento de las personas en el plano",
+          "weather": "Tiempo consultado",
+          "wind": "Protección antiviento para el micrófono",
+          "powerBank": "Batería externa",
+          "guardian": "Consentimiento escrito del tutor",
+          "reflector": "Reflector 5 en 1",
+          "diffuser": "Difusor",
+          "ndFilter": "Filtro ND",
+          "lensHood": "Parasol del objetivo",
+          "goldReflector": "Reflector dorado",
+          "ledPanel": "Panel LED 5600 K",
+          "clipLamp": "Lámpara de pinza",
+          "tripod": "Trípode",
+          "stabiliser": "Estabilizador",
+          "spareBattery": "Batería de repuesto",
+          "blackFlag": "Bandera negra",
+          "colourGel": "Gel de corrección de color",
+          "wipes": "Paños para la óptica",
+          "roomTone": "Tono de sala, 10 s de silencio",
+          "clap": "Claqueta para sincronizar",
+          "recce": "Visita previa al lugar",
+          "crowd": "Alguien que mantenga el encuadre libre de público",
+          "microphone": "Micrófono y soporte",
+          "backupPhone": "Teléfono de respaldo en paralelo",
+          "tripodWeight": "Peso para el trípode (saco de arena)"
+        },
+        "blocking": "Obligatorio",
+        "estimate": {
+          "storage": "{gigabytes} GB",
+          "battery": "{minutes} min"
+        },
+        "hazard": {
+          "traffic": "Revisa el tráfico cercano",
+          "water": "Revisa el agua y el suelo resbaladizo",
+          "height": "Revisa la altura y las barandillas",
+          "heat": "Revisa el calor y el agua potable",
+          "cold": "Revisa el frío y la ropa de abrigo",
+          "low_light": "Revisa la poca luz y el ruido ISO",
+          "animals": "Revisa los animales cercanos"
+        }
+      },
+      "light": {
+        "label": "Luz del día",
+        "noDate": "Elige fecha",
+        "sunrise": "Amanecer {time}",
+        "sunset": "Atardecer {time}",
+        "golden": "Hora dorada {from}–{to}",
+        "blue": "Hora azul {from}–{to}",
+        "night": "Noche {from}–{to}",
+        "unsteady": "El sol se mueve mucho en esta ventana"
+      },
+      "windowName": {
+        "golden": "dorada",
+        "blue": "azul",
+        "night": "nocturna"
+      },
+      "outsideWindow": "{window} no cabe en este día",
+      "takeChecks": {
+        "checking": "Revisando la toma",
+        "unreadable": "La toma no se puede revisar",
+        "retake": "Volver a grabar",
+        "status": {
+          "ok": "Correcto",
+          "warn": "Revisar",
+          "fail": "Repetir",
+          "unchecked": "Sin medir"
+        },
+        "check": {
+          "duration": "Duración según el plan",
+          "orientation": "Formato {format}",
+          "resolution": "Resolución suficiente",
+          "silence": "Sonido presente",
+          "black_frames": "Sin fotogramas negros"
+        }
+      },
+      "plan": {
+        "title": "Programa del día",
+        "noDate": "Elige una fecha para el programa",
+        "day": "Día {number}",
+        "emptyDay": "Ninguna escena este día",
+        "travel": "Desplazamiento · {minutes} min",
+        "break": "Pausa · {minutes} min",
+        "move": "Pasar al día {day}",
+        "blockedTitle": "No caben este día",
+        "overflow": {
+          "no_day": "El día no existe",
+          "no_date": "Elige una fecha",
+          "no_window": "No hay luz este día",
+          "outside_window": "Ventana {window}: {from}–{to}, no cabe en este día",
+          "guardian": "Espera el consentimiento del tutor"
+        }
+      },
+      "releases": {
+        "title": "Autorizaciones",
+        "people": "Consentimiento de personas · escena {scene}",
+        "peopleWarning": "Atención: personas identificables, sin difuminar",
+        "guardian": "Consentimiento escrito del tutor (menor)",
+        "guardianBlocked": "Lugar público: no se graba sin consentimiento",
+        "permit": "Permiso · {place}",
+        "finish": "Día terminado",
+        "finished": "Día terminado",
+        "reopen": "Reabrir el día",
+        "missing": "Falta: {items}",
+        "mark": "Marcar el día como terminado"
+      },
+      "adr": {
+        "title": "Diálogos para regrabar (ADR)",
+        "noise": "Ruido"
+      }
+    },
+    "filming": {
+      "deviceLabel": "Grabas con",
+      "presenterLabel": "Personaje",
+      "presenter": {
+        "ana": "Ana",
+        "radu": "Radu"
+      },
+      "previewError": "Vista 3D no disponible",
+      "motion": {
+        "warningsLabel": "Avisos de encuadre",
+        "warnings": {
+          "subject_off_centre": "El sujeto no está centrado",
+          "head_out_of_band": "La cabeza sale de la franja superior",
+          "eis_margin": "La estabilización recorta demasiado el encuadre",
+          "rolling_shutter": "Panorámica demasiado rápida"
+        }
+      },
+      "formatLabel": "Formato",
+      "lensLabel": "Objetivo",
+      "sensorLabel": "Sensor",
+      "shotLabel": "Plano",
+      "roleLabel": "Función",
+      "sceneDurationLabel": "Duración (segundos)",
+      "speechTime": "~{count} s de voz",
+      "speechTooLong": "~{count} s de voz, demasiado largo",
+      "staticCamera": "Cámara fija",
+      "device": {
+        "phone": "Teléfono",
+        "camera": "Cámara de foto/vídeo",
+        "pocket": "Cámara de bolsillo",
+        "action": "Cámara de acción",
+        "webcam": "Webcam"
+      },
+      "phoneLens": {
+        "auto": "Automático",
+        "front": "Cámara frontal",
+        "tele": "Tele"
+      },
+      "sensor": {
+        "full_frame": "Full frame",
+        "aps_c": "APS-C",
+        "mft": "Micro 4/3",
+        "one_inch": "1 pulgada"
+      },
+      "shot": {
+        "direct": "Directo",
+        "close": "Cerca",
+        "three_quarter": "Tres cuartos",
+        "interview": "Entrevista",
+        "low": "Un poco desde abajo",
+        "high": "Un poco desde arriba",
+        "hands": "Con las manos",
+        "product": "Producto en mano",
+        "detail": "Detalle",
+        "overhead": "Cenital",
+        "over_shoulder": "Sobre el hombro",
+        "context": "Contexto",
+        "walk_in": "Entrada en plano",
+        "selfie": "Selfie"
+      },
+      "role": {
+        "hook": "Gancho",
+        "context": "Contexto",
+        "explanation": "Explicación",
+        "demonstration": "Demostración",
+        "proof": "Prueba",
+        "emotion": "Emoción",
+        "cta": "Llamada a la acción"
+      },
+      "lighting": {
+        "soft_key_left": "Luz suave desde la izquierda",
+        "window_right": "Ventana a la derecha",
+        "dramatic_backlight": "Contraluz",
+        "flat_daylight": "Luz de día uniforme",
+        "product_softbox": "Softbox sobre el producto"
+      },
+      "emotion": {
+        "confident": "Seguro",
+        "warm": "Cálido",
+        "excited": "Entusiasta",
+        "calm": "Tranquilo",
+        "urgent": "Urgente",
+        "playful": "Divertido",
+        "authoritative": "Firme"
+      }
+    },
+    "shootBrief": {
+      "title": "Rodaje",
+      "timeLabel": "Hora del día",
+      "skyLabel": "Cielo",
+      "time": {
+        "indoor": "Interior",
+        "day": "Día",
+        "golden_morning": "Hora dorada de la mañana",
+        "golden_evening": "Hora dorada de la tarde",
+        "blue_hour": "Hora azul",
+        "night": "Noche"
+      },
+      "sky": {
+        "clear": "Despejado",
+        "partly_cloudy": "Parcialmente nublado",
+        "overcast": "Nublado",
+        "rain": "Lluvia",
+        "fog": "Niebla",
+        "snow": "Nieve",
+        "unknown": "Aún no lo sé"
+      },
+      "addLocation": "Añadir ubicación",
+      "locationTitle": "Ubicación {count}",
+      "removeLocation": "Quitar ubicación",
+      "locationName": "Nombre (opcional)",
+      "locationNamePlaceholder": "Ej. cocina",
+      "placeLabel": "Lugar",
+      "place": {
+        "studio": "Estudio",
+        "home": "Casa",
+        "office": "Oficina",
+        "shop_interior": "Tienda, salón, cafetería",
+        "car_parked": "Coche aparcado",
+        "public_transport": "Transporte público",
+        "street": "Calle",
+        "park": "Parque",
+        "beach": "Playa",
+        "mountain": "Montaña, sendero",
+        "rooftop": "Azotea, balcón",
+        "event_venue": "Evento, mercado"
+      },
+      "publicLabel": "Lugar público",
+      "publicChecklistLabel": "Antes de grabar en un lugar público",
+      "publicChecklist": {
+        "permission": "Permiso del propietario",
+        "consent": "Autorizaciones de las personas que aparecen",
+        "guardian": "Consentimiento del tutor"
+      },
+      "teamLabel": "Equipo",
+      "team": {
+        "0": "Solo",
+        "1": "Con un ayudante",
+        "2": "Con dos ayudantes"
+      },
+      "presentersLabel": "Presentadores",
+      "presenters": {
+        "1": "Uno",
+        "2": "Dos"
+      },
+      "equipmentLabel": "Equipamiento",
+      "equipment": {
+        "gimbal": "Gimbal",
+        "tripod": "Trípode",
+        "windscreen": "Antiviento",
+        "light_kit": "Kit de luz",
+        "power_bank": "Batería externa"
+      },
+      "minorLabel": "Menor en cuadro",
+      "micLabel": "Micrófono",
+      "mic": {
+        "phone_internal": "Teléfono",
+        "lav_wired": "Lavalier con cable",
+        "lav_wireless": "Lavalier inalámbrico",
+        "shotgun": "Micrófono shotgun",
+        "boom": "Boom"
+      },
+      "city": {
+        "bucharest": "Bucarest",
+        "cluj-napoca": "Cluj-Napoca",
+        "iasi": "Iași",
+        "timisoara": "Timișoara",
+        "constanta": "Constanța",
+        "brasov": "Brașov",
+        "sibiu": "Sibiu",
+        "oradea": "Oradea",
+        "craiova": "Craiova",
+        "galati": "Galați",
+        "ploiesti": "Ploiești"
+      },
+      "dateLabel": "Fecha de rodaje",
+      "cityLabel": "Ciudad",
+      "noiseLabel": "Ruido",
+      "noise": {
+        "quiet": "Tranquilo",
+        "moderate": "Moderado",
+        "loud": "Ruidoso"
+      },
+      "crowdLabel": "Público",
+      "crowd": {
+        "none": "Nadie",
+        "few": "Pocos",
+        "busy": "Mucha gente"
+      },
+      "permitLabel": "Permiso",
+      "permit": {
+        "none_needed": "No hace falta",
+        "unknown": "Aún no sé",
+        "requested": "Solicitado",
+        "granted": "Concedido"
+      }
+    },
+    "motion": {
+      "title": "Movimiento",
+      "speed": "Velocidad {speed} m/s",
+      "frameOk": "Encuadre sin problemas",
+      "frameTitle": "Control de encuadre",
+      "backup": "Toma de respaldo",
+      "rig": {
+        "tripod": "Trípode",
+        "handheld": "Mano libre",
+        "gimbal": "Gimbal",
+        "selfie_stick": "Brazo selfie",
+        "slider": "Slider",
+        "chest_mount": "Soporte en el pecho",
+        "car_mount": "Soporte en el coche",
+        "fixed_stand": "Soporte fijo"
+      },
+      "preset": {
+        "static_tripod": "Estático, en trípode",
+        "subject_walk_fixed_camera": "El creador camina, cámara fija",
+        "walk_selfie": "Caminando con el brazo extendido",
+        "handheld_stand_drift": "En mano, quieta",
+        "helper_push_in": "Acercamiento al sujeto",
+        "helper_pull_out": "Alejamiento del sujeto",
+        "helper_side_track": "Travelling lateral",
+        "helper_follow_behind": "Seguimiento por detrás",
+        "helper_lead": "Caminando delante del creador",
+        "helper_orbit": "Órbita alrededor del creador",
+        "tripod_pan": "Panorámica en trípode",
+        "tripod_tilt": "Inclinación en trípode",
+        "lens_zoom": "Zoom óptico",
+        "slider_dolly": "Dolly en slider",
+        "chest_pov_walk": "Caminata con cámara en el pecho",
+        "handoff": "Relevo entre dos personas",
+        "whip_pan": "Panorámica rápida",
+        "car_parked_passenger": "Coche aparcado, pasajero",
+        "custom": "Movimiento personalizado"
+      },
+      "operator": {
+        "none": "Sin operador",
+        "self": "Lo filma el creador",
+        "helper": "Un ayudante",
+        "two_helpers": "Dos ayudantes"
+      },
+      "step": {
+        "start": "Empieza en la marca {mark}",
+        "walk": "Ve a {mark} en {seconds} s",
+        "hold": "Quédate en {mark} {seconds} s",
+        "cut": "Corte en {mark}"
+      },
+      "distance": "Distancia {metres} m",
+      "setup": "Objetivo {lens} · {seconds} s",
+      "backupSetup": "{preset} · {lens} · {seconds} s",
+      "rehearsal": "Ensayo, no se guarda",
+      "frameAt": "{warning} a los {seconds} s",
+      "reason": {
+        "equipment": "No encaja con este equipo"
+      }
     }
   },
   "contentCalendar": {
@@ -2103,7 +2568,8 @@
       "like": "Me gusta",
       "dislike": "No me gusta",
       "share": "Compartir",
-      "you": "Tú"
+      "you": "Tú",
+      "storyMessage": "Enviar mensaje"
     },
     "imageEditor": {
       "dragToPosition": "Arrastra para posicionar",
@@ -2207,7 +2673,16 @@
       "dateField": "Fecha",
       "timeField": "Hora",
       "timeZoneField": "Zona horaria · desde Ajustes",
-      "scheduleSummary": "Se publicará automáticamente el {date} a las {time} ({zone}) en {platforms}. La zona horaria viene de Ajustes; solo puedes cambiarla para esta publicación."
+      "scheduleSummary": "Se publicará automáticamente el {date} a las {time} ({zone}) en {platforms}. La zona horaria viene de Ajustes; solo puedes cambiarla para esta publicación.",
+      "format": "Formato",
+      "formats": {
+        "post": "Publicación",
+        "story": "Historia"
+      },
+      "addMusic": "Añadir música en Instagram",
+      "openInstagram": "Abrir Instagram",
+      "musicError": "No se pudo preparar el archivo. Inténtalo de nuevo.",
+      "recommendedTimes": "Horas recomendadas"
     },
     "publishing": {
       "description": "Gestiona y programa tus publicaciones en redes sociales.",
@@ -2537,7 +3012,8 @@
       "mediaAuthRequired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
       "mediaTikTokUnsupported": "TikTok acepta de 1 a 35 fotos o un único video MP4/MOV/WebM. No se pueden mezclar fotos y videos.",
       "tiktokCaptionLength": "La descripción de TikTok puede tener hasta {limit} caracteres.",
-      "tiktokPhotoTitleLength": "El título de una publicación de fotos en TikTok puede tener hasta 90 caracteres."
+      "tiktokPhotoTitleLength": "El título de una publicación de fotos en TikTok puede tener hasta 90 caracteres.",
+      "storyMedia": "Una historia usa una sola foto o un vídeo de 3 a 60 segundos, de hasta 100 MB en Instagram."
     },
     "errors": {
       "load": "No pudimos cargar este mes. Revisa tu conexión e inténtalo de nuevo.",
@@ -2560,6 +3036,15 @@
     "page": {
       "description": "Elige tu contenido, tus cuentas y tu programación de publicación.",
       "back": "Volver a Publicar"
+    },
+    "stats": {
+      "views": "Visualizaciones",
+      "reach": "Personas",
+      "likes": "Me gusta",
+      "comments": "Comentarios",
+      "shares": "Compartidos",
+      "saves": "Guardados",
+      "openComments": "Ver comentarios"
     }
   },
   "assistant": {
@@ -2743,7 +3228,23 @@
     "tiktokVideoCover": "Fotograma de portada de TikTok (segundos)",
     "tiktokVideoCoverHint": "Elige un momento dentro del video, o deja vacío para que TikTok seleccione la portada.",
     "tiktokCoverInvalid": "Elige una foto de portada existente o un fotograma de portada dentro de la duración del video.",
-    "youtubeAdvancedInvalid": "Revisa las etiquetas y la licencia. Las etiquetas admiten hasta 500 caracteres, incluidos los separadores y las comillas para etiquetas con espacios."
+    "youtubeAdvancedInvalid": "Revisa las etiquetas y la licencia. Las etiquetas admiten hasta 500 caracteres, incluidos los separadores y las comillas para etiquetas con espacios.",
+    "instagramMentions": "Menciones",
+    "instagramMentionsInvalid": "Introduce hasta 20 usuarios de Instagram distintos, separados por comas.",
+    "music": {
+      "label": "Música",
+      "choose": "Elige una canción",
+      "connect": "Conecta la música",
+      "remove": "Quitar la canción",
+      "volume": "Volumen de la canción",
+      "videoVolume": "Volumen del vídeo",
+      "search": "Busca canciones o artistas",
+      "empty": "No hay canciones",
+      "error": "No se pudo cargar la música",
+      "retry": "Inténtalo de nuevo",
+      "play": "Escuchar {title}",
+      "pause": "Parar {title}"
+    }
   },
   "youtubePublishing": {
     "heading": "Subida a YouTube",
@@ -3019,7 +3520,39 @@
       "project_name_invalid": "El nombre debe tener entre 1 y 40 caracteres.",
       "project_name_taken": "Ya tienes un proyecto con este nombre.",
       "account_in_other_project": "La cuenta ya está conectada en otro proyecto.",
-      "project_unavailable": "Este proyecto ya no está disponible."
+      "project_unavailable": "Este proyecto ya no está disponible.",
+      "music_account_missing": "La cuenta de Instagram no está vinculada a una página de Facebook que administres."
     }
+  },
+  "comments": {
+    "title": "Comentarios",
+    "filterLabel": "Filtrar comentarios",
+    "filters": {
+      "all": "Todos",
+      "unanswered": "Sin respuesta"
+    },
+    "refresh": "Actualizar",
+    "reply": "Responder",
+    "replyTo": "Responder a {author}",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "hidden": "Oculto",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar este comentario?",
+    "confirmDelete": "Eliminar definitivamente",
+    "deleting": "Eliminando…",
+    "keep": "Conservar",
+    "untitled": "Publicación sin texto",
+    "unknownAuthor": "Visitante",
+    "openPost": "Abrir la publicación",
+    "empty": "No hay comentarios",
+    "emptyUnanswered": "Has respondido a todos los comentarios",
+    "reconnectTitle": "Vuelve a conectar {account} para ver comentarios y estadísticas",
+    "reconnect": "Volver a conectar",
+    "loadFailed": "No se pudieron cargar algunos comentarios",
+    "retry": "Inténtalo de nuevo",
+    "actionFailed": "La red no lo ha confirmado. Inténtalo de nuevo."
   }
 }

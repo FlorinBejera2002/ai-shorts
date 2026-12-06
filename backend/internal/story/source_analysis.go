@@ -103,6 +103,7 @@ func cloneAssets(assets []Asset) []Asset {
 		cloned[i].Warnings = slices.Clone(assets[i].Warnings)
 		cloned[i].VoiceIntervals = slices.Clone(assets[i].VoiceIntervals)
 		cloned[i].Candidates = slices.Clone(assets[i].Candidates)
+		cloned[i].UnalignedWords = slices.Clone(assets[i].UnalignedWords)
 		cloned[i].TranscriptProposals = slices.Clone(assets[i].TranscriptProposals)
 		for j := range cloned[i].TranscriptProposals {
 			cloned[i].TranscriptProposals[j].Words = slices.Clone(assets[i].TranscriptProposals[j].Words)

@@ -19,6 +19,7 @@ import (
 	"sneepcut/backend-go/internal/aiprovider"
 	"sneepcut/backend-go/internal/airouting"
 	"sneepcut/backend-go/internal/identity"
+	"sneepcut/backend-go/internal/openrouter"
 )
 
 type routingStub struct {
@@ -40,6 +41,26 @@ func (s *routingStub) Update(_ context.Context, version int64, routes map[aiprov
 	s.updates++
 	s.actor, s.version, s.reason, s.routes = actor, version, reason, routes
 	return airouting.Configuration{Version: version + 1, Routes: routes}, s.err
+}
+
+func (s *routingStub) Credit(context.Context) (openrouter.Credit, error) {
+	return openrouter.Credit{Available: 12.5, SpentToday: 1, SpentMonth: 2}, s.err
+}
+
+func TestAICreditIsForAdminsOnly(t *testing.T) {
+	for _, test := range []struct {
+		role   string
+		err    error
+		status int
+	}{{"member", nil, http.StatusForbidden}, {"admin", nil, http.StatusOK}, {"admin", openrouter.ErrCreditUnavailable, http.StatusServiceUnavailable}} {
+		request := httptest.NewRequest(http.MethodGet, "/api/admin/ai-credit", nil)
+		request.Header.Set("Authorization", "Bearer "+routingToken(t, 0))
+		response := httptest.NewRecorder()
+		routingHTTP(t, test.role, &routingStub{err: test.err}).ServeHTTP(response, request)
+		if response.Code != test.status || test.status == http.StatusOK && !strings.Contains(response.Body.String(), `"available":12.5`) {
+			t.Fatalf("%+v: %d %s", test, response.Code, response.Body.String())
+		}
+	}
 }
 
 const routingTestUserID = "00000000-0000-4000-8000-000000000001"

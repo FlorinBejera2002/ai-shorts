@@ -114,7 +114,7 @@ func prepareCandidates(assets []Asset) error {
 			// no known antecedent, leave context unresolved for normal review.
 			// Derived speech unions already carry the original prerequisites.
 			// Their overlapping component phrases are not preceding context.
-			derivedSpeech := strings.HasPrefix(c.ID, a.ID+"-original-speech-")
+			derivedSpeech := strings.HasPrefix(c.ID, a.ID+"-original-speech-") || DirectedCandidate(*c)
 			if !derivedSpeech && needsContext(c.Text) && previousSpoken != "" && len(c.Dependencies) == 0 {
 				c.Dependencies = appendUnique(c.Dependencies, previousSpoken)
 			}

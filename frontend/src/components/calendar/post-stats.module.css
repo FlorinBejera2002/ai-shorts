@@ -1,0 +1,28 @@
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat dt,
+.stat dd {
+  display: inline-flex;
+  margin: 0;
+}
+
+.stat svg {
+  width: 15px;
+  height: 15px;
+}

@@ -3,6 +3,7 @@
 import { useToast } from '@/components/ui/toast'
 import type { ContentPlatform, ScheduledPostRecord } from '@/lib/content-calendar'
 import type { PublishingAccount, PublishingData } from '@/lib/publishing'
+import { canManageComments } from '@/lib/post-comments'
 import type { CalendarClipOption } from '@/lib/content-calendar'
 import { useTranslations } from 'next-intl'
 import type { PublishingPeriod } from './calendar-period'
@@ -69,6 +70,7 @@ export function CalendarPostDialogs({
     return (
       <PublishingStatusDialog
         post={posts.find((post) => post.id === dialog.post.id) ?? dialog.post}
+        commentAccountIds={publishingData?.accounts.filter(canManageComments).map((account) => account.id) ?? []}
         onClose={() => onDialogChange(null)}
         onDelete={() => onDialogChange({ mode: 'delete', post: dialog.post })}
         onEdit={() => onEdit(dialog.post)}

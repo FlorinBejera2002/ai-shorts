@@ -42,10 +42,14 @@ func (c *Client) ReviewMedia(ctx context.Context, prompt string, media []aiprovi
 	if c.Referer != "" {
 		headers["HTTP-Referer"] = c.Referer
 	}
-	data, err := aiprovider.MediaJSON(ctx, c.HTTP, strings.TrimRight(c.BaseURL, "/")+"/chat/completions", headers, map[string]any{
-		"model": c.Model, "max_tokens": maxOutputTokens, "temperature": 0, "messages": []any{map[string]any{"role": "user", "content": parts}},
+	body := map[string]any{
+		"model": c.Model, "max_tokens": maxMediaOutputTokens, "temperature": 0, "messages": []any{map[string]any{"role": "user", "content": parts}},
 		"provider": map[string]any{"data_collection": "deny"},
-	})
+	}
+	if aiprovider.BriefThinking(ctx) {
+		body["reasoning"] = map[string]any{"effort": "low"}
+	}
+	data, err := aiprovider.MediaJSON(ctx, c.HTTP, strings.TrimRight(c.BaseURL, "/")+"/chat/completions", headers, body)
 	if err != nil {
 		return "", err
 	}

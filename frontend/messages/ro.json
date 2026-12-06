@@ -1942,7 +1942,6 @@
     "expandAll": "Extinde toate",
     "collapseAll": "Restrânge toate",
     "visualLabel": "Vizual",
-    "cameraLabel": "Cameră",
     "dialogueLabel": "Dialog",
     "overlayLabel": "Text pe Ecran",
     "musicLabel": "Muzică",
@@ -2065,15 +2064,481 @@
       "pause": "Întrerupe previzualizarea",
       "mute": "Dezactivează sunetul",
       "unmute": "Activează sunetul",
+      "measures": "Arată distanțele",
       "timeline": "Cronologia scenelor",
       "timelineScene": "Scena {number}",
       "visualizationLabel": "Plan de studio proiectat care arată camera, subiectul și câmpul vizual",
       "focalLength": "Obiectiv și câmp vizual",
-      "cameraReadout": "la {distance}m · înălțime {height}m",
-      "fovReadout": "{lens}mm · câmp {fov}°",
+      "cameraReadout": "la {distance} m · înălțime {height} m",
+      "fovReadout": "{lens} · câmp {fov}°",
       "sceneCounter": "Scena {current} / {total}",
       "stage": "Plan de studio 3D",
-      "details": "Detalii scenă"
+      "details": "Detalii scenă",
+      "light": {
+        "time": "Ora zilei",
+        "sun": "Soarele",
+        "warnings": "Avertismente de expunere",
+        "kit": "Kit pentru scenă",
+        "noWindow": "Fără fereastră de lumină în această dată",
+        "sunChoice": {
+          "auto": "Automat",
+          "front": "Din față",
+          "side": "Lateral",
+          "back": "Din spate"
+        },
+        "indicator": {
+          "expose_face": "Expune pentru față: reflector sau lumină de telefon",
+          "low_light": "Lumină slabă",
+          "sun_in_frame": "Soarele în cadru: umbră sau paravan",
+          "harsh_noon": "Lumină dură de amiază: umbră sau înnorat",
+          "back_light": "Soare din spate: reflector sau lumină de telefon",
+          "passing_cloud": "Nor care trece: blochează expunerea, ND sau preset înnorat"
+        }
+      },
+      "audio": {
+        "title": "Sunet",
+        "status": {
+          "good": "Bun",
+          "risky": "Riscant",
+          "adr_needed": "ADR necesar"
+        },
+        "reason": {
+          "windscreen": "Folosește paravântul",
+          "voice_over": "Vânt ridicat: voice-over",
+          "lav_mic": "Lavalier wireless",
+          "adr": "ADR planificat"
+        }
+      }
+    },
+    "filmingDay": {
+      "title": "Ziua de filmare",
+      "back": "Scenarii",
+      "addScript": "Adaugă scenariu",
+      "chooseScripts": "Alege scenariile",
+      "removeScript": "Scoate {title}",
+      "close": "Închide",
+      "start": "Începe filmarea",
+      "resume": "Continuă filmarea",
+      "progress": "{done} din {total} filmate",
+      "edit": "Montează",
+      "openEdit": "Deschide montajul",
+      "filmAgain": "Filmează din nou",
+      "scene": "Scena {number}",
+      "takeCount": "{current} din {total}",
+      "position": "Poziția {number}",
+      "moveDevice": {
+        "phone": "Mută telefonul",
+        "other": "Mută camera"
+      },
+      "keepDevice": {
+        "phone": "Telefonul rămâne pe loc",
+        "other": "Camera rămâne pe loc"
+      },
+      "placement": "{distance} m distanță · {height} m înălțime",
+      "views": {
+        "label": "Previzualizare",
+        "frame": "Cadru",
+        "take": "Filmarea ta"
+      },
+      "frameLabel": "Cum stă persoana în cadru",
+      "film": "Filmează",
+      "chooseVideo": "Alege un video",
+      "next": "Scena următoare",
+      "finish": "Gata",
+      "retry": "Reîncearcă",
+      "status": {
+        "empty": "Nefilmată",
+        "preparing": "Se pregătește",
+        "uploading": "Se încarcă {percent}%",
+        "checking": "Se verifică",
+        "failed": "Încărcarea a eșuat",
+        "done": "Filmată"
+      },
+      "alreadyUsed": "Videoul este deja folosit la altă scenă.",
+      "loadError": "Ziua de filmare nu s-a încărcat",
+      "emptyTitle": "Alege ce filmezi azi",
+      "noScripts": "Nu ai încă scenarii cu scene",
+      "openFailed": "Montajul nu s-a deschis. Reîncearcă.",
+      "leaveTitle": "Un video încă se încarcă",
+      "stay": "Rămân aici",
+      "leave": "Ies oricum",
+      "checklist": {
+        "title": "Înainte de filmare",
+        "count": "{done} din {total}",
+        "section": {
+          "gear": "Echipament",
+          "place": "Locație",
+          "tips": "Sfaturi"
+        },
+        "check": {
+          "battery": "Baterie încărcată",
+          "storage": "Spațiu liber pentru video",
+          "lens": "Obiectiv curat",
+          "permission": "Permisiunea locului",
+          "consent": "Acordul persoanelor din cadru",
+          "weather": "Vremea verificată",
+          "wind": "Protecție de vânt pentru microfon",
+          "powerBank": "Baterie externă",
+          "guardian": "Acord scris de la tutore",
+          "reflector": "Reflector 5-în-1",
+          "diffuser": "Paravan",
+          "ndFilter": "Filtru ND",
+          "lensHood": "Parasolar pentru obiectiv",
+          "goldReflector": "Reflector auriu",
+          "ledPanel": "Panou LED 5600 K",
+          "clipLamp": "Lampă cu clips",
+          "tripod": "Trepied",
+          "stabiliser": "Stabilizator",
+          "spareBattery": "Baterie de rezervă",
+          "blackFlag": "Steag negru",
+          "colourGel": "Gel de corecție",
+          "wipes": "Șervețele pentru obiectiv",
+          "roomTone": "Ton de cameră, 10 s de liniște",
+          "clap": "Clapă pentru sincronizare",
+          "recce": "Recunoaștere a locului",
+          "crowd": "Cineva care ține cadrul liber de mulțime",
+          "microphone": "Microfon și prindere",
+          "backupPhone": "Telefon de rezervă în paralel",
+          "tripodWeight": "Greutate pentru trepied (sac cu nisip)"
+        },
+        "blocking": "Obligatoriu",
+        "estimate": {
+          "storage": "{gigabytes} GB",
+          "battery": "{minutes} min"
+        },
+        "hazard": {
+          "traffic": "Verifică traficul din zonă",
+          "water": "Verifică apa și solul alunecos",
+          "height": "Verifică înălțimea și balustrada",
+          "heat": "Verifică căldura și apa de băut",
+          "cold": "Verifică frigul și îmbrăcămintea",
+          "low_light": "Verifică lumina slabă și zgomotul ISO",
+          "animals": "Verifică animalele din zonă"
+        }
+      },
+      "light": {
+        "label": "Lumina zilei",
+        "noDate": "Alege data",
+        "sunrise": "Răsărit {time}",
+        "sunset": "Apus {time}",
+        "golden": "Auriu {from}–{to}",
+        "blue": "Albastru {from}–{to}",
+        "night": "Noapte {from}–{to}",
+        "unsteady": "Soarele se mută mult în fereastră"
+      },
+      "windowName": {
+        "golden": "aurie",
+        "blue": "albastră",
+        "night": "de noapte"
+      },
+      "outsideWindow": "{window} nu încape în această zi",
+      "takeChecks": {
+        "checking": "Se verifică filmarea",
+        "unreadable": "Filmarea nu se poate verifica",
+        "retake": "Refă filmarea",
+        "status": {
+          "ok": "În regulă",
+          "warn": "Atenție",
+          "fail": "De refăcut",
+          "unchecked": "Nemăsurat"
+        },
+        "check": {
+          "duration": "Durata ca în plan",
+          "orientation": "Format {format}",
+          "resolution": "Rezoluție suficientă",
+          "silence": "Sunet prezent",
+          "black_frames": "Fără cadre negre"
+        }
+      },
+      "plan": {
+        "title": "Programul zilei",
+        "noDate": "Alege data pentru program",
+        "day": "Ziua {number}",
+        "emptyDay": "Nicio scenă în această zi",
+        "travel": "Deplasare · {minutes} min",
+        "break": "Pauză · {minutes} min",
+        "move": "Mută pe ziua {day}",
+        "blockedTitle": "Nu încap în această zi",
+        "overflow": {
+          "no_day": "Ziua nu există",
+          "no_date": "Alege data",
+          "no_window": "Nu există lumină în această zi",
+          "outside_window": "Fereastra {window}: {from}–{to}, nu încape în această zi",
+          "guardian": "Așteaptă acordul tutorelui"
+        }
+      },
+      "releases": {
+        "title": "Eliberări",
+        "people": "Acord persoane · scena {scene}",
+        "peopleWarning": "Atenție: persoane identificabile, fără estompare",
+        "guardian": "Acord scris de la tutore (minor)",
+        "guardianBlocked": "Locație publică: nu se filmează fără acord",
+        "permit": "Permis · {place}",
+        "finish": "Ziua e gata",
+        "finished": "Ziua e gata",
+        "reopen": "Redeschide ziua",
+        "missing": "Lipsește: {items}",
+        "mark": "Marchează ziua ca gata"
+      },
+      "adr": {
+        "title": "Replici de înregistrat din nou (ADR)",
+        "noise": "Zgomot"
+      }
+    },
+    "filming": {
+      "deviceLabel": "Cu ce filmezi",
+      "presenterLabel": "Personaj",
+      "presenter": {
+        "ana": "Ana",
+        "radu": "Radu"
+      },
+      "previewError": "Previzualizarea 3D nu este disponibilă",
+      "motion": {
+        "warningsLabel": "Avertismente de cadru",
+        "warnings": {
+          "subject_off_centre": "Subiectul nu e centrat",
+          "head_out_of_band": "Capul iese din banda de sus",
+          "eis_margin": "Stabilizarea taie prea mult din cadru",
+          "rolling_shutter": "Panoramare prea rapidă"
+        }
+      },
+      "formatLabel": "Format",
+      "lensLabel": "Obiectiv",
+      "sensorLabel": "Senzor",
+      "shotLabel": "Cadru",
+      "roleLabel": "Rol",
+      "sceneDurationLabel": "Durată (secunde)",
+      "speechTime": "~{count} s de vorbit",
+      "speechTooLong": "~{count} s de vorbit, prea lung",
+      "staticCamera": "Cameră fixă",
+      "device": {
+        "phone": "Telefon",
+        "camera": "Cameră foto/video",
+        "pocket": "Cameră de buzunar",
+        "action": "Cameră de acțiune",
+        "webcam": "Webcam"
+      },
+      "phoneLens": {
+        "auto": "Automat",
+        "front": "Camera frontală",
+        "tele": "Tele"
+      },
+      "sensor": {
+        "full_frame": "Full-frame",
+        "aps_c": "APS-C",
+        "mft": "Micro 4/3",
+        "one_inch": "1 inch"
+      },
+      "shot": {
+        "direct": "Direct",
+        "close": "Aproape",
+        "three_quarter": "Semiprofil",
+        "interview": "Interviu",
+        "low": "Ușor de jos",
+        "high": "Ușor de sus",
+        "hands": "Cu mâinile",
+        "product": "Produs în mână",
+        "detail": "Detaliu",
+        "overhead": "De sus",
+        "over_shoulder": "Peste umăr",
+        "context": "Context",
+        "walk_in": "Intrare în cadru",
+        "selfie": "Selfie"
+      },
+      "role": {
+        "hook": "Hook",
+        "context": "Context",
+        "explanation": "Explicație",
+        "demonstration": "Demonstrație",
+        "proof": "Dovadă",
+        "emotion": "Emoție",
+        "cta": "Îndemn"
+      },
+      "lighting": {
+        "soft_key_left": "Lumină moale din stânga",
+        "window_right": "Fereastră în dreapta",
+        "dramatic_backlight": "Lumină din spate",
+        "flat_daylight": "Lumină de zi uniformă",
+        "product_softbox": "Softbox pe produs"
+      },
+      "emotion": {
+        "confident": "Încrezător",
+        "warm": "Cald",
+        "excited": "Entuziast",
+        "calm": "Calm",
+        "urgent": "Urgent",
+        "playful": "Jucăuș",
+        "authoritative": "Ferm"
+      }
+    },
+    "shootBrief": {
+      "title": "Filmare",
+      "timeLabel": "Ora zilei",
+      "skyLabel": "Cerul",
+      "time": {
+        "indoor": "Interior",
+        "day": "Zi",
+        "golden_morning": "Auriu dimineața",
+        "golden_evening": "Auriu seara",
+        "blue_hour": "Ora albastră",
+        "night": "Noapte"
+      },
+      "sky": {
+        "clear": "Senin",
+        "partly_cloudy": "Parțial noros",
+        "overcast": "Înnorat",
+        "rain": "Ploaie",
+        "fog": "Ceață",
+        "snow": "Zăpadă",
+        "unknown": "Nu știu încă"
+      },
+      "addLocation": "Adaugă locație",
+      "locationTitle": "Locația {count}",
+      "removeLocation": "Șterge locația",
+      "locationName": "Nume (opțional)",
+      "locationNamePlaceholder": "Ex. bucătăria",
+      "placeLabel": "Loc",
+      "place": {
+        "studio": "Studio",
+        "home": "Acasă",
+        "office": "Birou",
+        "shop_interior": "Magazin, salon, cafenea",
+        "car_parked": "Mașină parcată",
+        "public_transport": "Transport public",
+        "street": "Stradă",
+        "park": "Parc",
+        "beach": "Plajă",
+        "mountain": "Munte, traseu",
+        "rooftop": "Terasă, balcon",
+        "event_venue": "Eveniment, piață"
+      },
+      "publicLabel": "Loc public",
+      "publicChecklistLabel": "Înainte de filmare într-un loc public",
+      "publicChecklist": {
+        "permission": "Permisiune de la proprietar",
+        "consent": "Acord pentru persoanele prezentate",
+        "guardian": "Acord de la tutore"
+      },
+      "teamLabel": "Echipă",
+      "team": {
+        "0": "Solo",
+        "1": "Cu un ajutor",
+        "2": "Cu doi ajutori"
+      },
+      "presentersLabel": "Prezentatori",
+      "presenters": {
+        "1": "Unul",
+        "2": "Doi"
+      },
+      "equipmentLabel": "Echipament",
+      "equipment": {
+        "gimbal": "Gimbal",
+        "tripod": "Trepied",
+        "windscreen": "Paravânt",
+        "light_kit": "Kit de lumină",
+        "power_bank": "Baterie externă"
+      },
+      "minorLabel": "Minor în cadru",
+      "micLabel": "Microfon",
+      "mic": {
+        "phone_internal": "Telefon",
+        "lav_wired": "Lavalier cablat",
+        "lav_wireless": "Lavalier wireless",
+        "shotgun": "Shotgun",
+        "boom": "Boom"
+      },
+      "city": {
+        "bucharest": "București",
+        "cluj-napoca": "Cluj-Napoca",
+        "iasi": "Iași",
+        "timisoara": "Timișoara",
+        "constanta": "Constanța",
+        "brasov": "Brașov",
+        "sibiu": "Sibiu",
+        "oradea": "Oradea",
+        "craiova": "Craiova",
+        "galati": "Galați",
+        "ploiesti": "Ploiești"
+      },
+      "dateLabel": "Data filmării",
+      "cityLabel": "Oraș",
+      "noiseLabel": "Zgomot",
+      "noise": {
+        "quiet": "Liniștit",
+        "moderate": "Moderat",
+        "loud": "Zgomotos"
+      },
+      "crowdLabel": "Public",
+      "crowd": {
+        "none": "Nimeni",
+        "few": "Puțini",
+        "busy": "Multă lume"
+      },
+      "permitLabel": "Permis",
+      "permit": {
+        "none_needed": "Nu e nevoie",
+        "unknown": "Nu știu încă",
+        "requested": "Cerut",
+        "granted": "Obținut"
+      }
+    },
+    "motion": {
+      "title": "Mișcare",
+      "speed": "Viteză {speed} m/s",
+      "frameOk": "Cadru fără probleme",
+      "frameTitle": "Verificare cadru",
+      "backup": "Take de rezervă",
+      "rig": {
+        "tripod": "Trepied",
+        "handheld": "Mână liberă",
+        "gimbal": "Gimbal",
+        "selfie_stick": "Braț selfie",
+        "slider": "Slider",
+        "chest_mount": "Cameră pe piept",
+        "car_mount": "Suport pe mașină",
+        "fixed_stand": "Suport fix"
+      },
+      "preset": {
+        "static_tripod": "Static, pe trepied",
+        "subject_walk_fixed_camera": "Creatorul merge, camera fixă",
+        "walk_selfie": "Mers cu brațul întins",
+        "handheld_stand_drift": "Cameră ținută în mână",
+        "helper_push_in": "Apropiere de subiect",
+        "helper_pull_out": "Depărtare de subiect",
+        "helper_side_track": "Travelling lateral",
+        "helper_follow_behind": "Urmărire din spate",
+        "helper_lead": "Mers înaintea creatorului",
+        "helper_orbit": "Orbită în jurul creatorului",
+        "tripod_pan": "Panoramare pe trepied",
+        "tripod_tilt": "Înclinare pe trepied",
+        "lens_zoom": "Zoom optic",
+        "slider_dolly": "Dolly pe slider",
+        "chest_pov_walk": "Cameră de acțiune pe piept",
+        "handoff": "Predare între două persoane",
+        "whip_pan": "Panoramare rapidă",
+        "car_parked_passenger": "Mașină parcată, pasager",
+        "custom": "Mișcare personalizată"
+      },
+      "operator": {
+        "none": "Fără operator",
+        "self": "Creatorul filmează",
+        "helper": "Un ajutor",
+        "two_helpers": "Doi ajutori"
+      },
+      "step": {
+        "start": "Pornește de la marcajul {mark}",
+        "walk": "Mergi la {mark} în {seconds} s",
+        "hold": "Stai pe {mark} {seconds} s",
+        "cut": "Taie în {mark}"
+      },
+      "distance": "Distanță {metres} m",
+      "setup": "Lentilă {lens} · {seconds} s",
+      "backupSetup": "{preset} · {lens} · {seconds} s",
+      "rehearsal": "Repetiție, nu se salvează",
+      "frameAt": "{warning} la {seconds} s",
+      "reason": {
+        "equipment": "Nu se potrivește cu acest echipament"
+      }
     }
   },
   "contentCalendar": {
@@ -2103,7 +2568,8 @@
       "like": "Îmi place",
       "dislike": "Nu-mi place",
       "share": "Distribuie",
-      "you": "Tu"
+      "you": "Tu",
+      "storyMessage": "Trimite un mesaj"
     },
     "imageEditor": {
       "dragToPosition": "Trage pentru a poziționa",
@@ -2207,7 +2673,16 @@
       "dateField": "Data",
       "timeField": "Ora",
       "timeZoneField": "Fus orar · din Setări",
-      "scheduleSummary": "Se publică automat {date}, la {time} ({zone}), pe {platforms}. Fusul orar vine din Setări; îl poți schimba doar pentru această postare."
+      "scheduleSummary": "Se publică automat {date}, la {time} ({zone}), pe {platforms}. Fusul orar vine din Setări; îl poți schimba doar pentru această postare.",
+      "format": "Format",
+      "formats": {
+        "post": "Postare",
+        "story": "Story"
+      },
+      "addMusic": "Adaugă muzică în Instagram",
+      "openInstagram": "Deschide Instagram",
+      "musicError": "Fișierul nu a putut fi pregătit. Încearcă din nou.",
+      "recommendedTimes": "Ore recomandate"
     },
     "publishing": {
       "description": "Gestionează și programează postările sociale.",
@@ -2537,7 +3012,8 @@
       "mediaAuthRequired": "Sesiunea a expirat. Autentifică-te din nou.",
       "mediaTikTokUnsupported": "TikTok acceptă 1-35 de fotografii sau un singur videoclip MP4/MOV/WebM. Nu poți combina fotografii și videoclipuri.",
       "tiktokCaptionLength": "Descrierea TikTok poate avea cel mult {limit} de caractere.",
-      "tiktokPhotoTitleLength": "Titlul unei postări foto TikTok poate avea cel mult 90 de caractere."
+      "tiktokPhotoTitleLength": "Titlul unei postări foto TikTok poate avea cel mult 90 de caractere.",
+      "storyMedia": "Un story are o singură fotografie sau un videoclip de 3-60 de secunde, de cel mult 100 MB pe Instagram."
     },
     "errors": {
       "load": "Nu am putut încărca această lună. Verifică conexiunea și încearcă din nou.",
@@ -2560,6 +3036,15 @@
     "page": {
       "description": "Alege conținutul, conturile și programul de publicare.",
       "back": "Înapoi la publicare"
+    },
+    "stats": {
+      "views": "Vizualizări",
+      "reach": "Persoane",
+      "likes": "Aprecieri",
+      "comments": "Comentarii",
+      "shares": "Distribuiri",
+      "saves": "Salvări",
+      "openComments": "Vezi comentariile"
     }
   },
   "assistant": {
@@ -2743,7 +3228,23 @@
     "tiktokVideoCover": "Cadrul de copertă TikTok (secunde)",
     "tiktokVideoCoverHint": "Alege un moment din videoclip sau lasă câmpul gol pentru selecția automată TikTok.",
     "tiktokCoverInvalid": "Alege o fotografie existentă sau un cadru de copertă din durata videoclipului.",
-    "youtubeAdvancedInvalid": "Verifică etichetele și licența. Etichetele permit cel mult 500 de caractere, inclusiv separatori și ghilimele pentru etichetele cu spații."
+    "youtubeAdvancedInvalid": "Verifică etichetele și licența. Etichetele permit cel mult 500 de caractere, inclusiv separatori și ghilimele pentru etichetele cu spații.",
+    "instagramMentions": "Mențiuni",
+    "instagramMentionsInvalid": "Introdu până la 20 de utilizatori Instagram diferiți, separați prin virgulă.",
+    "music": {
+      "label": "Muzică",
+      "choose": "Alege o melodie",
+      "connect": "Conectează muzica",
+      "remove": "Scoate melodia",
+      "volume": "Volumul melodiei",
+      "videoVolume": "Volumul clipului",
+      "search": "Caută melodii sau artiști",
+      "empty": "Nicio melodie găsită",
+      "error": "Muzica nu a putut fi încărcată",
+      "retry": "Încearcă din nou",
+      "play": "Ascultă {title}",
+      "pause": "Oprește {title}"
+    }
   },
   "youtubePublishing": {
     "heading": "Încărcare pe YouTube",
@@ -3019,7 +3520,39 @@
       "project_name_invalid": "Numele trebuie să aibă între 1 și 40 de caractere.",
       "project_name_taken": "Ai deja un proiect cu acest nume.",
       "account_in_other_project": "Contul este deja conectat în alt proiect.",
-      "project_unavailable": "Proiectul nu mai este disponibil."
+      "project_unavailable": "Proiectul nu mai este disponibil.",
+      "music_account_missing": "Contul de Instagram nu este legat de o pagină de Facebook pe care o administrezi."
     }
+  },
+  "comments": {
+    "title": "Comentarii",
+    "filterLabel": "Filtrează comentariile",
+    "filters": {
+      "all": "Toate",
+      "unanswered": "Fără răspuns"
+    },
+    "refresh": "Reîncarcă",
+    "reply": "Răspunde",
+    "replyTo": "Răspunde-i lui {author}",
+    "send": "Trimite",
+    "sending": "Se trimite…",
+    "hide": "Ascunde",
+    "show": "Arată",
+    "hidden": "Ascuns",
+    "delete": "Șterge",
+    "deleteTitle": "Ștergi comentariul?",
+    "confirmDelete": "Șterge definitiv",
+    "deleting": "Se șterge…",
+    "keep": "Păstrează",
+    "untitled": "Postare fără text",
+    "unknownAuthor": "Vizitator",
+    "openPost": "Deschide postarea",
+    "empty": "Niciun comentariu",
+    "emptyUnanswered": "Ai răspuns la toate comentariile",
+    "reconnectTitle": "Reconectează {account} pentru comentarii și statistici",
+    "reconnect": "Reconectează",
+    "loadFailed": "Unele comentarii nu au putut fi încărcate",
+    "retry": "Încearcă din nou",
+    "actionFailed": "Rețeaua nu a confirmat. Încearcă din nou."
   }
 }

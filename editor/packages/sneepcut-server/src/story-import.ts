@@ -312,7 +312,12 @@ export async function importStorySources(
     if (browserProxy && browserProxy !== source.source_url) {
       remaining -= await downloadImportFile(
         options.fetcher,
-        mediaDownloadURL(source.source_url, options.mediaOrigin, options.mediaFetchOrigin, options.mediaS3Origin),
+        mediaDownloadURL(
+          source.source_url,
+          options.mediaOrigin,
+          options.mediaFetchOrigin,
+          options.mediaS3Origin,
+        ),
         join(dir, `assets/original-source-${index + 1}.mov`),
         Math.min(2 * 1024 ** 3, remaining),
       );
@@ -321,7 +326,12 @@ export async function importStorySources(
       const audioPath = `assets/audio-${index + 1}.wav`;
       remaining -= await downloadImportFile(
         options.fetcher,
-        mediaDownloadURL(source.processed_audio_url, options.mediaOrigin, options.mediaFetchOrigin, options.mediaS3Origin),
+        mediaDownloadURL(
+          source.processed_audio_url,
+          options.mediaOrigin,
+          options.mediaFetchOrigin,
+          options.mediaS3Origin,
+        ),
         join(dir, audioPath),
         Math.min(512 * 1024 ** 2, remaining),
       );

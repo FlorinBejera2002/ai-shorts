@@ -30,6 +30,8 @@ export interface CanonicalScene {
   fade_out?: number;
   /** Visual-only dissolve centered on this scene's nominal start. */
   transition_in?: number;
+  /** Brightness of an underexposed shot; 1.4 shows it 40% brighter. */
+  light?: number;
   role?: "bridge";
   parent_scene_id?: string;
 }
@@ -357,6 +359,8 @@ export function parseCanonicalComposition(value: unknown): CanonicalCompositionP
           item[field] > item.duration)
       )
         invalid("fade");
+    if (item.light !== undefined && (!finite(item.light) || item.light < 1 || item.light > 2))
+      invalid("scene light");
     scenes.push({
       id: String(item.id),
       asset_id: item.asset_id,
@@ -371,6 +375,7 @@ export function parseCanonicalComposition(value: unknown): CanonicalCompositionP
       fade_in: optionalNumber(item.fade_in),
       fade_out: optionalNumber(item.fade_out),
       transition_in: optionalNumber(item.transition_in),
+      light: optionalNumber(item.light),
       role: item.role === "bridge" ? "bridge" : undefined,
       parent_scene_id: typeof item.parent_scene_id === "string" ? item.parent_scene_id : undefined,
     });
@@ -563,24 +568,50 @@ function timing(start: number, duration: number, track: number) {
   return `class="clip" data-start="${start}" data-duration="${duration}" data-track-index="${track}"`;
 }
 /**
- * A fitted (uncropped) picture whose shape differs from the frame, e.g. 16:9 in 9:16,
- * gets a blurred, frame-filling copy of itself behind it instead of black bars.
+ * A fitted picture (the whole source or a cropped part of it) whose shape differs
+ * from the frame, e.g. 16:9 or a square in 9:16, gets a blurred, frame-filling copy
+ * of itself behind it instead of black bars.
  */
 function needsBlurFill(
   scene: CanonicalScene,
   asset: CanonicalAsset,
   plan: Pick<CanonicalCompositionPlan, "width" | "height">,
 ) {
-  if ((scene.fit ?? "contain") !== "contain" || scene.crop || scene.crop_keyframes?.length)
-    return false;
-  if (!asset.width || !asset.height) return false;
-  const ratio = asset.width / asset.height / (plan.width / plan.height);
+  if ((scene.fit ?? "contain") !== "contain" || scene.crop_keyframes?.length) return false;
+  const picture = scene.crop ?? asset;
+  if (!picture.width || !picture.height) return false;
+  const ratio = picture.width / picture.height / (plan.width / plan.height);
   return Math.abs(ratio - 1) > 0.02;
+}
+/** The centred part of the frame that a fitted crop covers without distortion. */
+function cropWindowStyle(
+  crop: CanonicalCrop,
+  plan: Pick<CanonicalCompositionPlan, "width" | "height">,
+) {
+  const ratio = crop.width / crop.height / (plan.width / plan.height);
+  const width = Math.min(100, ratio * 100);
+  const height = Math.min(100, 100 / ratio);
+  return `position:absolute;overflow:hidden;width:${width}%;height:${height}%;left:${(100 - width) / 2}%;top:${(100 - height) / 2}%`;
+}
+/** The middle of a cropped picture that covers the whole frame behind it. */
+function fillWindow(
+  crop: CanonicalCrop,
+  plan: Pick<CanonicalCompositionPlan, "width" | "height">,
+): CanonicalCrop {
+  const ratio = plan.width / plan.height;
+  const width = Math.min(crop.width, crop.height * ratio);
+  const height = width / ratio;
+  return {
+    x: crop.x + (crop.width - width) / 2,
+    y: crop.y + (crop.height - height) / 2,
+    width,
+    height,
+  };
 }
 function blurFillStyle(frameWidth: number) {
   const radius = Math.max(8, Math.round(frameWidth * 0.04));
   // The scale pushes the soft blur edge outside the frame so no dark rim shows.
-  return `object-fit:cover;filter:blur(${radius}px) brightness(0.8);transform:scale(1.12)`;
+  return `filter:blur(${radius}px) brightness(0.8);transform:scale(1.12)`;
 }
 function document(
   title: string,
@@ -726,10 +757,22 @@ export function compileCanonicalComposition(
       )
       .join("");
     const fillId = `${root}-fill`;
-    const fill = needsBlurFill(scene, asset, plan)
-      ? `<video id="${fillId}" class="clip canonical-video canonical-fill" data-label="Background" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false" ${media(scene.asset_id)} style="${blurFillStyle(plan.width)}" aria-hidden="true" muted playsinline preload="metadata"></video>`
+    const fillCrop = scene.crop && fillWindow(scene.crop, plan);
+    const fillFit = fillCrop ? cropStyle(fillCrop) : "object-fit:cover";
+    const fillArea = fillCrop
+      ? ` data-fill-crop="${[fillCrop.x / asset.width!, fillCrop.y / asset.height!, fillCrop.width / asset.width!, fillCrop.height / asset.height!].map((value) => value.toFixed(5)).join(" ")}"`
       : "";
-    const content = `${fill}<video id="${videoId}" class="clip canonical-video source-video" data-canonical-scene="${scene.id}" data-canonical-asset="${scene.asset_id}" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false" ${media(scene.asset_id)} style="${style}" muted playsinline preload="metadata"></video>${bridges}${cameraAudio}${captions.html}`;
+    const fill = needsBlurFill(scene, asset, plan)
+      ? `<video id="${fillId}" class="clip canonical-video canonical-fill" data-label="Background" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false"${fillArea} ${media(scene.asset_id)} style="${fillFit};${blurFillStyle(plan.width)}" aria-hidden="true" muted playsinline preload="metadata"></video>`
+      : "";
+    const light =
+      scene.light && plan.dynamic_range === "sdr" ? `;filter:brightness(${scene.light})` : "";
+    const picture = `<video id="${videoId}" class="clip canonical-video source-video" data-canonical-scene="${scene.id}" data-canonical-asset="${scene.asset_id}" data-start="0" data-duration="${asset.duration}" data-track-index="0" data-media-start="0" data-source-duration="${asset.duration}" data-has-audio="false" ${media(scene.asset_id)} style="${style}${light}" muted playsinline preload="metadata"></video>`;
+    const framed =
+      fill && scene.crop
+        ? `<div data-canonical-window style="${cropWindowStyle(scene.crop, plan)}">${picture}</div>`
+        : picture;
+    const content = `${fill}${framed}${bridges}${cameraAudio}${captions.html}`;
     files.set(
       `${root}.html`,
       document(
@@ -747,13 +790,13 @@ export function compileCanonicalComposition(
       `<div id="scene-${scene.id}" class="clip canonical-stage source-video" data-canonical-scene="${scene.id}" data-canonical-asset="${scene.asset_id}" data-label="${escape(asset.name)}" data-source-window data-composition-id="${root}" data-composition-src="${root}.html" data-start="${scene.start}" data-duration="${scene.duration}" data-track-index="0" data-playback-start="${scene.source_in}" data-source-duration="${asset.duration}" data-width="${plan.width}" data-height="${plan.height}"${scene.transition_in ? ` data-transition-in="${scene.transition_in}"` : ""}${scene.fade_in || scene.fade_out || bridges ? " data-transition-blocked" : ""} style="z-index:${index + 1}"></div>`,
     );
     // Fade only the picture group; independent captions and branding retain their clock.
-    const picture = [videoId, `${root}-background`, ...(fill ? [fillId] : [])]
+    const faded = [videoId, `${root}-background`, ...(fill ? [fillId] : [])]
       .map((id) => `#${id}`)
       .join(",");
     if (scene.fade_in)
-      rootAnimations += `window.__timelines["main"].fromTo("${picture}",{opacity:0},{opacity:1,duration:${scene.fade_in},ease:"none",immediateRender:false},${scene.start});`;
+      rootAnimations += `window.__timelines["main"].fromTo("${faded}",{opacity:0},{opacity:1,duration:${scene.fade_in},ease:"none",immediateRender:false},${scene.start});`;
     if (scene.fade_out)
-      rootAnimations += `window.__timelines["main"].to("${picture}",{opacity:0,duration:${scene.fade_out},ease:"none"},${scene.start + scene.duration - scene.fade_out});`;
+      rootAnimations += `window.__timelines["main"].to("${faded}",{opacity:0,duration:${scene.fade_out},ease:"none"},${scene.start + scene.duration - scene.fade_out});`;
   }
   hosts.push(...plan.audio.filter((entry) => !entry.scene_id).map((entry) => audioMarkup(entry)));
   let css = "";

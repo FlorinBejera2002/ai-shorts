@@ -1,0 +1,983 @@
+.day {
+  display: flex;
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header h1 {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -.03em;
+}
+
+.back,
+.add {
+  display: inline-flex;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--publish-pill-radius);
+  background: var(--publish-surface);
+  box-shadow: inset 0 0 0 1px var(--publish-border-strong);
+  color: var(--publish-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back {
+  width: 44px;
+  padding: 0;
+}
+
+.add {
+  padding: 0 16px;
+}
+
+.back svg {
+  width: 20px;
+  height: 20px;
+}
+
+.add svg {
+  width: 16px;
+  height: 16px;
+}
+
+.outlineButton.outlineButton {
+  background: var(--publish-surface);
+  box-shadow: inset 0 0 0 1px var(--publish-border-strong);
+}
+
+.outlineButton.outlineButton:hover:not(:disabled) {
+  background: var(--publish-inset);
+}
+
+/* Overview: scripts beside their scenes on wide screens. */
+.overview {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.scripts,
+.positions {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.script,
+.position {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-radius: var(--publish-card-radius);
+}
+
+.script {
+  gap: 10px;
+  padding: 18px;
+}
+
+.scriptHeading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.scriptHeading h2 {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.remove {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: -10px -12px -10px 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--publish-muted-text);
+  cursor: pointer;
+}
+
+.remove:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.remove svg {
+  width: 18px;
+  height: 18px;
+}
+
+.progressLabel {
+  margin: 0;
+  color: var(--publish-secondary-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--publish-border);
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--publish-border);
+}
+
+.progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--publish-primary);
+}
+
+.progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--publish-primary);
+}
+
+.scriptActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.scriptActions > * {
+  flex: 1 1 auto;
+}
+
+.start.start {
+  height: 52px;
+  font-size: 16px;
+}
+
+.position {
+  gap: 4px;
+  padding: 18px 10px 10px;
+}
+
+.position h2,
+.position h3 {
+  margin: 0 8px 6px;
+  font-size: 15px;
+}
+
+.take {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--publish-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.take:hover {
+  background: var(--publish-inset);
+}
+
+.takeText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.takeMeta {
+  overflow: hidden;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.takeLine {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.chevron {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--publish-muted-text);
+}
+
+.status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.status svg {
+  width: 18px;
+  height: 18px;
+}
+
+.status[data-filming-status='done'] {
+  color: var(--publish-success);
+}
+
+.status[data-filming-status='failed'] {
+  color: var(--publish-danger);
+}
+
+/* One scene per screen. */
+.scene {
+  display: flex;
+  min-height: calc(100dvh - 160px);
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sceneHeading {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.sceneHeading p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.counter {
+  flex: none;
+  color: var(--publish-secondary-text);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sceneBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  flex: 1;
+  align-items: start;
+  gap: 20px;
+}
+
+/* The coach stage, resized; its own rules stop at two attributes. */
+.stage.stage.stage {
+  width: 100%;
+  height: clamp(320px, 62dvh, 600px);
+  flex: none;
+}
+
+.stage.stage.stage[data-view='camera'] > div:first-child {
+  inset: 62px 14px 14px;
+}
+
+/* Without a take there is nothing to switch to, so the frame gets the room. */
+.stage.stage.stage[data-view='camera'] > div:only-child {
+  inset: 14px;
+}
+
+.video {
+  position: absolute;
+  inset: 62px 14px 14px;
+  width: calc(100% - 28px);
+  height: calc(100% - 76px);
+  object-fit: contain;
+}
+
+.guide {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.camera {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--publish-surface);
+  box-shadow: inset 0 0 0 1px var(--publish-border);
+}
+
+.camera[data-filming-moves='true'] {
+  box-shadow: inset 0 0 0 2px var(--publish-primary);
+}
+
+.camera svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+}
+
+.camera > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.camera strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.line {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.line[data-empty='true'] {
+  color: var(--publish-muted-text);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.action {
+  margin: 0;
+  color: var(--publish-secondary-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.capture {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  background: var(--publish-canvas);
+}
+
+.captureStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.captureStatus p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+}
+
+.textButton {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--publish-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.captureActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.captureActions > button {
+  height: 52px;
+  padding-inline: 22px;
+  font-size: 16px;
+}
+
+/* Sheets become centred dialogs on wide screens. */
+.options {
+  display: flex;
+  min-height: 60px;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* The app-wide switch, kept at its own size inside Scripts. */
+.option input[type='checkbox'] {
+  width: 36px;
+  height: 20px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: var(--publish-border-strong);
+}
+
+.option input[type='checkbox']:checked {
+  background-color: var(--publish-primary);
+}
+
+.option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.noOptions {
+  margin: 12px 4px;
+  color: var(--publish-secondary-text);
+}
+
+.panelDone.panelDone {
+  flex: none;
+  margin-top: 12px;
+}
+
+.panelActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (min-width: 640px) {
+  .panel.panel.panel {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: min(440px, calc(100vw - 32px));
+    max-height: min(640px, 80dvh);
+    padding: 22px;
+    border-radius: var(--publish-dialog-radius);
+    box-shadow: var(--publish-dialog-shadow);
+    translate: -50% -50%;
+  }
+
+  .panel > span[aria-hidden='true']:first-child {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .overview,
+  .sceneBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scene {
+    min-height: calc(100dvh - 96px);
+    gap: 12px;
+  }
+
+  .sceneBody {
+    gap: 14px;
+  }
+
+  .stage.stage.stage {
+    height: clamp(230px, 35dvh, 360px);
+  }
+
+  .header h1 {
+    font-size: 20px;
+  }
+
+  .captureActions > button {
+    flex: 1 1 100%;
+  }
+
+  .captureActions > button + button {
+    flex: 1 1 calc(50% - 4px);
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+}
+
+/* Before filming: gear, the place and the script's tips. */
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--publish-card-radius);
+}
+
+.checklistHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.checklistHeading h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+}
+
+.checklistCount {
+  color: var(--publish-secondary-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A check the day cannot start without; it stays black like the primary action. */
+.checklistBlocking {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--publish-selected);
+  border-radius: var(--publish-pill-radius);
+  color: var(--publish-selected);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.checklistGroup {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checklistGroup legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.checklistItem {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  color: var(--publish-text);
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+/* The app's toggle, in the scoped palette (as in the calendar consent). */
+.checklistItem input {
+  width: 36px;
+  height: 20px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: var(--publish-input-border, var(--publish-border));
+}
+
+.checklistItem input:checked {
+  background-color: var(--publish-primary);
+}
+
+.checklistItem span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.checklistItem input:checked + span {
+  color: var(--publish-muted-text);
+  text-decoration: line-through;
+}
+
+.checklistItem input:focus-visible {
+  outline: 2px solid var(--publish-primary);
+  outline-offset: 2px;
+}
+
+/* The sun's windows on the filming day, one title each. */
+.daylight {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.daylightItem {
+  padding: 6px 12px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  color: var(--publish-text);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.daylightEmpty {
+  margin: 0;
+  color: var(--publish-secondary-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Each location heads its own positions when the day films in more than one. */
+.locationGroup {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.locationHeading {
+  margin: 0 8px;
+  font-size: 16px;
+}
+
+.window {
+  color: var(--publish-secondary-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The set-up of a take whose camera moves: rig, steps and the helpers it needs. */
+.setupCard {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--publish-card-radius);
+}
+
+.setupReason,
+.setupMeta {
+  margin: 0;
+  font-size: 13px;
+}
+
+.setupReason {
+  font-weight: 600;
+}
+
+.setupMeta {
+  color: var(--publish-muted-text);
+}
+
+/* The static take to record when the moving one fails: same scene, camera on a tripod. */
+.backupTake {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+.backupTake span:first-child {
+  font-weight: 600;
+}
+
+.backupTake span:last-child {
+  color: var(--publish-muted-text);
+}
+
+/* Titles of the cards on the filming day overview. */
+.cardTitle {
+  margin: 0;
+  font-size: 17px;
+}
+
+/* The right column: the planned day above the camera positions. */
+.schedule {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The planned day: one section per day, rows in planned order, white with a border. */
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border-radius: var(--publish-card-radius);
+}
+
+.planDay {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.planDay h3 {
+  margin: 0;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.planRows {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.planTransit,
+.planScene {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  color: var(--publish-text);
+  font-size: 14px;
+}
+
+.planTransit {
+  border-style: dashed;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+}
+
+.planTime {
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.planSceneTitle {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.planMove {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.planBlocked {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.planBlocked h4 {
+  margin: 0;
+  color: var(--publish-warning-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.planBlocked ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.planReason {
+  color: var(--publish-warning-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Releases and the finish action: ticks in the checklist's style, with the warnings as text. */
+.releaseRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.releaseWarning {
+  margin: 0;
+  color: var(--publish-warning-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.finishRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.finishedMark {
+  color: var(--publish-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.missing {
+  margin: 0;
+  color: var(--publish-danger);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.checklistEstimate {
+  margin-left: auto;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The ADR list: one white row per line, with the reasons as text. */
+.adrList {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.adrRow {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+}
+
+.adrReason {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--publish-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--publish-text);
+  font-size: 12px;
+  font-style: normal;
+}
+
+/* Take checks after an upload: one row per check, with its status as text. */
+.takeChecks {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.checkNote {
+  margin: 0;
+  color: var(--publish-secondary-text);
+  font-size: 13px;
+}
+
+.checkList {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.checkItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  color: var(--publish-text);
+  font-size: 13px;
+}
+
+.checkItem em {
+  color: var(--publish-secondary-text);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.checkItem[data-check-status='warn'] em {
+  color: var(--publish-warning-text);
+}
+
+.checkItem[data-check-status='fail'] em {
+  color: var(--publish-danger);
+}

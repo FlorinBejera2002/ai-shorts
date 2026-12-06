@@ -52,7 +52,7 @@ func (p *Processor) prepareStorySpeechCatalogWithAudio(ctx context.Context, dir 
 	// Voice coverage is source evidence, independent of whether ASR words are
 	// allowed to become captions. Refresh it from the measured sidecar rather
 	// than trusting an older saved catalog's intervals.
-	asset.VoiceIntervals = nil
+	asset.VoiceIntervals, asset.UnalignedWords = nil, nil
 	preserveVoice := story.PreserveOriginalSpeech(options) && asset.HasAudio && asset.Kind != "narration" && asset.Include != "excluded"
 	clockVersion := storyDigest([]any{storyVoiceClockVersion, storyVADArguments, storyModelSignature(p.storyVADModel()), storyModelSignature(p.storyVADExecutable())})
 	asset.AnalysisVersion = storyDigest([]any{asset.AnalysisVersion, clockVersion})
@@ -307,6 +307,11 @@ func boundStorySpeechToVoice(asset story.Asset, intervals []Segment, available b
 		if !valid {
 			if asset.Kind == "narration" {
 				return asset, fmt.Errorf("narration words at %.2f–%.2f seconds need manual timing review; speech could not be uniquely aligned to measured voice intervals", candidate.In, candidate.Out)
+			}
+			for _, word := range candidate.Words {
+				if finite(word.Start) && finite(word.End) && word.End > word.Start {
+					asset.UnalignedWords = append(asset.UnalignedWords, word)
+				}
 			}
 			candidate.Text, candidate.Words, candidate.Role = "", nil, "b_roll"
 			candidate.Idea, candidate.Dependencies, candidate.TakeGroup = "", nil, ""

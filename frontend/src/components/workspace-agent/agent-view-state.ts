@@ -42,10 +42,10 @@ export function appendDictatedText(draft: string, text: string): string {
 }
 
 /**
- * Phone pages with a fixed bottom action bar (Creare, job results, the post composer) keep the
+ * Phone pages with a fixed bottom action bar (Creare, job results, the filming day, the post composer) keep the
  * launcher out of the way so it never covers their buttons; the agent stays reachable elsewhere.
  */
 export function isLauncherHiddenOnPhone(route: string): boolean {
-  return route.startsWith('/dashboard/create') || route.startsWith('/dashboard/jobs/')
+  return route.startsWith('/dashboard/create') || route.startsWith('/dashboard/script-generator/film') || route.startsWith('/dashboard/jobs/')
     || /^\/dashboard\/publish\/(?:new|[^/]+\/edit)\/?$/.test(route)
 }

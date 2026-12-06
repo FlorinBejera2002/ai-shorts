@@ -54,7 +54,7 @@ func (p *Processor) storyCaptions(ctx context.Context, dir string, request story
 		for _, entry := range version.Timeline {
 			selectedAudio = selectedAudio || entry.Audio != nil && entry.Audio.SourceID == asset.ID
 		}
-		if !selectedAudio {
+		if !selectedAudio || version.Plan.Directed && !storyCaptionsIncomplete(asset, version.Timeline) {
 			continue
 		}
 		for _, warning := range asset.Warnings {
@@ -135,6 +135,39 @@ func (p *Processor) storyCaptions(ctx context.Context, dir string, request story
 	}
 	flush()
 	return selection, nil
+}
+
+// storyCaptionsIncomplete reports whether an edit plays uncertain speech of this
+// source without its words. Doubts outside the edit do not matter to it.
+func storyCaptionsIncomplete(asset story.Asset, timeline []story.Entry) bool {
+	proofread := map[string]bool{}
+	for _, candidate := range asset.Candidates {
+		proofread[candidate.ID] = candidate.Proofread
+	}
+	for _, entry := range timeline {
+		if entry.Audio == nil || entry.Audio.SourceID != asset.ID || proofread[entry.CandidateID] {
+			continue
+		}
+		if len(asset.TranscriptProposals) == 0 {
+			return true // The source has doubts that are not tied to a phrase.
+		}
+		shift := entry.OutputIn - entry.Audio.In
+		for _, proposal := range asset.TranscriptProposals {
+			for _, word := range proposal.Words {
+				if middle := (word.Start + word.End) / 2; middle < entry.Audio.In || middle > entry.Audio.Out {
+					continue
+				}
+				shown := false
+				for _, caption := range entry.Words {
+					shown = shown || caption.Start <= word.End+shift-.001 && caption.End >= word.Start+shift+.001
+				}
+				if !shown {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 func storyCaptionPhraseID(entry story.Entry, word story.Word, phrases []storyCaptionPhrase) string {

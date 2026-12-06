@@ -53,7 +53,7 @@ func (p *Processor) storySemanticFrames(ctx context.Context, dir string, assets 
 			selectFrames[i] = "eq(n," + strconv.Itoa(frame) + ")"
 		}
 		pattern := filepath.Join(dir, fmt.Sprintf("source-%02d-%%03d.jpg", ai))
-		filter := "select='" + strings.Join(selectFrames, "+") + "',scale=w='min(480,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease"
+		filter := "select='" + strings.Join(selectFrames, "+") + "'," + pictureFilter(asset) + "scale=w='min(480,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease"
 		if err := p.ffmpeg(ctx, dir, "-i", file, "-an", "-vf", filter, "-fps_mode", "vfr", "-frames:v", strconv.Itoa(len(frames)), "-q:v", "5", pattern); err != nil {
 			return nil, nil, nil, err
 		}

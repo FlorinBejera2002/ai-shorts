@@ -41,7 +41,7 @@ type Limits struct {
 }
 
 func DefaultLimits() Limits {
-	return Limits{0, 2 << 30, 10 << 30, 900, 3600, 2, 2, 12, 2 * time.Hour, 1}
+	return Limits{0, 2 << 30, 10 << 30, 900, 3600, 1, 2, 20, 2 * time.Hour, 1}
 }
 
 type Options struct {
@@ -95,6 +95,7 @@ type Asset struct {
 	Duration                float64                  `json:"duration"`
 	Width                   int                      `json:"width"`
 	Height                  int                      `json:"height"`
+	Picture                 *Picture                 `json:"picture,omitempty"`
 	HasAudio                bool                     `json:"has_audio"`
 	VideoCodec              string                   `json:"video_codec,omitempty"`
 	AudioCodec              string                   `json:"audio_codec,omitempty"`
@@ -102,6 +103,10 @@ type Asset struct {
 	Order                   int                      `json:"order"`
 	Role                    string                   `json:"role"`
 	Include                 string                   `json:"include"` // auto, required, excluded
+	// SceneID names the script scene this source was filmed for.
+	SceneID                 string                   `json:"scene_id,omitempty"`
+	// Take describes how the scene was filmed; it is set when the source is registered with a scene.
+	Take                    *TakeMetadata            `json:"take,omitempty"`
 	ProxyKey                string                   `json:"proxy_key,omitempty"`
 	ThumbnailKey            string                   `json:"thumbnail_key,omitempty"`
 	Mapping                 TimeMap                  `json:"mapping"`
@@ -110,8 +115,28 @@ type Asset struct {
 	Candidates              []Candidate              `json:"candidates,omitempty"`
 	VoiceIntervals          []Interval               `json:"voice_intervals,omitempty"` // Measured voice activity in original source seconds, independent of transcript confidence.
 	TranscriptProposals     []TranscriptProposal     `json:"transcript_proposals,omitempty"`
-	TranscriptReviews       []TranscriptReview       `json:"transcript_reviews,omitempty"`
+	// UnalignedWords were recognised with confidence, but their phrase did not fit
+	// the measured voice exactly. They become captions only after proofreading.
+	UnalignedWords    []Word             `json:"unaligned_words,omitempty"`
+	TranscriptReviews []TranscriptReview `json:"transcript_reviews,omitempty"`
 	Warnings                []string                 `json:"warnings,omitempty"`
+}
+
+// Picture is the part of a recording, in its own pixels, that shows something;
+// the rest is black bars that were recorded into the file.
+type Picture struct {
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// VisiblePicture is the whole recording unless it carries black bars.
+func (a Asset) VisiblePicture() Picture {
+	if a.Picture != nil && a.Picture.Width > 0 && a.Picture.Height > 0 {
+		return *a.Picture
+	}
+	return Picture{Width: float64(a.Width), Height: float64(a.Height)}
 }
 
 type Word struct {
@@ -138,6 +163,8 @@ type Candidate struct {
 	VisualScore  float64       `json:"visual_score"`
 	Confidence   float64       `json:"confidence"`
 	Reason       string        `json:"reason"`
+	// Proofread words were settled by listening to the cut, not by recognition alone.
+	Proofread bool `json:"proofread,omitempty"`
 }
 
 type Block struct {
@@ -158,6 +185,12 @@ type Block struct {
 	LockText            bool      `json:"lock_text"`
 	LockOrder           bool      `json:"lock_order"`
 	LockCrop            bool      `json:"lock_crop"`
+	// Directed edits only: a crop to the output shape, and the join into this
+	// block ("cut" or "natural"; empty keeps the default treatment).
+	Framing *Framing `json:"framing,omitempty"`
+	Join    string   `json:"join,omitempty"`
+	// Light brightens an underexposed shot: 1.4 shows it 40% brighter.
+	Light float64 `json:"light,omitempty"`
 }
 
 type Plan struct {
@@ -166,6 +199,8 @@ type Plan struct {
 	Summary      string        `json:"summary"`
 	Blocks       []Block       `json:"blocks"`
 	Gaps         []string      `json:"gaps"`
+	// Directed marks an edit made by watching the footage, cut inside phrases.
+	Directed bool `json:"directed,omitempty"`
 }
 
 type Interval struct {
@@ -183,6 +218,8 @@ type Entry struct {
 	Video             Interval  `json:"video"`
 	Audio             *Interval `json:"audio,omitempty"`
 	Crop              string    `json:"crop"`
+	Framing           *Framing  `json:"framing,omitempty"`
+	Light             float64   `json:"light,omitempty"`
 	Words             []Word    `json:"words"` // Output clock; source words remain in Candidate.
 	Transition        string    `json:"transition"`
 }
@@ -220,6 +257,8 @@ type Report struct {
 	Status   string   `json:"status"`
 	Coverage Coverage `json:"coverage"`
 	Issues   []Issue  `json:"issues"`
+	// Quality is the reviewer's 1..100 craft score; zero means not scored.
+	Quality int `json:"quality,omitempty"`
 }
 
 type Output struct {

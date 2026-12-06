@@ -1,6 +1,8 @@
 'use client'
 
 import { ArrowLeftRight, Camera, Image, Lightbulb, User, Video, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import type { SceneMotion } from '@/lib/scene-motion'
 import type { CoachScene, ShootingCoachLabels } from './shooting-coach'
 import {
   cleanDialogue,
@@ -8,6 +10,7 @@ import {
   formatMeasure,
   sceneDuration
 } from './shooting-coach-utils'
+import { useMotionLabels } from './use-motion-labels'
 import styles from './shooting-coach.module.css'
 
 type DetailRow = { label: string; value: string; icon: LucideIcon }
@@ -19,7 +22,10 @@ export function ShootingCoachDetails({
   labels,
   lensReadout,
   cameraReadout,
-  lighting
+  lighting,
+  emotion,
+  sceneMotion,
+  children
 }: {
   scene: CoachScene
   index: number
@@ -27,16 +33,25 @@ export function ShootingCoachDetails({
   lensReadout: string
   cameraReadout: string
   lighting: string
+  emotion: string
+  /** The moving camera of a scene with a shoot plan; its preset replaces the free-text movement. */
+  sceneMotion: SceneMotion | null
+  /** Controls shown under the scene's plan, such as the light of a scene with a shoot plan. */
+  children?: ReactNode
 }) {
   const dialogue = cleanDialogue(scene.dialogue)
+  const motionLabels = useMotionLabels()
+  const movement = sceneMotion
+    ? motionLabels.preset(sceneMotion.motion.preset)
+    : scene.camera_movement.replace(/_/g, ' ')
   const rows: DetailRow[] = [
     { label: labels.cameraPosition, value: cameraReadout, icon: Camera },
     { label: labels.focalLength, value: lensReadout, icon: Image },
-    { label: labels.movement, value: scene.camera_movement.replace(/_/g, ' '), icon: ArrowLeftRight },
+    { label: labels.movement, value: movement, icon: ArrowLeftRight },
     { label: labels.lighting, value: lighting, icon: Lightbulb },
     {
       label: labels.performance,
-      value: (scene.voice_emotion ?? 'confident') + ' · ' + formatMeasure(scene.voice_pace ?? 1) + '×',
+      value: emotion + ' · ' + formatMeasure(scene.voice_pace ?? 1) + '×',
       icon: Video
     },
     { label: labels.creatorAction, value: scene.subject_action ?? scene.visual_description, icon: User }
@@ -67,6 +82,7 @@ export function ShootingCoachDetails({
           </div>
         ))}
       </dl>
+      {children}
     </aside>
   )
 }

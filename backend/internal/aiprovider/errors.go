@@ -88,7 +88,7 @@ func SafeFailure(err error) error {
 	if errors.As(err, &request) {
 		return &RequestError{StatusCode: request.StatusCode, LimitSource: request.LimitSource}
 	}
-	for _, known := range []error{ErrNotConfigured, ErrOutputLimit, ErrUnavailable} {
+	for _, known := range []error{ErrNotConfigured, ErrOutputLimit, ErrUnavailable, ErrMediaTimeout} {
 		if errors.Is(err, known) {
 			return known
 		}

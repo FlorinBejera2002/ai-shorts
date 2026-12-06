@@ -67,6 +67,15 @@
 .accountTile[data-provider="instagram"], .optionPlatform[data-provider="instagram"] { --platform-color: #b0306f; }
 .accountTile[data-provider="facebook"], .optionPlatform[data-provider="facebook"] { --platform-color: #1764d6; }
 .options .fieldError { padding: 0 24px 12px; }
+.options:empty { display: none; }
+.format { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+.format .optionPlatforms { margin-left: 0; }
+.storyMusic { min-height: 44px; gap: 8px; padding-inline: 20px; border-radius: var(--publish-pill-radius); background: var(--publish-surface); }
+/* Without the text field the remaining sections move up one row. */
+.form[data-caption="hidden"] .options { grid-row: 3; }
+.form[data-caption="hidden"] .scheduling { grid-row: 4; }
+.form[data-caption="hidden"] .moreOptions { grid-row: 5; }
+.form[data-caption="hidden"] [data-composer-preview] { grid-row: 1 / span 5; }
 
 .modeTabs { justify-content: flex-start; width: fit-content; min-height: 0; height: auto; gap: 0; padding: 4px; border-radius: var(--publish-pill-radius); background: transparent; box-shadow: inset 0 0 0 1px var(--publish-border); }
 .modeTab { flex: 0 1 auto; min-height: 40px; border-radius: var(--publish-pill-radius); padding: 8px 18px; font-size: 14px; font-weight: 500; color: var(--publish-secondary-text); }
@@ -78,6 +87,12 @@
 .zoneTrigger { width: 100%; height: 48px; gap: 10px; padding-inline: 14px; border: 0; border-radius: 14px; background: transparent; color: var(--publish-text); box-shadow: inset 0 0 0 1px var(--publish-border); font-size: 14px; font-weight: 500; }
 .zoneTrigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zonePopup { border: 1px solid var(--publish-border); border-radius: 16px; background: var(--publish-surface); box-shadow: var(--publish-menu-shadow); }
+.recommended > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.recommended button { min-height: 38px; border: 0; border-radius: var(--publish-pill-radius); background: transparent; padding: 0 16px; color: var(--publish-text); font-size: 14px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--publish-border); cursor: pointer; }
+.recommended button:hover:not(:disabled, [aria-pressed="true"]) { background: var(--publish-inset); }
+.recommended button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.recommended button[aria-pressed="true"] { background: var(--publish-selected); color: var(--publish-on-selected); font-weight: 600; box-shadow: none; }
+.recommended button:disabled { opacity: .5; cursor: not-allowed; }
 .scheduleSummary { color: var(--publish-muted-text); font-size: 12px; line-height: 1.5; }
 .moreOptions summary { display: flex; align-items: center; gap: 10px; width: fit-content; cursor: pointer; color: var(--publish-muted-text); list-style: none; }
 .moreOptions summary::-webkit-details-marker { display: none; }
@@ -115,6 +130,9 @@
   .form { display: flex; flex-direction: column; gap: 14px; }
   .form > * { width: 100%; }
   .primaryGroup, .planGroup { display: flex; flex-direction: column; gap: 18px; padding: 18px 16px; border-radius: 20px; background: var(--publish-surface); box-shadow: none; }
+  .form[data-caption] :is(.options, .scheduling, .moreOptions, [data-composer-preview]) { grid-row: auto; }
+  .format { margin-top: 14px; flex-wrap: nowrap; }
+  .storyMusic { width: 100%; }
   .accounts, .media, .caption, .scheduling, .options, .moreOptions { grid-row: auto; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .accounts legend, .caption label, .media h2 { margin-bottom: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--publish-muted-text); font-family: inherit; }
   .scheduling h2 { display: none; }

@@ -45,6 +45,12 @@ func (p *Processor) RenderStory(ctx context.Context, request story.Request, vers
 	if request.Options.DynamicRange == "hdr" {
 		plan.DynamicRange = "hdr"
 	}
+	var levels map[int]shotLevel
+	if version.Plan.Directed && validated.narration == nil {
+		if levels, err = p.directedShotLevels(ctx, dir, request, version.Timeline, validated.assets); err != nil {
+			return story.Output{}, err
+		}
+	}
 	occurrences := map[string]int{}
 	for i, entry := range version.Timeline {
 		source := validated.assets[entry.Video.SourceID]
@@ -67,7 +73,7 @@ func (p *Processor) RenderStory(ctx context.Context, request story.Request, vers
 		}
 		occurrences[anchor]++
 		sceneID := fmt.Sprintf("scene-%s-%d", storyDigest(anchor)[:16], occurrences[anchor])
-		scene := studioScene{ID: sceneID, AssetID: asset, Start: entry.OutputIn, Duration: entry.OutputOut - entry.OutputIn, SourceIn: entry.Video.In, Fit: "contain"}
+		scene := studioScene{ID: sceneID, AssetID: asset, Start: entry.OutputIn, Duration: entry.OutputOut - entry.OutputIn, SourceIn: entry.Video.In, Fit: "contain", Light: entry.Light}
 		if entry.Crop == "track" {
 			file, e := p.storyMaterialize(ctx, dir, source.Key)
 			if e != nil {
@@ -83,6 +89,13 @@ func (p *Processor) RenderStory(ctx context.Context, request story.Request, vers
 				scene.Fit = "cover"
 			}
 		}
+		if crop := framingCrop(entry.Framing, source, plan.Width, plan.Height, 0); crop != nil && (entry.Framing != nil || scene.Crop == nil) {
+			scene.Crop = crop
+			if framingFills(entry.Framing) {
+				scene.Fit = "cover"
+			}
+			scene.CropKeyframes = framingKeyframes(entry.Framing, source, plan.Width, plan.Height, scene.Duration)
+		}
 		if entry.Transition == "fade" && i > 0 {
 			scene.FadeIn = storyFadeSeconds
 			plan.Scenes[i-1].FadeOut = storyFadeSeconds
@@ -93,6 +106,10 @@ func (p *Processor) RenderStory(ctx context.Context, request story.Request, vers
 			key, e := effectiveStoryAudioKey(request.ID, audio, request.Options.AudioCleanup)
 			if e != nil {
 				return story.Output{}, e
+			}
+			volume := 1.0
+			if level, ok := levels[i]; ok {
+				key, volume = level.key, level.volume
 			}
 			kind := "audio"
 			if key == source.Key {
@@ -108,7 +125,7 @@ func (p *Processor) RenderStory(ctx context.Context, request story.Request, vers
 					return story.Output{}, err
 				}
 			}
-			plan.Audio = append(plan.Audio, studioAudio{ID: "audio-" + sceneID, AssetID: aid, Start: entry.OutputIn, Duration: scene.Duration, SourceIn: entry.Audio.In, Volume: 1, SceneID: scene.ID})
+			plan.Audio = append(plan.Audio, studioAudio{ID: "audio-" + sceneID, AssetID: aid, Start: entry.OutputIn, Duration: scene.Duration, SourceIn: entry.Audio.In, Volume: volume, SceneID: scene.ID})
 		}
 	}
 	transitions := make([]string, len(version.Timeline))

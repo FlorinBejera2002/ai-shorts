@@ -1,6 +1,16 @@
 import type { CoachScene } from '@/components/script/shooting-coach'
+import type { FilmingSetup } from './filming-setup'
+import type { Production } from './shoot'
 
 export type ScriptScene = CoachScene & { editor_id?: string }
+
+/**
+ * Names a scene for good, also after it moves. Scripts saved without ids fall
+ * back to the scene number they were written with, and keep it once edited.
+ */
+export function sceneKey(scene: ScriptScene) {
+  return scene.editor_id ?? `scene-${scene.scene_number}`
+}
 
 export type GeneratedScript = {
   title: string
@@ -12,6 +22,10 @@ export type GeneratedScript = {
   total_duration_seconds: number
   equipment_suggestions: string[]
   filming_tips: string[]
+  /** Absent in scripts saved before equipment could be chosen. */
+  setup?: FilmingSetup
+  /** Locations, team and equipment. Absent in scripts saved before the brief had them. */
+  production?: Production
 }
 
 export type ScriptRecord = {

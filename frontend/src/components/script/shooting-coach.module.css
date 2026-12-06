@@ -9,12 +9,55 @@
 .stage {
   position: relative;
   min-width: 0;
-  height: 520px;
+  height: 560px;
   flex: 999 1 560px;
   overflow: hidden;
   border-radius: var(--publish-card-radius);
   background: var(--script-stage, #0f172a);
   color: #fff;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* The recorded frame keeps its real proportions, clear of the controls. */
+.stage[data-view='camera'] .scene {
+  inset: 62px 14px 84px;
+}
+
+/* Rule-of-thirds guides. */
+.thirds {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(255 255 255 / 35%) 0 0) calc(100% / 3) 0 / 1px 100%,
+    linear-gradient(rgb(255 255 255 / 35%) 0 0) calc(200% / 3) 0 / 1px 100%,
+    linear-gradient(rgb(255 255 255 / 35%) 0 0) 0 calc(100% / 3) / 100% 1px,
+    linear-gradient(rgb(255 255 255 / 35%) 0 0) 0 calc(200% / 3) / 100% 1px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Sized by the frame, as text burned into the video. */
+.frameText {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  width: max-content;
+  max-width: 84%;
+  margin: 0;
+  padding: 1.4cqmax 2.5cqmax;
+  border-radius: 1.9cqmax;
+  transform: translateX(-50%);
+  background: #fff;
+  color: #152035;
+  font-size: 4.4cqmax;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .views {
@@ -25,7 +68,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 10%);
+  background: rgb(15 23 42 / 70%);
 }
 
 .views button {
@@ -71,14 +114,12 @@
   border-radius: 999px;
   background: rgb(15 23 42 / 70%);
   color: rgb(255 255 255 / 88%);
-  text-transform: capitalize;
 }
 
 .overlayText {
   background: #fff;
   color: #152035;
   font-weight: 700;
-  text-transform: none;
 }
 
 .playback {
@@ -115,6 +156,11 @@
 
 .stageButton:hover {
   background: rgb(255 255 255 / 20%);
+}
+
+.stageButton[aria-pressed='true'] {
+  background: #fff;
+  color: #152035;
 }
 
 .stageButton svg,
@@ -350,9 +396,13 @@
   }
 
   .stage {
-    height: 330px;
+    height: 440px;
     flex-basis: 100%;
     border-radius: 22px;
+  }
+
+  .stage[data-view='camera'] .scene {
+    inset: 92px 10px 72px;
   }
 
   .views {
@@ -369,7 +419,7 @@
   .readouts {
     top: 60px;
     right: 10px;
-    max-width: 60%;
+    max-width: calc(100% - 20px);
     font-size: 11px;
   }
 
@@ -457,6 +507,194 @@
   }
 
   .detail dd {
+    font-size: 13px;
+  }
+}
+
+/* Light controls in the details aside: chips from the brief, then titles only. */
+.light {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lightTitle {
+  margin: 0;
+  color: var(--publish-muted-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lightTitle:empty {
+  display: none;
+}
+
+.lightTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lightTag {
+  padding: 3px 9px;
+  border: 1px solid var(--publish-border);
+  border-radius: var(--radius-sm);
+  background: var(--publish-surface);
+  color: var(--publish-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* The sound band of a scene with a shoot plan: status first, then the reasons as tags. */
+.audio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audioStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--publish-muted-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.audioStatus strong {
+  color: var(--publish-text);
+  font-weight: 600;
+}
+
+.audioDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--publish-muted-text);
+}
+
+.audioDot[data-status='good'] {
+  background: var(--publish-success);
+}
+
+.audioDot[data-status='risky'],
+.audioDot[data-status='adr_needed'] {
+  background: var(--publish-warning);
+}
+
+/* The move of a camera that moves: its rig, preset, steps and frame check. */
+.motion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+}
+
+.motionReason {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.motionMeta {
+  margin: 0;
+  color: var(--publish-muted-text);
+  font-size: 13px;
+}
+
+.motionSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.motionSteps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--publish-muted-text);
+}
+
+.motionSteps li[data-active='true'] {
+  color: var(--publish-text);
+  font-weight: 600;
+}
+
+.motionFrame {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.motionFrameTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.motionWarnings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 0;
+  color: var(--publish-danger);
+  font-size: 13px;
+  list-style: none;
+}
+
+/* The 9:16 safe zone of the recorded frame, drawn over the camera view of a moving scene. */
+.safeZone {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  height: calc(100% - 146px);
+  aspect-ratio: 9 / 16;
+  transform: translateX(-50%);
+  border: 1px dashed rgb(255 255 255 / 60%);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+/* The step titles over the stage, outside the camera view: white on the dark stage. */
+.stageSteps {
+  position: absolute;
+  top: 62px;
+  left: 16px;
+  z-index: 1;
+  max-width: 46%;
+  margin: 0;
+  padding: 0;
+  color: rgb(255 255 255 / 70%);
+  font-size: 14px;
+  list-style: none;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+  pointer-events: none;
+}
+
+.stageSteps li {
+  display: block;
+}
+
+.stageSteps li[data-active='true'] {
+  color: #fff;
+  font-weight: 600;
+}
+
+@media (max-width: 639px) {
+  .stageSteps {
+    top: 96px;
+    left: 10px;
+    max-width: 62%;
     font-size: 13px;
   }
 }

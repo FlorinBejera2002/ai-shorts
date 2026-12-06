@@ -36,9 +36,9 @@ export type LegalDocumentCopy = {
 }
 
 const updated = {
-  en: 'Last updated: November 17, 2026',
-  ro: 'Ultima actualizare: 17 noiembrie 2026',
-  es: 'Última actualización: 17 de noviembre de 2026'
+  en: 'Last updated: December 4, 2026',
+  ro: 'Ultima actualizare: 4 decembrie 2026',
+  es: 'Última actualización: 4 de diciembre de 2026'
 } as const
 
 export const PRIVACY_COPY: Record<SiteLocale, LegalDocumentCopy> = {
@@ -132,6 +132,7 @@ export const PRIVACY_COPY: Record<SiteLocale, LegalDocumentCopy> = {
         paragraphs: [
           'When you connect Instagram, a Facebook Page, TikTok, YouTube, or another supported destination, we use the authorization and permissions you approve to identify eligible accounts and provide the requested workflow. We access only the data and actions allowed by the granted permissions and current product feature.',
           'When you choose Publish now, or deliberately save a scheduled publication, Sneep Cut sends the selected photographs, videos, carousels, captions, timing, and platform options to the destinations you selected. A scheduled post may be submitted automatically at the time you chose. We display processing and final platform status when available.',
+          "When you connect Instagram or a Facebook Page and allow it, we read the statistics of your posts (such as views, reach, likes, comments, shares and saves) to show them to you and recommend posting times. We store the latest figures with the publishing record of each post until that record is deleted. We also show the comments on your posts, with their authors' names, so you can reply to, hide or delete them. Comments are requested from the platform when you open them and are not stored by Sneep Cut. Replies, hiding and deletion happen only when you request them.",
           'Disconnecting removes the locally stored authorization and prevents new submissions through that connection. An operation already delivered to a platform may complete. Disconnecting or deleting your Sneep Cut account does not automatically remove content already published on a third-party platform. Where the platform API supports deletion and you explicitly request it, Sneep Cut may submit that deletion; otherwise you must delete the post on the platform.'
         ]
       },
@@ -291,6 +292,7 @@ export const PRIVACY_COPY: Record<SiteLocale, LegalDocumentCopy> = {
         paragraphs: [
           'Când conectezi Instagram, o Pagină Facebook, TikTok, YouTube sau altă destinație acceptată, folosim autorizarea și permisiunile aprobate de tine pentru identificarea conturilor eligibile și furnizarea fluxului solicitat. Accesăm numai datele și acțiunile permise de drepturile acordate și funcția curentă.',
           'Când alegi Publică acum ori salvezi în mod deliberat o publicare programată, Sneep Cut trimite fotografiile, videoclipurile, caruselele, descrierile, momentul și opțiunile selectate către destinațiile alese. O postare programată poate fi trimisă automat la momentul ales de tine. Afișăm starea procesării și rezultatul platformei când acestea sunt disponibile.',
+          'Când conectezi Instagram sau o Pagină Facebook și permiți acest lucru, citim statisticile postărilor tale (precum vizualizări, persoane atinse, aprecieri, comentarii, distribuiri și salvări) pentru a ți le afișa și pentru a recomanda ore de postare. Păstrăm ultimele cifre împreună cu evidența publicării fiecărei postări, până la ștergerea acelei evidențe. Afișăm și comentariile de la postările tale, cu numele autorilor, ca să le poți răspunde, ascunde sau șterge. Comentariile sunt cerute platformei când le deschizi și nu sunt stocate de Sneep Cut. Răspunsurile, ascunderea și ștergerea au loc numai la cererea ta.',
           'Deconectarea elimină autorizarea stocată local și împiedică trimiteri noi prin acea conexiune. O operațiune deja livrată platformei se poate finaliza. Deconectarea ori ștergerea contului Sneep Cut nu elimină automat conținutul deja publicat pe o platformă terță. Dacă API-ul platformei permite ștergerea și o soliciți explicit, Sneep Cut poate transmite cererea; în caz contrar, postarea trebuie ștearsă direct de pe platformă.'
         ]
       },
@@ -450,6 +452,7 @@ export const PRIVACY_COPY: Record<SiteLocale, LegalDocumentCopy> = {
         paragraphs: [
           'Cuando conectas Instagram, una Página de Facebook, TikTok, YouTube u otro destino compatible, utilizamos la autorización y los permisos que apruebas para identificar las cuentas elegibles y prestar el flujo de trabajo solicitado. Accedemos solo a los datos y acciones permitidos por los permisos concedidos y por la función actual del producto.',
           'Cuando eliges Publicar ahora, o programas deliberadamente una publicación, Sneep Cut envía las fotografías, videos, carruseles, subtítulos, la programación y las opciones de plataforma seleccionadas a los destinos que elegiste. Una publicación programada puede enviarse automáticamente en el momento que elegiste. Mostramos el estado de procesamiento y el estado final en la plataforma cuando está disponible.',
+          'Cuando conectas Instagram o una Página de Facebook y lo permites, leemos las estadísticas de tus publicaciones (como visualizaciones, alcance, me gusta, comentarios, compartidos y guardados) para mostrártelas y recomendarte horas de publicación. Conservamos las últimas cifras junto con el registro de publicación de cada una hasta que ese registro se elimina. También mostramos los comentarios de tus publicaciones, con los nombres de sus autores, para que puedas responderlos, ocultarlos o eliminarlos. Los comentarios se solicitan a la plataforma cuando los abres y Sneep Cut no los almacena. Las respuestas, la ocultación y la eliminación solo se realizan cuando tú lo solicitas.',
           'Al desconectar se elimina la autorización almacenada localmente y se impiden nuevos envíos a través de esa conexión. Una operación ya entregada a una plataforma puede completarse. Desconectar o eliminar tu cuenta de Sneep Cut no elimina automáticamente el contenido ya publicado en una plataforma de terceros. Cuando la API de la plataforma admite la eliminación y la solicitas explícitamente, Sneep Cut puede enviar esa eliminación; en caso contrario, debes eliminar la publicación en la plataforma.'
         ]
       },
@@ -610,7 +613,8 @@ export const TERMS_COPY: Record<SiteLocale, LegalDocumentCopy> = {
       {
         title: '9. Third-party services',
         paragraphs: [
-          'Authentication, payment, AI, hosting, social platforms, and other integrations are third-party services governed by their own terms. We are not responsible for their independent content, outages, account decisions, or policy enforcement. The Privacy Policy explains how data is shared when you use an integration.'
+          'Authentication, payment, AI, hosting, social platforms, and other integrations are third-party services governed by their own terms. We are not responsible for their independent content, outages, account decisions, or policy enforcement. The Privacy Policy explains how data is shared when you use an integration.',
+          'The 3D characters Ana and Radu in the Scripts preview were generated with Meshy (https://www.meshy.ai), are licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) and were modified by us.'
         ]
       },
       {
@@ -745,7 +749,8 @@ export const TERMS_COPY: Record<SiteLocale, LegalDocumentCopy> = {
       {
         title: '9. Servicii terțe',
         paragraphs: [
-          'Autentificarea, plata, AI-ul, găzduirea, platformele sociale și alte integrări sunt servicii terțe supuse propriilor termeni. Nu răspundem pentru conținutul lor independent, întreruperi, decizii privind contul ori aplicarea politicilor. Politica de confidențialitate explică transmiterea datelor când folosești o integrare.'
+          'Autentificarea, plata, AI-ul, găzduirea, platformele sociale și alte integrări sunt servicii terțe supuse propriilor termeni. Nu răspundem pentru conținutul lor independent, întreruperi, decizii privind contul ori aplicarea politicilor. Politica de confidențialitate explică transmiterea datelor când folosești o integrare.',
+          'Personajele 3D Ana și Radu din previzualizarea scenariilor au fost generate cu Meshy (https://www.meshy.ai), sunt licențiate CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) și au fost modificate de noi.'
         ]
       },
       {
@@ -880,7 +885,8 @@ export const TERMS_COPY: Record<SiteLocale, LegalDocumentCopy> = {
       {
         title: '9. Servicios de terceros',
         paragraphs: [
-          'La autenticación, los pagos, la IA, el alojamiento, las plataformas sociales y otras integraciones son servicios de terceros regidos por sus propias condiciones. No somos responsables de su contenido independiente, de sus interrupciones, de sus decisiones sobre cuentas ni de la aplicación de sus políticas. La Política de privacidad explica cómo se comparten los datos cuando usas una integración.'
+          'La autenticación, los pagos, la IA, el alojamiento, las plataformas sociales y otras integraciones son servicios de terceros regidos por sus propias condiciones. No somos responsables de su contenido independiente, de sus interrupciones, de sus decisiones sobre cuentas ni de la aplicación de sus políticas. La Política de privacidad explica cómo se comparten los datos cuando usas una integración.',
+          'Los personajes 3D Ana y Radu de la vista previa de los guiones se generaron con Meshy (https://www.meshy.ai), tienen licencia CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) y fueron modificados por nosotros.'
         ]
       },
       {

@@ -21,7 +21,7 @@ func TestReviewMediaUsesConfiguredModelWithActualModalities(t *testing.T) {
 		if payload["model"] != "google/gemini-existing" || payload["provider"].(map[string]any)["data_collection"] != "deny" {
 			t.Fatal("provider/model policy changed")
 		}
-		if payload["max_tokens"] != float64(maxOutputTokens) {
+		if payload["max_tokens"] != float64(maxMediaOutputTokens) {
 			t.Fatal("media output token reservation is not bounded")
 		}
 		parts := payload["messages"].([]any)[0].(map[string]any)["content"].([]any)

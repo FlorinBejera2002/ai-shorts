@@ -19,7 +19,7 @@ func TestStoryReadResolvesOnlyPublishedClipForStudio(t *testing.T) {
 			defer db.Close()
 			user, projectID := newID(), newID()
 			mock.ExpectQuery("SELECT id,options,status").WithArgs(projectID, user).WillReturnRows(
-				sqlmock.NewRows([]string{"id", "options", "status", "message", "current_version", "ai_calls", "stage_metrics", "outcome"}).AddRow(projectID, encoded(story.DefaultOptions()), "completed", "", 2, 0, []byte("{}"), ""),
+				sqlmock.NewRows([]string{"id", "options", "status", "message", "current_version", "ai_calls", "stage_metrics", "outcome", "script_id", "script_version"}).AddRow(projectID, encoded(story.DefaultOptions()), "completed", "", 2, 0, []byte("{}"), "", nil, nil),
 			)
 			mock.ExpectQuery("SELECT asset FROM story_assets").WithArgs(projectID).WillReturnRows(sqlmock.NewRows([]string{"asset"}))
 			// Historical serialized identities must not survive a newer publication or

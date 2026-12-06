@@ -1,0 +1,760 @@
+{
+  "about": "Shared shooting vocabulary for scripts (docs/scripts-filming-coverage-plan-2026-12-05.md, sections 2.1 to 2.5, 5 and 6.1). Every list is an allowlist: the server replaces an unknown value with its default and counts the replacement. Order matters where a list is ranked (operatorKinds, the first rig of a preset is its default). The frontend mirror is SHOOT_CATALOG in frontend/src/lib/shoot.ts, and tests/shoot.test.mjs compares the two. Keep ids stable: add new values at the end of a list and raise schemaVersion only for a breaking change. Motion limits: a zero or absent limit is not enforced. Presets cap distance and angle, rigs and presets cap speed (m/s) and pan rate (degrees per second), and privateOnly keeps a preset out of public locations.",
+  "schemaVersion": 2,
+  "defaultCity": "bucharest",
+  "cities": [
+    {
+      "id": "bucharest",
+      "lat": 44.4268,
+      "lon": 26.1025,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "cluj-napoca",
+      "lat": 46.7712,
+      "lon": 23.6236,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "iasi",
+      "lat": 47.1585,
+      "lon": 27.6014,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "timisoara",
+      "lat": 45.7489,
+      "lon": 21.2087,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "constanta",
+      "lat": 44.1733,
+      "lon": 28.6383,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "brasov",
+      "lat": 45.6427,
+      "lon": 25.5887,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "sibiu",
+      "lat": 45.7983,
+      "lon": 24.1256,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "oradea",
+      "lat": 47.0465,
+      "lon": 21.9189,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "craiova",
+      "lat": 44.3302,
+      "lon": 23.7949,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "galati",
+      "lat": 45.4353,
+      "lon": 28.008,
+      "timezone": "Europe/Bucharest"
+    },
+    {
+      "id": "ploiesti",
+      "lat": 44.9461,
+      "lon": 26.0296,
+      "timezone": "Europe/Bucharest"
+    }
+  ],
+  "sky": [
+    "clear",
+    "partly_cloudy",
+    "overcast",
+    "rain",
+    "fog",
+    "snow",
+    "unknown"
+  ],
+  "defaultSky": "unknown",
+  "maxLocations": 4,
+  "talentCounts": [
+    1,
+    2
+  ],
+  "defaultTalentCount": 1,
+  "placeGroups": {
+    "indoor": [
+      "studio",
+      "home",
+      "office",
+      "shop_interior"
+    ],
+    "vehicle": [
+      "car_parked",
+      "public_transport"
+    ],
+    "outdoor": [
+      "street",
+      "park",
+      "beach",
+      "mountain",
+      "rooftop",
+      "event_venue"
+    ]
+  },
+  "places": [
+    "studio",
+    "home",
+    "office",
+    "shop_interior",
+    "car_parked",
+    "public_transport",
+    "street",
+    "park",
+    "beach",
+    "mountain",
+    "rooftop",
+    "event_venue"
+  ],
+  "defaultPlace": "studio",
+  "permitStatus": [
+    "none_needed",
+    "unknown",
+    "requested",
+    "granted"
+  ],
+  "defaultPermitStatus": "unknown",
+  "noise": [
+    "quiet",
+    "moderate",
+    "loud"
+  ],
+  "defaultNoise": "quiet",
+  "crowd": [
+    "none",
+    "few",
+    "busy"
+  ],
+  "defaultCrowd": "none",
+  "mics": [
+    "phone_internal",
+    "lav_wired",
+    "lav_wireless",
+    "shotgun",
+    "boom"
+  ],
+  "defaultMic": "phone_internal",
+  "devices": [
+    "phone",
+    "camera",
+    "pocket",
+    "action",
+    "webcam"
+  ],
+  "defaultDevice": "phone",
+  "timesOfDay": [
+    "indoor",
+    "day",
+    "golden_morning",
+    "golden_evening",
+    "blue_hour",
+    "night"
+  ],
+  "timeOfDayByGroup": {
+    "indoor": [
+      "indoor",
+      "day"
+    ],
+    "vehicle": [
+      "day",
+      "golden_morning",
+      "golden_evening",
+      "blue_hour"
+    ],
+    "outdoor": [
+      "day",
+      "golden_morning",
+      "golden_evening",
+      "blue_hour",
+      "night"
+    ]
+  },
+  "defaultTimeOfDayByGroup": {
+    "indoor": "indoor",
+    "vehicle": "day",
+    "outdoor": "day"
+  },
+  "lightSources": [
+    "kit",
+    "window",
+    "sun_direct",
+    "sky_overcast",
+    "sky_open_shade",
+    "golden",
+    "blue",
+    "night_street",
+    "night_practical",
+    "mixed"
+  ],
+  "lightSourcesByGroup": {
+    "indoor": [
+      "kit",
+      "window",
+      "sky_overcast",
+      "sky_open_shade",
+      "night_practical",
+      "mixed"
+    ],
+    "vehicle": [
+      "window",
+      "sun_direct",
+      "sky_overcast",
+      "sky_open_shade",
+      "golden",
+      "blue",
+      "mixed"
+    ],
+    "outdoor": [
+      "kit",
+      "window",
+      "sun_direct",
+      "sky_overcast",
+      "sky_open_shade",
+      "golden",
+      "blue",
+      "night_street",
+      "night_practical",
+      "mixed"
+    ]
+  },
+  "lightByTime": {
+    "indoor": "kit",
+    "golden_morning": "golden",
+    "golden_evening": "golden",
+    "blue_hour": "blue",
+    "night": "night_street"
+  },
+  "lightBySky": {
+    "clear": "sun_direct",
+    "partly_cloudy": "sky_open_shade",
+    "overcast": "sky_overcast",
+    "rain": "sky_overcast",
+    "fog": "sky_overcast",
+    "snow": "sky_overcast",
+    "unknown": "sky_overcast"
+  },
+  "indoorDayLight": "window",
+  "lightExposures": [
+    "expose_face",
+    "expose_sky",
+    "balanced",
+    "night_lock"
+  ],
+  "exposureBySource": {
+    "kit": "balanced",
+    "window": "expose_face",
+    "sun_direct": "expose_face",
+    "sky_overcast": "balanced",
+    "sky_open_shade": "balanced",
+    "golden": "expose_face",
+    "blue": "balanced",
+    "night_street": "night_lock",
+    "night_practical": "night_lock",
+    "mixed": "balanced"
+  },
+  "legacyLighting": {
+    "soft_key_left": "kit",
+    "window_right": "window",
+    "dramatic_backlight": "kit",
+    "flat_daylight": "sky_overcast",
+    "product_softbox": "kit"
+  },
+  "defaults": {
+    "lighting": "soft_key_left",
+    "voiceEmotion": "confident",
+    "lens": "auto",
+    "lensMm": 35,
+    "audioCapture": "live_sync",
+    "wind": "none",
+    "bystanders": "none",
+    "coverage": "main",
+    "stabilisation": "none",
+    "side": "right"
+  },
+  "voiceEmotions": [
+    "confident",
+    "warm",
+    "excited",
+    "calm",
+    "urgent",
+    "playful",
+    "authoritative"
+  ],
+  "rigs": [
+    "tripod",
+    "handheld",
+    "gimbal",
+    "selfie_stick",
+    "slider",
+    "chest_mount",
+    "car_mount",
+    "fixed_stand"
+  ],
+  "operatorKinds": [
+    "none",
+    "self",
+    "helper",
+    "two_helpers"
+  ],
+  "operatorHelpers": {
+    "none": 0,
+    "self": 0,
+    "helper": 1,
+    "two_helpers": 2
+  },
+  "stabilisation": [
+    "none",
+    "eis",
+    "gimbal",
+    "mechanical"
+  ],
+  "phoneLenses": [
+    "auto",
+    "front",
+    "0.5x",
+    "1x",
+    "2x",
+    "tele"
+  ],
+  "focalLengths": [
+    10,
+    12,
+    16,
+    20,
+    24,
+    28,
+    35,
+    50,
+    70,
+    85,
+    100,
+    135
+  ],
+  "audioCaptures": [
+    "live_sync",
+    "live_backup",
+    "voice_over",
+    "adr_pickup",
+    "music_only"
+  ],
+  "wind": [
+    "none",
+    "low",
+    "high"
+  ],
+  "audioNoise": [
+    "quiet",
+    "ambient",
+    "busy"
+  ],
+  "audioNoiseByLocationNoise": {
+    "quiet": "quiet",
+    "moderate": "ambient",
+    "loud": "busy"
+  },
+  "bystanders": [
+    "none",
+    "incidental",
+    "featured"
+  ],
+  "coverage": [
+    "establishing",
+    "main",
+    "insert",
+    "detail",
+    "reaction",
+    "cutaway"
+  ],
+  "hazards": [
+    "traffic",
+    "water",
+    "height",
+    "heat",
+    "cold",
+    "low_light",
+    "animals",
+    "none"
+  ],
+  "hazardsForModel": [
+    "none",
+    "heat",
+    "cold",
+    "low_light",
+    "animals"
+  ],
+  "sides": [
+    "left",
+    "right"
+  ],
+  "motionLimits": {
+    "distance_m": [
+      0,
+      6
+    ],
+    "angle_deg": [
+      0,
+      180
+    ]
+  },
+  "keyframeLimit": 240,
+  "keyframeFields": {
+    "t": [
+      0,
+      12
+    ],
+    "camera_x": [
+      -6,
+      6
+    ],
+    "camera_z": [
+      -6,
+      6
+    ],
+    "camera_height": [
+      0.4,
+      2.6
+    ],
+    "camera_yaw": [
+      -180,
+      180
+    ],
+    "camera_pitch": [
+      -90,
+      90
+    ],
+    "subject_x": [
+      -6,
+      6
+    ],
+    "subject_z": [
+      -6,
+      6
+    ]
+  },
+  "rigLimits": {
+    "tripod": {
+      "maxAngleDegPerS": 30
+    },
+    "handheld": {
+      "maxSpeedMps": 1
+    },
+    "gimbal": {
+      "maxSpeedMps": 1.5,
+      "maxAngleDegPerS": 60
+    },
+    "selfie_stick": {
+      "maxSpeedMps": 0.9
+    },
+    "slider": {
+      "maxSpeedMps": 0.3
+    },
+    "chest_mount": {
+      "maxSpeedMps": 1.2
+    }
+  },
+  "presets": {
+    "static_tripod": {
+      "operator": "none",
+      "rigs": [
+        "tripod",
+        "fixed_stand"
+      ],
+      "groups": [
+        "indoor",
+        "vehicle",
+        "outdoor"
+      ]
+    },
+    "subject_walk_fixed_camera": {
+      "operator": "self",
+      "rigs": [
+        "tripod"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "minDistanceM": 2,
+        "maxDistanceM": 4,
+        "maxSpeedMps": 1.6
+      }
+    },
+    "walk_selfie": {
+      "operator": "self",
+      "rigs": [
+        "selfie_stick",
+        "handheld"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "maxSpeedMps": 0.9
+      }
+    },
+    "handheld_stand_drift": {
+      "operator": "self",
+      "rigs": [
+        "handheld"
+      ],
+      "groups": [
+        "indoor",
+        "vehicle",
+        "outdoor"
+      ]
+    },
+    "helper_push_in": {
+      "operator": "helper",
+      "rigs": [
+        "handheld",
+        "gimbal",
+        "slider"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "minDistanceM": 1.5,
+        "maxDistanceM": 3,
+        "minDurationS": 3,
+        "maxDurationS": 6
+      }
+    },
+    "helper_pull_out": {
+      "operator": "helper",
+      "rigs": [
+        "handheld",
+        "gimbal",
+        "slider"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "minDistanceM": 1.5,
+        "maxDistanceM": 3,
+        "minDurationS": 3,
+        "maxDurationS": 6
+      }
+    },
+    "helper_side_track": {
+      "operator": "helper",
+      "rigs": [
+        "handheld",
+        "gimbal",
+        "slider"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "minDistanceM": 2,
+        "maxDistanceM": 3
+      }
+    },
+    "helper_follow_behind": {
+      "operator": "helper",
+      "rigs": [
+        "handheld",
+        "gimbal"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "minDistanceM": 2.5,
+        "maxDistanceM": 3
+      }
+    },
+    "helper_lead": {
+      "operator": "helper",
+      "rigs": [
+        "handheld",
+        "gimbal"
+      ],
+      "groups": [],
+      "places": [
+        "studio",
+        "home",
+        "office"
+      ],
+      "limits": {
+        "privateOnly": true
+      }
+    },
+    "helper_orbit": {
+      "operator": "helper",
+      "rigs": [
+        "handheld",
+        "gimbal"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "minDistanceM": 2,
+        "maxDistanceM": 3,
+        "minAngleDeg": 60,
+        "maxAngleDeg": 180
+      }
+    },
+    "tripod_pan": {
+      "operator": "helper",
+      "rigs": [
+        "tripod"
+      ],
+      "groups": [
+        "indoor",
+        "vehicle",
+        "outdoor"
+      ],
+      "limits": {
+        "minAngleDeg": 15,
+        "maxAngleDeg": 30,
+        "maxAngleDegPerS": 30
+      }
+    },
+    "tripod_tilt": {
+      "operator": "helper",
+      "rigs": [
+        "tripod"
+      ],
+      "groups": [
+        "indoor",
+        "vehicle",
+        "outdoor"
+      ],
+      "limits": {
+        "minAngleDeg": 15,
+        "maxAngleDeg": 30,
+        "maxAngleDegPerS": 20
+      }
+    },
+    "lens_zoom": {
+      "operator": "helper",
+      "rigs": [
+        "tripod",
+        "handheld"
+      ],
+      "groups": [
+        "indoor",
+        "vehicle",
+        "outdoor"
+      ]
+    },
+    "slider_dolly": {
+      "operator": "helper",
+      "rigs": [
+        "slider"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ]
+    },
+    "chest_pov_walk": {
+      "operator": "self",
+      "rigs": [
+        "chest_mount"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "minDistanceM": 2,
+        "maxDistanceM": 2,
+        "maxSpeedMps": 1.2
+      }
+    },
+    "handoff": {
+      "operator": "two_helpers",
+      "rigs": [
+        "handheld"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ]
+    },
+    "whip_pan": {
+      "operator": "self",
+      "rigs": [
+        "gimbal",
+        "chest_mount"
+      ],
+      "groups": [
+        "indoor",
+        "outdoor"
+      ],
+      "limits": {
+        "maxAngleDegPerS": 200
+      },
+      "optIn": true
+    },
+    "car_parked_passenger": {
+      "operator": "none",
+      "rigs": [
+        "car_mount"
+      ],
+      "groups": [],
+      "places": [
+        "car_parked"
+      ]
+    },
+    "custom": {
+      "operator": "none",
+      "rigs": [
+        "tripod",
+        "handheld",
+        "gimbal",
+        "selfie_stick",
+        "slider",
+        "chest_mount",
+        "car_mount",
+        "fixed_stand"
+      ],
+      "groups": [
+        "indoor",
+        "vehicle",
+        "outdoor"
+      ],
+      "keyframes": true
+    }
+  },
+  "presetFallback": {
+    "carParked": "car_parked_passenger",
+    "default": "static_tripod"
+  },
+  "selfiePresets": [
+    "walk_selfie"
+  ],
+  "selfieRigs": [
+    "selfie_stick"
+  ],
+  "defaultOperators": {
+    "solo": true,
+    "helperCount": 0
+  }
+}

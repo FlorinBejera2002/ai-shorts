@@ -27,11 +27,10 @@ const {
   applyCameraMovement,
   buildCameraVisualization,
   createCameraPose,
-  lensToHorizontalFov,
+  lensYawOf,
   normalizeCameraScene,
   projectCameraSceneAtElapsed,
-  projectPoint,
-  verticalFovForAspect
+  projectToFrame
 } = await loadTypeScriptModule('../src/lib/camera-visualization.ts')
 
 test('normalizes malformed values into the supported camera envelope', () => {
@@ -39,7 +38,7 @@ test('normalizes malformed values into the supported camera envelope', () => {
     normalizeCameraScene({
       camera_height: Number.POSITIVE_INFINITY,
       camera_distance: -12,
-      camera_yaw: 200,
+      camera_yaw: 400,
       camera_pitch: -90,
       lens_mm: 57,
       subject_position: [20, -4, 'not-a-number'],
@@ -47,18 +46,27 @@ test('normalizes malformed values into the supported camera envelope', () => {
     }),
     {
       cameraHeight: 1.55,
-      cameraDistance: 0.5,
-      cameraYaw: 45,
+      cameraLateralOffset: 0,
+      cameraDistance: 0,
+      cameraYaw: 360,
       cameraPitch: -25,
-      lensMm: 50,
+      lensMm: 57,
       subjectPosition: { x: 3, y: 0, z: 0 },
       cameraMovement: 'Static',
       cameraMovementType: 'static',
       cameraMovementDirection: 'none',
       lighting: 'soft_key_left',
+      lightSource: undefined,
       cameraPanOffset: 0,
       cameraTiltOffset: 0,
-      lensScale: 1
+      lensScale: 1,
+      aimOffset: { x: 0, y: 1.38, z: 0 },
+      frameHeightMm: 20.25,
+      frameAspect: 16 / 9,
+      subjectAdvance: 0,
+      pose: 'rest',
+      device: 'phone',
+      presenter: 'ana'
     }
   )
   assert.equal(
@@ -67,16 +75,15 @@ test('normalizes malformed values into the supported camera envelope', () => {
   )
 })
 
-test('derives physically consistent fields of view from equivalent focal length', () => {
-  const wide = lensToHorizontalFov(24)
-  const normal = lensToHorizontalFov(35)
-  const telephoto = lensToHorizontalFov(70)
+test('derives the field of view from the focal length and the frame proportions', () => {
+  const fov = (lens_mm, frame) =>
+    buildCameraVisualization({ lens_mm, ...frame }).horizontalFov
+  const landscape = { frame_height_mm: 20.25, frame_aspect: 16 / 9 }
+  const portrait = { frame_height_mm: 36, frame_aspect: 9 / 16 }
 
-  assert.ok(wide > normal)
-  assert.ok(normal > telephoto)
-  assert.ok(Math.abs(wide - 73.74) < 0.1)
-  assert.ok(Math.abs(telephoto - 28.84) < 0.1)
-  assert.ok(verticalFovForAspect(normal, 16 / 9) < normal)
+  assert.ok(Math.abs(fov(24, landscape) - 73.74) < 0.1)
+  assert.ok(Math.abs(fov(70, landscape) - 28.84) < 0.1)
+  assert.ok(fov(35, portrait) < fov(35, landscape))
 })
 
 test('places the camera deterministically around the supplied subject', () => {
@@ -95,119 +102,37 @@ test('places the camera deterministically around the supplied subject', () => {
 })
 
 test('projects the aim point to frame centre and makes pitch observable', () => {
-  const viewport = { width: 720, height: 420 }
-  const level = createCameraPose({
-    camera_pitch: 0,
-    subject_position: [0.4, 0, 0.7]
-  })
-  const centred = projectPoint(level.aimPoint, level, viewport, 54)
+  const aim = (camera_pitch) => {
+    const visualization = buildCameraVisualization({
+      camera_pitch,
+      subject_position: [0.4, 0, 0.7]
+    })
+    return projectToFrame(visualization.camera.aimPoint, visualization)
+  }
 
-  assert.ok(Math.abs(centred.x - viewport.width / 2) < 1e-8)
-  assert.ok(Math.abs(centred.y - viewport.height / 2) < 1e-8)
-
-  const pitched = createCameraPose({
-    camera_pitch: 12,
-    subject_position: [0.4, 0, 0.7]
-  })
-  const shifted = projectPoint(pitched.aimPoint, pitched, viewport, 54)
-  assert.ok(Math.abs(shifted.y - viewport.height / 2) > 20)
+  assert.ok(Math.abs(aim(0).x - 0.5) < 1e-8)
+  assert.ok(Math.abs(aim(0).y - 0.5) < 1e-8)
+  assert.ok(Math.abs(aim(12).y - 0.5) > 0.05)
 })
 
-test('lens choice changes camera POV framing and frustum geometry', () => {
-  const wide = buildCameraVisualization({ lens_mm: 24 }, 'camera')
-  const telephoto = buildCameraVisualization({ lens_mm: 70 }, 'camera')
-  assert.ok(telephoto.subject.headRadius > wide.subject.headRadius)
-
-  const widePlan = buildCameraVisualization({ lens_mm: 24 }, 'top')
-  const telephotoPlan = buildCameraVisualization({ lens_mm: 70 }, 'top')
-  const segmentSpread = (visualization) => {
-    const points = visualization.frustumLines.flatMap((line) => [
-      line.from.x,
-      line.to.x
-    ])
-    return Math.max(...points) - Math.min(...points)
-  }
-  assert.ok(segmentSpread(widePlan) > segmentSpread(telephotoPlan))
-
-  const closeRadii = [24, 35, 50, 70].map(
-    (lens) =>
-      buildCameraVisualization(
-        { lens_mm: lens, camera_distance: 0.5 },
-        'camera'
-      ).subject.headRadius
-  )
-  assert.ok(
-    closeRadii.every(
-      (radius, index) => index === 0 || radius > closeRadii[index - 1]
+test('a longer lens makes the person larger in the frame', () => {
+  const heights = [24, 35, 50, 70].map((lens_mm) => {
+    const visualization = buildCameraVisualization({ lens_mm })
+    return (
+      projectToFrame({ x: 0, y: 1, z: 0 }, visualization).y -
+      projectToFrame({ x: 0, y: 1.5, z: 0 }, visualization).y
     )
-  )
+  })
+  assert.ok(heights.every((height, index) => index === 0 || height > heights[index - 1]))
 })
 
-test('director, plan and camera projections are finite and distinct', () => {
-  const input = {
-    camera_height: 1.4,
-    camera_distance: 2.4,
-    camera_yaw: -28,
-    camera_pitch: 8,
-    lens_mm: 35,
-    subject_position: [0.7, 0, 1.1],
-    lighting: 'window_right'
-  }
-  const director = buildCameraVisualization(input, 'director')
-  const camera = buildCameraVisualization(input, 'camera')
-  const top = buildCameraVisualization(input, 'top')
-
-  for (const visualization of [director, camera, top]) {
-    for (const line of [
-      ...visualization.floorLines,
-      ...visualization.studioLines,
-      ...visualization.stageLines
-    ]) {
-      assert.ok(Number.isFinite(line.from.x))
-      assert.ok(Number.isFinite(line.from.y))
-      assert.ok(Number.isFinite(line.to.x))
-      assert.ok(Number.isFinite(line.to.y))
-      assert.equal(line.from.visible, true)
-      assert.equal(line.to.visible, true)
-    }
-  }
-
-  assert.notDeepEqual(
-    [director.subject.ground.x, director.subject.ground.y],
-    [top.subject.ground.x, top.subject.ground.y]
-  )
-  assert.equal(camera.frustumLines.length, 0)
-  assert.ok(director.frustumLines.length > 0)
-})
-
-test('studio observer centres the setup and keeps the real recording camera pose', () => {
-  const studio = buildCameraVisualization({}, 'director')
-  const centre = studio.width / 2
-  const rigPoints = studio.cameraRig.body.points
-  const rigCentre = rigPoints.reduce((sum, point) => sum + point.x, 0) / rigPoints.length
-  assert.ok(Math.abs(studio.subject.head.x - centre) < 1e-8)
-  assert.ok(Math.abs(studio.subject.ground.x - centre) < 1e-8)
-  assert.ok(Math.abs(rigCentre - centre) < 1e-8)
-  assert.ok(studio.subject.head.y > studio.height * 0.15)
-  assert.ok(studio.subject.head.y < studio.height * 0.5)
-  assert.ok(studio.subject.ground.y > studio.height * 0.5)
-  assert.ok(studio.subject.ground.y < studio.height * 0.85)
-  assert.ok(rigPoints.every(point => point.visible && point.x > 0 && point.x < studio.width))
-
-  const inputs = [
-    {},
-    { camera_height: 0.4, camera_distance: 0.5, camera_yaw: -45, subject_position: [-3, 0, -3] },
-    { camera_height: 2.6, camera_distance: 6, camera_yaw: 45, subject_position: [3, 2.5, 5] }
-  ]
-  for (const input of inputs) {
-    const visualization = buildCameraVisualization(input, 'director')
-    assert.deepEqual(visualization.camera, createCameraPose(input))
-    for (const segment of [...visualization.floorLines, ...visualization.studioLines]) {
-      assert.ok([segment.from.x, segment.from.y, segment.to.x, segment.to.y].every(Number.isFinite))
-    }
-    assert.deepEqual(buildCameraVisualization(input, 'camera').camera, visualization.camera)
-    assert.deepEqual(buildCameraVisualization(input, 'top').camera, visualization.camera)
-  }
+test('the main light stands on the side named by the scene', () => {
+  const light = (lighting) =>
+    buildCameraVisualization({ lighting, subject_position: [1, 0, 2] }).light.position
+  assert.ok(light('soft_key_left').x < 1)
+  assert.ok(light('window_right').x > 1)
+  assert.ok(light('soft_key_left').z < 2)
+  assert.ok(light('backlight').z > 2, 'behind the person')
 })
 
 test('canonical camera movement uses repeatable geometry without mutating the source', () => {
@@ -280,8 +205,8 @@ test('canonical camera movement uses repeatable geometry without mutating the so
   )
   assert.equal(zoomed.camera_distance, source.camera_distance)
   assert.ok(
-    buildCameraVisualization(zoomed, 'camera').horizontalFov <
-      buildCameraVisualization(source, 'camera').horizontalFov
+    buildCameraVisualization(zoomed).horizontalFov <
+      buildCameraVisualization(source).horizontalFov
   )
 })
 
@@ -468,4 +393,67 @@ test('elapsed projection preserves paused progress and the completed end pose', 
   assert.deepEqual(stillPaused, paused)
   assert.equal(ended.camera_pan_offset, 8)
   assert.deepEqual(afterEnd, ended)
+})
+
+test('every legacy lighting token places its key light on the side it names', () => {
+  const sideOf = (lighting) =>
+    buildCameraVisualization({ lighting, subject_position: [0, 0, 0] }).light.position
+  assert.ok(sideOf('product_softbox').x < 0, 'the product softbox is the left key light')
+  assert.ok(sideOf('dramatic_backlight').z > 0, 'the backlight stands behind the person')
+  assert.ok(sideOf('flat_daylight').z < -2, 'flat daylight comes from the front')
+  assert.ok(sideOf('window_right').x > 0, 'the window is on the right')
+})
+
+test('every shoot light source places its light explicitly, not on the default left side', () => {
+  const positionOf = (light_source) =>
+    buildCameraVisualization({ light_source, lighting: 'soft_key_left', subject_position: [0, 0, 0] }).light.position
+  assert.ok(positionOf('kit').x < 0, 'the kit light is the left key light')
+  assert.ok(positionOf('window').x > 0, 'the window is on the right')
+  assert.ok(positionOf('sun_direct').y > 3, 'a high sun lights from above')
+  assert.ok(positionOf('golden').z > 0, 'the low golden sun lights from behind')
+  assert.ok(positionOf('blue').z < -2, 'blue hour is diffuse, from the front')
+  assert.ok(positionOf('sky_overcast').z < -2, 'overcast is diffuse, from the front')
+  assert.ok(positionOf('sky_open_shade').z < -2, 'open shade is diffuse, from the front')
+  assert.ok(positionOf('night_street').x < 0, 'a street lamp is on the left')
+  assert.ok(positionOf('night_practical').x < 0, 'a practical lamp is on the left')
+  assert.ok(positionOf('mixed').x < 0, 'a mixed set falls back to the kit side')
+})
+
+test('a legacy script without a shoot plan keeps its side, even when its text is a source name', () => {
+  const positionOf = (lighting) =>
+    buildCameraVisualization({ lighting, subject_position: [0, 0, 0] }).light.position
+  assert.deepEqual(positionOf('window'), positionOf('soft_key_left'), 'window is only a source for shoot plans')
+  assert.deepEqual(positionOf('blue'), positionOf('soft_key_left'), 'blue is only a source for shoot plans')
+})
+
+test('the shoot plan light source wins over the legacy lighting text of the same scene', () => {
+  const positionOf = (light_source) =>
+    buildCameraVisualization({ light_source, lighting: 'dramatic_backlight', subject_position: [0, 0, 0] }).light.position
+  assert.ok(positionOf('window').x > 0, 'the plan puts the window on the right')
+  assert.ok(positionOf('golden').z > 0, 'the plan puts the golden sun behind')
+})
+
+test('the lens yaw follows the pan the stage draws, not only the static shot', () => {
+  const panned = createCameraPose({ camera_yaw: 30, camera_pan_offset: 20 })
+  const still = createCameraPose({ camera_yaw: 30 })
+  assert.ok(Math.abs(lensYawOf(still.forward) - 30) < 0.01)
+  assert.ok(Math.abs(Math.abs(lensYawOf(panned.forward) - lensYawOf(still.forward)) - 20) < 0.01)
+})
+
+test('a free-text lighting keeps the left key light unless its words name another side', () => {
+  const positionOf = (lighting) =>
+    buildCameraVisualization({ lighting, subject_position: [0, 0, 0] }).light.position
+  assert.deepEqual(positionOf('golden hour'), positionOf('soft_key_left'))
+  assert.ok(positionOf('light from the back window').z > 0)
+})
+
+test('a track on a shoot plan slides the camera along its right while the aim stays on the subject', () => {
+  const base = { camera_height: 1.55, camera_distance: 1.8, camera_yaw: 0, camera_pitch: 0, lens_mm: 35, subject_position: [0, 0, 0] }
+  const still = buildCameraVisualization(base)
+  const tracked = buildCameraVisualization(
+    applyCameraMovement({ ...base, camera_movement_type: 'track', camera_movement_direction: 'right', track_moves_camera: true }, 1)
+  )
+  assert.ok(tracked.camera.position.x > still.camera.position.x, 'the camera moves right')
+  assert.deepEqual(tracked.camera.aimPoint, still.camera.aimPoint)
+  assert.ok(Math.abs(tracked.scene.subjectPosition.x) < 1e-9, 'the subject does not move')
 })

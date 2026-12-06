@@ -99,3 +99,13 @@ func (c *capturedProvider) MediaModelIdentity() string {
 	}
 	return "evaluation-provider"
 }
+
+// Transcribe keeps hosted speech recognition available behind the capture.
+// Transcripts are already saved with each analyzed source.
+func (c *capturedProvider) Transcribe(ctx context.Context, audio []byte, format, language string) (aiprovider.Transcript, error) {
+	transcriber, ok := c.Generator.(aiprovider.Transcriber)
+	if !ok {
+		return aiprovider.Transcript{}, errors.New("configured evaluation provider cannot transcribe")
+	}
+	return transcriber.Transcribe(ctx, audio, format, language)
+}

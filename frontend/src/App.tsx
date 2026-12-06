@@ -2,9 +2,11 @@ import ActivatePage from '@/app/[locale]/activate/page'
 import CreatePage from '@/app/[locale]/dashboard/create/page'
 import JobProgressPage from '@/app/[locale]/dashboard/jobs/[id]/page'
 import EditPostPage from '@/app/[locale]/dashboard/publish/[id]/edit/page'
+import PublishCommentsPage from '@/app/[locale]/dashboard/publish/comments/page'
 import NewPostPage from '@/app/[locale]/dashboard/publish/new/page'
 import DashboardPage from '@/app/[locale]/dashboard/page'
 import ScriptGeneratorPage from '@/app/[locale]/dashboard/script-generator/page'
+import FilmingDayPage from '@/app/[locale]/dashboard/script-generator/film/page'
 import { StudioRoute } from './pages/studio-route'
 import { StudioSessionRoute } from './pages/studio-session-route'
 import BrandEditor from '@/components/dashboard/views/brand'
@@ -88,10 +90,12 @@ function ApplicationRoutes({ locale }: { locale: AppLocale }) {
         <Route path="history" element={<LegacyDashboardRedirect page="projectsLegacy" />} />
         <Route path="calendar" element={<CalendarRoute />} />
         <Route path="publish" element={<PublishRoute />} />
+        <Route path="publish/comments" element={<PublishCommentsPage />} />
         <Route path="publish/new" element={<NewPostPage />} />
         <Route path="publish/:id/edit" element={<EditPostPage />} />
         <Route path="create" element={<CreatePage />} />
         <Route path="script-generator" element={<ScriptGeneratorPage />} />
+        <Route path="script-generator/film" element={<FilmingDayPage />} />
         <Route path="studio" element={<StudioRoute />} />
         <Route path="settings" element={<SettingsRoute />} />
         <Route path="feedback" element={<FeedbackPage />} />

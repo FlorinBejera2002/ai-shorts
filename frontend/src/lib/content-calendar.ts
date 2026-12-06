@@ -27,7 +27,20 @@ export type PublishingDestinationStatus =
   | 'unknown'
   | 'cancelled'
 
+/** Figures a network reported; a missing one is unknown, not zero. */
+export type PublishingStats = {
+  views?: number
+  reach?: number
+  likes?: number
+  comments?: number
+  shares?: number
+  saves?: number
+}
+
 export type PublishingDestination = {
+  id?: string
+  accountId?: string
+  stats?: PublishingStats
   provider: ContentPlatform
   accountName: string
   status: PublishingDestinationStatus
@@ -99,9 +112,21 @@ export type YouTubePublishingOptions = {
   embeddable?: boolean
 }
 
+/** A track from Instagram's audio library, with volumes from 1 to 100. */
+export type InstagramMusic = {
+  id: string
+  title: string
+  artist?: string
+  volume: number
+  videoVolume: number
+}
+
 export type InstagramPublishingOptions = {
-  commentEnabled: boolean
-  shareToFeed: boolean
+  format?: 'story'
+  /** Accounts mentioned on a story; feed photos use positioned user tags. */
+  mentions?: string[]
+  commentEnabled?: boolean
+  shareToFeed?: boolean
   locationId?: string
   collaborators?: string[]
   coverReference?: string
@@ -109,9 +134,11 @@ export type InstagramPublishingOptions = {
   audioName?: string
   isAiGenerated?: boolean
   trialReel?: 'MANUAL' | 'SS_PERFORMANCE'
+  music?: InstagramMusic
 }
 
 export type FacebookPublishingOptions = {
+  format?: 'story'
   placeId?: string
   reelTitle?: string
   isAiGenerated?: boolean
@@ -196,6 +223,8 @@ const MEDIA_FIELDS = new Set([
 ])
 const IMAGE_CROP_RATIOS = new Set(['1:1', '4:5', '1.91:1'])
 const INSTAGRAM_FIELDS = new Set([
+  'format',
+  'mentions',
   'commentEnabled',
   'shareToFeed',
   'locationId',
@@ -209,7 +238,7 @@ const INSTAGRAM_FIELDS = new Set([
 const INSTAGRAM_BOOLEAN_FIELDS = [
   'commentEnabled', 'shareToFeed', 'isAiGenerated'
 ] as const
-const FACEBOOK_FIELDS = new Set(['placeId', 'reelTitle', 'isAiGenerated'])
+const FACEBOOK_FIELDS = new Set(['format', 'placeId', 'reelTitle', 'isAiGenerated'])
 const TIKTOK_BOOLEAN_FIELDS = [
   'disableComment',
   'disableDuet',
@@ -307,6 +336,11 @@ function isInstagramPublishingOptions(value: unknown) {
   if (!INSTAGRAM_BOOLEAN_FIELDS.every(key =>
     value[key] === undefined || typeof value[key] === 'boolean'
   )) return false
+  if (value.format !== undefined && value.format !== 'story') return false
+  if (
+    value.mentions !== undefined &&
+    (!Array.isArray(value.mentions) || value.mentions.length > 20 || !value.mentions.every(isInstagramUsername))
+  ) return false
   if (
     value.locationId !== undefined &&
     (typeof value.locationId !== 'string' || !/^\d{1,64}$/.test(value.locationId))
@@ -343,6 +377,7 @@ function isFacebookPublishingOptions(value: unknown): value is FacebookPublishin
   if (!isRecord(value) || Object.keys(value).some(key => !FACEBOOK_FIELDS.has(key))) {
     return false
   }
+  if (value.format !== undefined && value.format !== 'story') return false
   if (
     value.placeId !== undefined &&
     (typeof value.placeId !== 'string' || !/^\d{1,64}$/.test(value.placeId))

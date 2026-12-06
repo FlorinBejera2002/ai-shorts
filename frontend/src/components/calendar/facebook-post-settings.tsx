@@ -12,12 +12,15 @@ export function FacebookPostSettings({
   disabled,
   idPrefix,
   isReel,
+  isStory = false,
   settings,
   onChange
 }: {
   disabled: boolean
   idPrefix: string
   isReel: boolean
+  /** Video stories keep only the AI disclosure. */
+  isStory?: boolean
   settings: Settings
   onChange: (settings: Settings) => void
 }) {
@@ -30,7 +33,7 @@ export function FacebookPostSettings({
       subtitle={t('facebookPages')}
     >
       <div className={styles.optionsStack}>
-        {isReel && (
+        {isReel && !isStory && (
           <OptionsGroup label={t('facebookReelTitle')}>
             <div className={styles.titleField}>
               <Input
@@ -48,30 +51,32 @@ export function FacebookPostSettings({
           </OptionsGroup>
         )}
 
-        <OptionsGroup label={t('optionsGroupDetails')}>
-          <OptionsRow
-            htmlFor={`${idPrefix}-place`}
-            label={t('facebookPlace')}
-            control={
-              <Input
-                id={`${idPrefix}-place`}
-                className={styles.rowInput}
-                value={settings.placeId}
-                disabled={disabled}
-                inputMode="numeric"
-                placeholder={t('instagramLocationPlaceholder')}
-                aria-describedby={`${idPrefix}-place-hint`}
-                onChange={event => onChange({ ...settings, placeId: event.target.value })}
-              />
-            }
-          />
-        </OptionsGroup>
+        {!isStory && (
+          <OptionsGroup label={t('optionsGroupDetails')}>
+            <OptionsRow
+              htmlFor={`${idPrefix}-place`}
+              label={t('facebookPlace')}
+              control={
+                <Input
+                  id={`${idPrefix}-place`}
+                  className={styles.rowInput}
+                  value={settings.placeId}
+                  disabled={disabled}
+                  inputMode="numeric"
+                  placeholder={t('instagramLocationPlaceholder')}
+                  aria-describedby={`${idPrefix}-place-hint`}
+                  onChange={event => onChange({ ...settings, placeId: event.target.value })}
+                />
+              }
+            />
+          </OptionsGroup>
+        )}
 
         {isReel && (
           <OptionsGroup label={t('optionsGroupDisclosures')}>
             <OptionsRow
               htmlFor={`${idPrefix}-ai`}
-              label={t('facebookAiGenerated')}
+              label={t(isStory ? 'instagramAiGenerated' : 'facebookAiGenerated')}
               control={
                 <Switch
                   id={`${idPrefix}-ai`}

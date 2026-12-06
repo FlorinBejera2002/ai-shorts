@@ -168,6 +168,30 @@ describe("canonical editable compositions", () => {
     ).not.toContain("canonical-fill");
   });
 
+  test("shows a fitted square part of a landscape picture undistorted over its blurred copy", () => {
+    const plan = canonicalFixture();
+    plan.width = 1080;
+    plan.height = 1920;
+    const asset = plan.assets.find((item) => item.id === plan.scenes[0]!.asset_id)!;
+    const side = asset.height!;
+    plan.scenes[0]!.crop = { x: 10, y: 0, width: side, height: side };
+    plan.scenes[0]!.fit = "contain";
+    delete plan.scenes[0]!.crop_keyframes;
+    const page = parseHTML(
+      compileCanonicalComposition(plan, paths()).files.get("source-scene-1.html")!,
+    ).document;
+    expect(page.getElementById("source-scene-1-fill")).not.toBeNull();
+    const frame = page.getElementById("source-scene-1-video")!.parentElement!;
+    expect(frame.getAttribute("style")).toBe(
+      "position:absolute;overflow:hidden;width:100%;height:56.25%;left:0%;top:21.875%",
+    );
+
+    plan.scenes[0]!.fit = "cover";
+    const filled = compileCanonicalComposition(plan, paths()).files.get("source-scene-1.html")!;
+    expect(filled).not.toContain("canonical-fill");
+    expect(filled).not.toContain("overflow:hidden;width:100%;height:56.25%");
+  });
+
   test("nests prepared transition pictures below the parent captions without replacing camera audio", () => {
     const plan = canonicalFixture();
     plan.scenes.push({

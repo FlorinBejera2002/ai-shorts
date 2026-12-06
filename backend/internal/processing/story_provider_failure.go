@@ -34,7 +34,7 @@ func storyProviderFailure(err error) string {
 		return rejected.Error()
 	}
 	switch {
-	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, aiprovider.ErrUnavailable):
+	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, aiprovider.ErrUnavailable), errors.Is(err, aiprovider.ErrMediaTimeout):
 		return "AI provider timed out or is temporarily unavailable"
 	case errors.Is(err, aiprovider.ErrOutputLimit):
 		return "AI provider response exceeded the output limit"

@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createStudioServer } from "../../cli/src/server/studioServer";
+import { prepareBlurFills } from "./blur-fill";
 import { captureThumbnail } from "./thumbnail";
 
 if (process.env.SNEEPCUT_SANDBOX_CHILD !== "1")
@@ -29,6 +30,10 @@ if (request.kind === "probe") {
   await writeFile("/job/result.json", JSON.stringify({ hasAudio: output.streams.length > 0 }));
   process.exit(0);
 }
+if (request.kind === "render")
+  await prepareBlurFills("/job/project").catch((error: unknown) =>
+    console.warn("Blurred backgrounds stay in the browser:", error),
+  );
 const server = createStudioServer({
   projectDir: "/job/project",
   projectName: request.options.project.id,

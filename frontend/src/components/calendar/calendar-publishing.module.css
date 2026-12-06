@@ -72,6 +72,33 @@
   white-space: nowrap;
 }
 
+.openComments {
+  display: inline-flex;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--publish-surface);
+  color: var(--publish-text);
+  box-shadow: var(--publish-card-shadow);
+}
+
+.openComments:hover {
+  background: var(--publish-secondary);
+}
+
+.openComments:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.openComments svg {
+  width: 20px;
+  height: 20px;
+}
+
 .newPost:hover {
   background: var(--publish-primary-hover);
 }
@@ -681,6 +708,18 @@
   .headerActions > .newPost {
     grid-row: 2;
     grid-column: 2;
+  }
+
+  .openComments {
+    grid-row: 1;
+    grid-column: 2;
+    width: 42px;
+    height: 42px;
+    justify-self: end;
+  }
+
+  .freePosts:has(+ .openComments) {
+    margin-right: 50px;
   }
 
   .accountList {

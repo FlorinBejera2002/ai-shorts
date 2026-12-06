@@ -29,6 +29,7 @@ func TestPublishingUploadUsesUploadDeadlines(t *testing.T) {
 	}{
 		{http.MethodPost, "/api/publishing/media", 10 * time.Minute, 10 * time.Minute},
 		{http.MethodGet, "/api/publishing/media/preview", 15 * time.Second, 20 * time.Second},
+		{http.MethodGet, "/media/publish/clips/video.mp4", 15 * time.Second, 10 * time.Minute},
 		{http.MethodPost, "/api/publishing/media/preview", 15 * time.Second, 20 * time.Second},
 		{http.MethodPost, "/api/calendar/posts", 15 * time.Second, 20 * time.Second},
 		{http.MethodPost, "/api/stories/11111111-1111-4111-8111-111111111111/assets", 15 * time.Second, 15 * time.Minute},

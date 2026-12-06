@@ -4,13 +4,17 @@ import { resolveSiteLocale } from '@/lib/site-config'
 import { useToast } from '@/components/ui/toast'
 import type { CoachScene } from './shooting-coach'
 import { apiFetch } from '@/lib/auth'
+import { type FilmingSetup, normalizeFilmingSetup } from '@/lib/filming-setup'
 import { isPublishingProvider } from '@/lib/publishing'
+import { readLastProduction, saveLastProduction } from '@/lib/shoot-brief-storage'
+import { type Production, defaultProduction } from '@/lib/shoot'
 import {
   type GeneratedScript,
   type ScriptRecord,
   type ScriptScene,
   type ScriptVersion,
-  emptyScript
+  emptyScript,
+  sceneKey
 } from '@/lib/scripts-workspace'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -21,6 +25,12 @@ function responseError(data: unknown, fallback: string) {
   if (typeof body.detail === 'string') return body.detail
   if (typeof body.error === 'string') return body.error
   return fallback
+}
+
+function latestSetup(records: ScriptRecord[]) {
+  return records
+    .filter((record) => record.snapshot?.setup)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.snapshot.setup
 }
 
 export function useScriptsWorkspace() {
@@ -56,6 +66,13 @@ export function useScriptsWorkspace() {
   const [generating, setGenerating] = useState(false)
   const [updatedAt, setUpdatedAt] = useState('')
   const [creating, setCreating] = useState(false)
+  const setup = useMemo(() => normalizeFilmingSetup(script.setup), [script.setup])
+  // A script without a plan shows the default brief and stays without a plan until the brief is edited.
+  const production = useMemo(() => script.production ?? defaultProduction(), [script.production])
+  // The last plan a script saved seeds the next new script.
+  useEffect(() => {
+    if (script.production) saveLastProduction(script.production)
+  }, [script.production])
 
   const payload = useMemo(
     () => ({
@@ -108,7 +125,7 @@ export function useScriptsWorkspace() {
       ...storedSnapshot,
       scenes: storedSnapshot.scenes.map((scene) => ({
         ...scene,
-        editor_id: scene.editor_id ?? crypto.randomUUID()
+        editor_id: sceneKey(scene)
       }))
     }
     setActiveId(record.id)
@@ -149,7 +166,12 @@ export function useScriptsWorkspace() {
       ? payload.platform
       : 'tiktok'
     try {
-      const draft = emptyScript(t('workspace.untitledScenario'))
+      // People keep their equipment and filming plan, so a new script starts from the latest ones.
+      const draft = {
+        ...emptyScript(t('workspace.untitledScenario')),
+        setup: normalizeFilmingSetup(latestSetup(records) ?? script.setup),
+        production: readLastProduction()
+      }
       const response = await apiFetch('/api/scripts/items', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -251,7 +273,10 @@ export function useScriptsWorkspace() {
           tone,
           target_audience: audience.trim(),
           language,
-          style
+          style,
+          format: setup.format,
+          device: setup.device,
+          production: script.production
         })
       })
       const data = await response.json()
@@ -259,6 +284,8 @@ export function useScriptsWorkspace() {
         throw new Error(responseError(data, t('generateFailed')))
       const generatedScript: GeneratedScript = {
         ...data.script,
+        setup,
+        production: script.production,
         scenes: data.script.scenes.map((scene: ScriptScene) => ({
           ...scene,
           editor_id: crypto.randomUUID()
@@ -284,6 +311,21 @@ export function useScriptsWorkspace() {
     }
   }
 
+  function updateSetup(patch: Partial<FilmingSetup>) {
+    setScript((current) => ({
+      ...current,
+      setup: { ...normalizeFilmingSetup(current.setup), ...patch }
+    }))
+  }
+
+  /** Changes the filming plan; the patch is stored as typed so text fields keep their spaces. */
+  function updateProduction(patch: Partial<Production>) {
+    setScript((current) => ({
+      ...current,
+      production: { ...(current.production ?? defaultProduction()), ...patch }
+    }))
+  }
+
   function updateScene(index: number, patch: Partial<CoachScene>) {
     setScript((current) => ({
       ...current,
@@ -304,8 +346,8 @@ export function useScriptsWorkspace() {
           editor_id: editorId,
           duration_seconds: 5,
           visual_description: '',
-          camera_angle: 'Eye level',
-          camera_movement: 'Static',
+          shot: 'direct',
+          camera_movement: t('filming.staticCamera'),
           camera_movement_type: 'static',
           camera_movement_direction: 'none',
           dialogue: '',
@@ -463,6 +505,10 @@ export function useScriptsWorkspace() {
     setStatus,
     script,
     setScript,
+    setup,
+    updateSetup,
+    production,
+    updateProduction,
     generating,
     applyRecord,
     createScript,
@@ -478,7 +524,11 @@ export function useScriptsWorkspace() {
     downloadScript,
     downloadJson,
     backToLibrary,
-    retrySave: () => save(payload)
+    retrySave: () => save(payload),
+    /** Saves what autosave has not reached yet. */
+    saveNow: async () => {
+      if (serializedPayload !== lastSavedRef.current) await save(payload)
+    }
   }
 }
 

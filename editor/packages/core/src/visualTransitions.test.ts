@@ -53,6 +53,36 @@ describe("native source-window visual transitions", () => {
     ).toEqual(originals);
   });
 
+  it("keeps a fitted picture in its window over its own blurred background", () => {
+    const doc = fixture();
+    const original = doc.getElementById("picture-b")!;
+    const fill = doc.createElement("video");
+    fill.id = "fill-b";
+    fill.className = "clip canonical-fill";
+    fill.setAttribute("src", "blue-blurred.mp4");
+    fill.setAttribute("data-start", "0.2");
+    fill.setAttribute("style", "object-fit:cover;transform:scale(1.12)");
+    const window = doc.createElement("div");
+    window.setAttribute("data-canonical-window", "");
+    window.setAttribute("style", "position:absolute;overflow:hidden;height:56.25%;top:21.875%");
+    original.replaceWith(fill, window);
+    window.appendChild(original);
+    lowerVisualTransitions(doc);
+    const [before, after] = layers(doc);
+    const [background, shown] = before!.querySelectorAll("video");
+    expect(background!.getAttribute("src")).toBe("blue-blurred.mp4");
+    // The prepared background file starts 0.2 s into the source.
+    expect(Number(background!.getAttribute("data-freeze-at"))).toBeCloseTo(0.3);
+    expect(shown!.getAttribute("data-freeze-at")).toBe("0.5");
+    expect(shown!.parentElement!.style.height).toBe("56.25%");
+    expect(shown!.parentElement!.parentElement).toBe(before);
+    syncVisualTransitions(doc, 0.95);
+    expect(background!.style.transform).toBe("scale(1.12)");
+    expect(after!.querySelectorAll("video")).toHaveLength(1);
+    lowerVisualTransitions(doc);
+    expect(layers(doc)[0]).toBe(before);
+  });
+
   it("is deterministic through backward seeks and never fades both opaque base pictures", () => {
     const doc = fixture();
     lowerVisualTransitions(doc);

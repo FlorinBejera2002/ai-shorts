@@ -44,7 +44,8 @@ func (h *Handler) exportData(ctx context.Context, userID string) (map[string]any
 		{"youtubeImportedVideos", "youtube_import_videos", "id,import_id,title,file_name,file_size,created_at,deleted_at", "created_at DESC,id DESC"},
 		{"publishingProjects", "publishing_projects", "id,name,created_at,updated_at", "created_at ASC,id ASC"},
 		{"socialAccounts", "social_accounts", "id,project_id,provider,name,username,status,scopes,youtube_consent_at,youtube_verified_at,created_at,updated_at", "created_at DESC,id DESC"},
-		{"socialPosts", "social_posts", "id,account_id,clip_id,scheduled_post_id,provider,caption,options,status,error,url,created_at,updated_at", "created_at DESC,id DESC"},
+		{"socialPosts", "social_posts", "id,account_id,clip_id,script_id,script_version,scheduled_post_id,provider,caption,options,status,error,url,created_at,updated_at", "created_at DESC,id DESC"},
+		{"socialPostStats", "social_post_stats", "post_id,views,reach,likes,comments,shares,saves,synced_at", "synced_at DESC,post_id"},
 		{"jobs", "jobs", "id,project_name,project_brand,source_type,source_url,source_video_url,status,progress,progress_message,num_clips_requested,aspect_ratio,language,subtitle_style,include_brand,user_instructions,transcript_segments,credits_charged,error_message,started_at,completed_at,created_at,updated_at", "created_at DESC,id DESC"},
 		{"projectFolders", "project_folders", "id,job_id,parent_id,name,created_at,updated_at", "created_at ASC,id ASC"},
 		{"clips", "clips", "id,job_id,folder_id,title,hook_text,viral_score,score_reason,start_time,end_time,duration,segments,file_url,thumbnail_url,file_size,resolution,aspect_ratio,has_subtitles,transcript_text,caption_tiktok,caption_instagram,caption_youtube,suggested_hashtags,published_to,favorite,created_at", "created_at DESC,id DESC"},
@@ -54,7 +55,7 @@ func (h *Handler) exportData(ctx context.Context, userID string) (map[string]any
 		{"workspaceAgentSuggestions", "workspace_agent_suggestions", "id,content,dismissed,run_id,created_at", "created_at ASC,id ASC"},
 		{"workspaceAgentPreferences", "workspace_agent_preferences", "follow,recommendations", "user_id"},
 		{"workspaceAgentResources", "workspace_agent_resources", "id,project_id,source_project_id,kind,name,content,created_at", "created_at ASC,id ASC"},
-		{"stories", "story_projects", "id,options,status,message,current_version,locks,stage_metrics,created_at,updated_at", "created_at ASC,id ASC"},
+		{"stories", "story_projects", "id,script_id,script_version,options,status,message,current_version,locks,stage_metrics,created_at,updated_at", "created_at ASC,id ASC"},
 	}
 	for _, c := range collections {
 		rows, err := tx.QueryContext(ctx, `SELECT row_to_json(row) FROM (SELECT `+projection(c.columns)+` FROM `+c.table+` WHERE user_id=$1 ORDER BY `+c.order+`) row`, userID)

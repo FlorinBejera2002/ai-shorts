@@ -26,6 +26,7 @@ type Account struct {
 	Scopes         pq.StringArray `json:"scopes"`
 	TokenExpiresAt *time.Time     `json:"tokenExpiresAt,omitempty"`
 	TokenExpired   bool           `json:"tokenExpired"`
+	MusicReady     bool           `json:"musicReady,omitempty"`
 	UserID         string         `json:"-"`
 	RemoteID       string         `json:"-"`
 	Encrypted      string         `json:"-"`
@@ -221,13 +222,13 @@ func (h *Handler) DeletePublishedPosts(ctx context.Context, user, scheduledPostI
 
 func (h *Handler) list(ctx context.Context, user string) ([]Account, []Clip, []Post, error) {
 	accounts, clips, posts := []Account{}, []Clip{}, []Post{}
-	rows, e := h.db.QueryContext(ctx, `SELECT id,project_id,provider,name,username,avatar_url,status,scopes,token_expires_at,(CASE WHEN provider='youtube' THEN NOT ('video_publish'=ANY(scopes)) ELSE COALESCE(token_expires_at<=now(),false) END) FROM social_accounts WHERE user_id=$1 AND provider IN ('instagram','facebook','tiktok','youtube') AND status='connected' AND (provider<>'youtube' OR youtube_verified_at>now()-interval '6 days') ORDER BY provider,name`, user)
+	rows, e := h.db.QueryContext(ctx, `SELECT id,project_id,provider,name,username,avatar_url,status,scopes,token_expires_at,(CASE WHEN provider='youtube' THEN NOT ('video_publish'=ANY(scopes)) ELSE COALESCE(token_expires_at<=now(),false) END),(music_credentials<>'' AND music_expires_at>now()) IS TRUE FROM social_accounts WHERE user_id=$1 AND provider IN ('instagram','facebook','tiktok','youtube') AND status='connected' AND (provider<>'youtube' OR youtube_verified_at>now()-interval '6 days') ORDER BY provider,name`, user)
 	if e != nil {
 		return accounts, clips, posts, e
 	}
 	for rows.Next() {
 		var a Account
-		if e = rows.Scan(&a.ID, &a.ProjectID, &a.Provider, &a.Name, &a.Username, &a.AvatarURL, &a.Status, &a.Scopes, &a.TokenExpiresAt, &a.TokenExpired); e != nil {
+		if e = rows.Scan(&a.ID, &a.ProjectID, &a.Provider, &a.Name, &a.Username, &a.AvatarURL, &a.Status, &a.Scopes, &a.TokenExpiresAt, &a.TokenExpired, &a.MusicReady); e != nil {
 			break
 		}
 		accounts = append(accounts, a)
@@ -411,7 +412,7 @@ func (h *Handler) enqueue(ctx context.Context, user string, in postInput) ([]Pos
 		p.AccountID = id
 		p.Provider = a.Provider
 		p.Status = "queued"
-		e = tx.QueryRowContext(ctx, `INSERT INTO social_posts(id,user_id,account_id,clip_id,provider,caption,options,idempotency_key,request_hash,media_reference) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING created_at`, p.ID, user, id, in.ClipID, a.Provider, in.Caption, options, in.IdempotencyKey, hash, publishRef).Scan(&p.CreatedAt)
+		e = tx.QueryRowContext(ctx, `INSERT INTO social_posts(id,user_id,account_id,clip_id,provider,caption,options,idempotency_key,request_hash,media_reference,script_id,script_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,`+clipScript+`) RETURNING created_at`, p.ID, user, id, in.ClipID, a.Provider, in.Caption, options, in.IdempotencyKey, hash, publishRef).Scan(&p.CreatedAt)
 		if e != nil {
 			return nil, e
 		}

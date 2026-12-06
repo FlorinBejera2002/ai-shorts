@@ -128,6 +128,8 @@ func (p *Processor) Analyze(ctx context.Context, project string, asset story.Ass
 	}
 	asset.Mapping.NormalizedStart, asset.Mapping.Rate = 0, 1
 	asset.Mapping.Duration = min(info.Duration, asset.Duration)
+	asset.Picture = p.storyPicture(ctx, dir, proxy, info, asset)
+	timer.mark("picture")
 	asset.AnalysisVersion = digest
 	asset.SemanticAnalysisVersion = ""
 	resetStoryAnalysisWarnings(&asset)

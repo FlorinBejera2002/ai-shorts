@@ -1,0 +1,33 @@
+/* The head band and the frame warnings, laid over the recorded frame. */
+.headBand {
+  position: absolute;
+  inset: 15% 0 auto;
+  border-top: 1px dashed rgb(255 255 255 / 70%);
+  pointer-events: none;
+}
+
+/* Frame warnings sit above the bottom edge, clear of the safe zone's caption area. */
+.warnings {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: 90%;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  transform: translateX(-50%);
+  list-style: none;
+}
+
+.warnings li {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.3;
+}

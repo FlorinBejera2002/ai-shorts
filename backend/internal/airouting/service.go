@@ -31,6 +31,11 @@ func NewService(store Store, options Options, catalog Catalog) *Service {
 	return &Service{store: store, options: options, catalog: catalog, defaults: defaultRoutes(options)}
 }
 
+// Credit is what the OpenRouter key used by every hosted stage can still spend.
+func (s *Service) Credit(ctx context.Context) (openrouter.Credit, error) {
+	return openrouter.New(s.options.OpenRouterKey, "", "").Credit(ctx)
+}
+
 // A task must be selected before generation so new callers cannot accidentally
 // send every responsibility through a global model.
 func (s *Service) Generate(context.Context, string) (string, error) {

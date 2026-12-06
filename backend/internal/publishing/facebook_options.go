@@ -9,6 +9,8 @@ import (
 )
 
 type FacebookOptions struct {
+	// Format is empty for a feed post or Reel and "story" for a story.
+	Format        string `json:"format,omitempty"`
 	PlaceID       string `json:"placeId,omitempty"`
 	ReelTitle     string `json:"reelTitle,omitempty"`
 	IsAIGenerated bool   `json:"isAiGenerated,omitempty"`
@@ -17,6 +19,9 @@ type FacebookOptions struct {
 var facebookPlaceID = regexp.MustCompile(`^[0-9]{1,64}$`)
 
 func ValidateFacebookOptions(options FacebookOptions) error {
+	if err := validateFormat(options.Format); err != nil {
+		return err
+	}
 	if options.PlaceID != "" && !facebookPlaceID.MatchString(options.PlaceID) {
 		return errors.New("Facebook location must be a numeric Place ID")
 	}
@@ -30,6 +35,18 @@ func ValidateFacebookOptions(options FacebookOptions) error {
 func ValidateFacebookSettings(items []PublishMedia, options FacebookOptions) error {
 	if err := ValidateFacebookOptions(options); err != nil {
 		return err
+	}
+	if options.Format == StoryFormat {
+		if err := validateStoryItems(items); err != nil {
+			return err
+		}
+		if options.PlaceID != "" || options.ReelTitle != "" {
+			return errors.New("Facebook stories do not support a location or title")
+		}
+		if options.IsAIGenerated && items[0].Type != "video" {
+			return errors.New("The Facebook AI disclosure is available only for video stories")
+		}
+		return nil
 	}
 	if err := ValidateFacebookMedia(items); err != nil {
 		return err

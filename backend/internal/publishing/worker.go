@@ -18,6 +18,7 @@ import (
 func (h *Handler) Start(parent context.Context) func() {
 	ctx, cancel := context.WithCancel(parent)
 	done := make(chan struct{})
+	stopStats := h.startStats(ctx)
 	go func() {
 		defer close(done)
 		ticker := time.NewTicker(5 * time.Second)
@@ -48,7 +49,7 @@ func (h *Handler) Start(parent context.Context) func() {
 			}
 		}
 	}()
-	return func() { cancel(); <-done }
+	return func() { cancel(); <-done; stopStats() }
 }
 
 func (h *Handler) reconcileCalendar(ctx context.Context) error {
@@ -192,6 +193,7 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 	if tiktokAccounts > 1 {
 		return h.failCalendar(ctx, tx, id, "Choose one TikTok account per calendar post.")
 	}
+	storyProviders := map[string]bool{"instagram": instagramOptions.Format == StoryFormat, "facebook": facebookOptions.Format == StoryFormat}
 	for i, provider := range providers {
 		accountID := accountIDs[i]
 		if err := ValidateMediaReferences(provider, selectedMedia); err != nil {
@@ -209,8 +211,10 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 			if err := ValidateFacebookSettings(selectedMedia, facebookOptions); err != nil {
 				return h.failCalendar(ctx, tx, id, err.Error())
 			}
-			if err := PrepareFacebookAttachments(ctx, h.media, userID, attachments); err != nil {
-				return h.failCalendar(ctx, tx, id, err.Error())
+			if !storyProviders[provider] {
+				if err := PrepareFacebookAttachments(ctx, h.media, userID, attachments); err != nil {
+					return h.failCalendar(ctx, tx, id, err.Error())
+				}
 			}
 		}
 		if provider == "tiktok" {
@@ -277,7 +281,11 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 		}
 		publishReference := reference
 		if !clipID.Valid {
-			encoded, err := json.Marshal(attachmentsForProvider(providers[i], attachments))
+			prepared := attachmentsForProvider(providers[i], attachments)
+			if storyProviders[providers[i]] {
+				prepared = StoryAttachments(prepared)
+			}
+			encoded, err := json.Marshal(prepared)
 			if err != nil {
 				return err
 			}
@@ -289,8 +297,8 @@ func (h *Handler) dispatchCalendar(ctx context.Context) error {
 				return h.failCalendar(ctx, tx, id, "The selected clip has no clean TikTok export. Regenerate it and schedule the post again.")
 			}
 		}
-		_, e = tx.ExecContext(ctx, `INSERT INTO social_posts(id,user_id,account_id,clip_id,provider,caption,options,idempotency_key,request_hash,media_reference,scheduled_post_id,agent_account_binding)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+		_, e = tx.ExecContext(ctx, `INSERT INTO social_posts(id,user_id,account_id,clip_id,provider,caption,options,idempotency_key,request_hash,media_reference,scheduled_post_id,agent_account_binding,script_id,script_version)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,`+clipScript+`)
 			ON CONFLICT (scheduled_post_id,account_id) WHERE scheduled_post_id IS NOT NULL DO NOTHING`, postID, userID, accountID, clipID, providers[i], caption, options, id, requestHash, publishReference, id, agentBinding)
 		if e != nil {
 			return e
@@ -479,6 +487,11 @@ func (h *Handler) process(ctx context.Context, job workItem, action string) erro
 		}
 		if _, e = tx.ExecContext(ctx, `UPDATE social_accounts SET credentials=$2,token_expires_at=$3,updated_at=now() WHERE id=$1`, a.ID, encrypted, creds.ExpiresAt); e != nil {
 			return e
+		}
+	}
+	if a.Provider == "instagram" && job.IGOptions.Music != nil {
+		if creds, e = h.musicCredentials(ctx, tx, a); e != nil {
+			return set("failed", "Connect Instagram music again, then publish the Reel.", job.RemoteID, "")
 		}
 	}
 	if action == "carousel" {

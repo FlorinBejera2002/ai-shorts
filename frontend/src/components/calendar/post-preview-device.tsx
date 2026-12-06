@@ -2,6 +2,7 @@
 
 import type { ScheduledPostRecord } from '@/lib/content-calendar'
 import type { PublishingData } from '@/lib/publishing'
+import { isStoryOn, storyMedia } from '@/lib/story-post'
 import type { CSSProperties } from 'react'
 import { CalendarPostMedia } from './calendar-post-media'
 import { PlatformPreviewOverlay, type PreviewPlatform } from './post-preview-platform-overlay'
@@ -43,6 +44,7 @@ export function PostPreviewDevice({ size, platform, accountName, post, publishin
   const screenHeight = spec.chrome ? chromeScreenHeight : captureScreenHeight
   const mediaHeight = spec.chrome ? chromeScreenHeight - 84 : captureScreenHeight
   const ring = spec.ring
+  const story = isStoryOn(post, platform)
   const stageStyle: CSSProperties = {
     zoom: spec.scale,
     height: screenHeight,
@@ -55,7 +57,7 @@ export function PostPreviewDevice({ size, platform, accountName, post, publishin
   return (
     <div className={styles.device} style={{ width: screenWidth * spec.scale }}>
       <CalendarPostMedia
-        post={post}
+        post={story ? { ...post, media: storyMedia(post.media) } : post}
         publishingClips={publishingClips}
         stage={{ className: styles.screen, style: stageStyle }}
         overlay={(
@@ -64,6 +66,7 @@ export function PostPreviewDevice({ size, platform, accountName, post, publishin
             accountName={accountName}
             caption={post.caption ?? ''}
             chrome={spec.chrome}
+            story={story}
           />
         )}
       />

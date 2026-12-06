@@ -36,3 +36,23 @@ test("rejects malformed visual transition metadata", () => {
     ).toThrow();
   }
 });
+
+test("brightens only the shot that asks for it", () => {
+  const plan = canonicalFixture();
+  plan.scenes[0]!.light = 1.4;
+  const compiled = compileCanonicalComposition(
+    parseCanonicalComposition(plan),
+    new Map(plan.assets.map((asset) => [asset.id, `assets/${asset.id}.mp4`])),
+  );
+  const pages = [...compiled.files.values()].filter((html) =>
+    html.includes('source-video" data-canonical-scene'),
+  );
+  expect(pages.filter((html) => html.includes("filter:brightness(1.4)"))).toHaveLength(1);
+  for (const light of [0.5, 3, NaN, "1.4"])
+    expect(() =>
+      parseCanonicalComposition({
+        ...plan,
+        scenes: [{ ...plan.scenes[0], light }, ...plan.scenes.slice(1)],
+      }),
+    ).toThrow();
+});

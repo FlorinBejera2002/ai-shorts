@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import { formatDuration } from '@/lib/utils'
 import { parseLocalDateKey } from './calendar-utils'
 import type { PostComposerErrors, PostComposerForm } from './post-composer-types'
+import { RecommendedTimes } from './recommended-times'
 import { SchedulePicker } from './schedule-picker'
 import styles from './post-composer.module.css'
 import theme from './publishing-theme.module.css'
@@ -64,9 +65,10 @@ function AccountTile({ account, provider, selected, busy, onToggleAccount, onCon
 }
 
 export function ComposerAccountPicker({
-  projectControl, accounts, selectedAccountIds, busy, hasSelection, errors, formId, onToggleAccount, onConnectRequest, onClose
+  projectControl, formatControl, accounts, selectedAccountIds, busy, hasSelection, errors, formId, onToggleAccount, onConnectRequest, onClose
 }: {
   projectControl?: ReactNode
+  formatControl?: ReactNode
   accounts: PublishingAccount[]
   selectedAccountIds: string[]
   busy: boolean
@@ -99,6 +101,7 @@ export function ComposerAccountPicker({
           ))
         })}
       </div>
+      {formatControl}
       {!hasSelection && <p className={styles.accountNames}>{t('composer.chooseAccounts')}</p>}
       {accounts.length === 0 && <Button type="button" variant="link" onClick={onConnectRequest ?? onClose}>{t('form.closeAndConnect')}</Button>}
       <ComposerFieldError id={`${formId}-platforms-error`} message={errors.platforms} />
@@ -218,6 +221,13 @@ export function ComposerScheduling({
               </Select>
             </div>
           </div>
+          {(selectedPlatforms.has('instagram') || selectedPlatforms.has('facebook')) && (
+            <RecommendedTimes accountIds={form.accountIds} timeZone={timeZone} date={form.date} time={form.time} disabled={busy}
+              onSelect={choice => {
+                onFieldChange('date', choice.date)
+                onFieldChange('time', choice.time)
+              }} />
+          )}
           {form.date && platforms && (
             <p className={styles.scheduleSummary}>
               {t('composer.scheduleSummary', { date: formatScheduleDay(form.date, locale), time: form.time, zone: timeZone, platforms })}

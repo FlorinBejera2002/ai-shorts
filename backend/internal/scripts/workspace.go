@@ -19,6 +19,9 @@ var validStatuses = map[string]bool{"idea": true, "draft": true, "review": true,
 var validPlatforms = map[string]bool{"tiktok": true, "instagram": true, "facebook": true, "youtube": true}
 var validLanguages = map[string]bool{"en": true, "ro": true, "es": true, "fr": true, "de": true, "it": true, "pt": true}
 
+// validStyles mirrors SCRIPT_STYLES in frontend/src/components/script/script-options.ts.
+var validStyles = map[string]bool{"talking_head": true, "b_roll": true, "tutorial": true, "storytelling": true, "vlog": true, "product_demo": true}
+
 type WorkspaceInput struct {
 	Title          string         `json:"title"`
 	Status         string         `json:"status"`
@@ -62,16 +65,25 @@ func (input *WorkspaceInput) defaults() {
 	if input.Tone == "" {
 		input.Tone = "entertaining"
 	}
-	if input.Style == "" {
-		input.Style = "talking_head"
-	}
+	input.Style = knownStyle(input.Style)
 	if input.Snapshot == nil {
 		input.Snapshot = map[string]any{}
 	}
+	input.Snapshot = normalizeSnapshot(input.Snapshot)
+}
+
+// knownStyle keeps a listed visual style. Older records may hold display text,
+// which falls back to the default preset instead of rejecting the saved script.
+func knownStyle(value string) string {
+	token, _ := enumValue(value)
+	if validStyles[token] {
+		return token
+	}
+	return "talking_head"
 }
 
 func (input WorkspaceInput) valid() bool {
-	return utf8.RuneCountInString(input.Title) <= 160 && utf8.RuneCountInString(input.Topic) <= 1000 && utf8.RuneCountInString(input.Audience) <= 2000 && validStatuses[input.Status] && validPlatforms[input.Platform] && validLanguages[input.Language] && input.TargetDuration >= 15 && input.TargetDuration <= 180 && utf8.RuneCountInString(input.Tone) <= 48 && utf8.RuneCountInString(input.Style) <= 48
+	return utf8.RuneCountInString(input.Title) <= 160 && utf8.RuneCountInString(input.Topic) <= 1000 && utf8.RuneCountInString(input.Audience) <= 2000 && validStatuses[input.Status] && validPlatforms[input.Platform] && validLanguages[input.Language] && input.TargetDuration >= 15 && input.TargetDuration <= 180 && utf8.RuneCountInString(input.Tone) <= 48
 }
 
 func itemID(r *http.Request) (string, bool) {

@@ -127,6 +127,18 @@
   color: var(--publish-muted-text);
 }
 
+.comments {
+  align-self: flex-start;
+  border-radius: 6px;
+  color: var(--publish-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.comments:hover {
+  text-decoration: underline;
+}
+
 .link {
   display: inline-flex;
   width: 32px;

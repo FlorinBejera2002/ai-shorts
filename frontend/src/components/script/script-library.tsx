@@ -1,7 +1,8 @@
 'use client'
 
 import type { ScriptRecord } from '@/lib/scripts-workspace'
-import { Archive, Plus, Search } from 'lucide-react'
+import { Link } from '@/i18n/navigation'
+import { Archive, Clapperboard, Plus, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ScriptLibraryCard } from './script-library-card'
 import { ScriptStateCard } from './script-state-card'
@@ -136,6 +137,14 @@ export function ScriptLibrary({
         >
           <Archive aria-hidden="true" />
         </button>
+        <Link
+          href="/dashboard/script-generator/film"
+          className={`${shared.secondaryButton} ${styles.newButton} ${styles.filmLink}`}
+          data-script-film=""
+        >
+          <Clapperboard aria-hidden="true" />
+          <span className={styles.newLabel}>{t('filmingDay.title')}</span>
+        </Link>
         <button
           type="button"
           className={`${shared.primaryButton} ${styles.newButton}`}

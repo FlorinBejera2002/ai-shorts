@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { storyRequest, uploadStoryFile } from './api'
+import type { TakeMetadata } from '@/lib/take-metadata'
 import type { StoryProject } from './types'
 
 export interface PendingUpload {
@@ -10,11 +11,16 @@ export interface PendingUpload {
   status: 'queued' | 'uploading' | 'validating' | 'failed' | 'complete'
   bytes: number
   order: number
+  sceneId?: string
+  /** How the scene was filmed; stored with the source. */
+  take?: TakeMetadata
   reference?: string
   error?: string
   retryAt?: number
   duration?: number
 }
+
+export type UploadRequest = Pick<PendingUpload, 'projectId' | 'file' | 'order' | 'sceneId' | 'take'>
 
 /** Two transfers, with up to two more files waiting for server validation. */
 export function useStoryUploads(
@@ -52,6 +58,63 @@ export function useStoryUploads(
     }
   }, [])
 
+  /** Transfers and registers one file; the effect below only schedules it. */
+  const runUpload = useCallback(async (item: PendingUpload, controller: AbortController) => {
+    try {
+      const retryBusy = async <T,>(operation: () => Promise<T>): Promise<T> => {
+        for (;;) {
+          try { return await operation() } catch (error) {
+            const seconds = typeof error === 'object' && error !== null && 'retryAfterSeconds' in error ? Number(error.retryAfterSeconds) : 0
+            if (!seconds || controller.signal.aborted) throw error
+            update(item.id, { retryAt: Date.now() + seconds * 1000 })
+            await new Promise<void>((resolve, reject) => {
+              const cancel = () => { clearTimeout(timer); reject(new DOMException('Upload cancelled', 'AbortError')) }
+              const timer = setTimeout(() => { controller.signal.removeEventListener('abort', cancel); resolve() }, seconds * 1000)
+              controller.signal.addEventListener('abort', cancel, { once: true })
+            })
+            update(item.id, { retryAt: undefined })
+          }
+        }
+      }
+      const reference = item.reference ?? await retryBusy(() => uploadStoryFile(item.file, controller.signal, (bytes) => update(item.id, { bytes })))
+      transferring.current.delete(item.id)
+      if (controller.signal.aborted) return
+      update(item.id, { reference, bytes: item.file.size, status: 'validating' })
+      const registered = await retryBusy(() => storyRequest<StoryProject>(
+        `/api/stories/${item.projectId}/assets`,
+        'POST',
+        {
+          id: item.id,
+          reference,
+          name: item.file.name,
+          order: item.order,
+          ...(item.sceneId ? { scene_id: item.sceneId } : {}),
+          ...(item.take ? { take: item.take } : {})
+        },
+        controller.signal
+      ))
+      if (!controller.signal.aborted) {
+        // Registration is the server's validation acknowledgement, not the byte transfer.
+        await refresh(registered)
+        const preview = urls.current.get(item.id)
+        if (preview) URL.revokeObjectURL(preview)
+        urls.current.delete(item.id)
+        update(item.id, { status: 'complete', preview: '', retryAt: undefined })
+      }
+    } catch (error) {
+      if (mounted.current && !controller.signal.aborted)
+        update(item.id, {
+          status: 'failed',
+          error: error instanceof Error ? error.message : 'Upload failed'
+        })
+    } finally {
+      transferring.current.delete(item.id)
+      active.current.delete(item.id)
+      // Wake the remaining queue even after an aborted transfer.
+      if (mounted.current) setItems((current) => [...current])
+    }
+  }, [refresh, update])
+
   useEffect(() => {
     // Validation can decode a long source. Keep uploading the next files while
     // it runs, but bound the overall pipeline so a large batch cannot flood it.
@@ -67,81 +130,26 @@ export function useStoryUploads(
         status: item.reference ? 'validating' : 'uploading',
         error: undefined
       })
-      void (async () => {
-        try {
-          const retryBusy = async <T,>(operation: () => Promise<T>): Promise<T> => {
-            for (;;) {
-              try { return await operation() } catch (error) {
-                const seconds = typeof error === 'object' && error !== null && 'retryAfterSeconds' in error ? Number(error.retryAfterSeconds) : 0
-                if (!seconds || controller.signal.aborted) throw error
-                update(item.id, { retryAt: Date.now() + seconds * 1000 })
-                await new Promise<void>((resolve, reject) => {
-                  const cancel = () => { clearTimeout(timer); reject(new DOMException('Upload cancelled', 'AbortError')) }
-                  const timer = setTimeout(() => { controller.signal.removeEventListener('abort', cancel); resolve() }, seconds * 1000)
-                  controller.signal.addEventListener('abort', cancel, { once: true })
-                })
-                update(item.id, { retryAt: undefined })
-              }
-            }
-          }
-          const reference = item.reference ?? await retryBusy(() => uploadStoryFile(item.file, controller.signal, (bytes) => update(item.id, { bytes })))
-          transferring.current.delete(item.id)
-          if (controller.signal.aborted) return
-          update(item.id, { reference, bytes: item.file.size, status: 'validating' })
-          const registered = await retryBusy(() => storyRequest<StoryProject>(
-            `/api/stories/${item.projectId}/assets`,
-            'POST',
-            {
-              id: item.id,
-              reference,
-              name: item.file.name,
-              order: item.order
-            },
-            controller.signal
-          ))
-          if (!controller.signal.aborted) {
-            // Registration is the server's validation acknowledgement, not the byte transfer.
-            await refresh(registered)
-            const preview = urls.current.get(item.id)
-            if (preview) URL.revokeObjectURL(preview)
-            urls.current.delete(item.id)
-            update(item.id, { status: 'complete', preview: '', retryAt: undefined })
-          }
-        } catch (error) {
-          if (mounted.current && !controller.signal.aborted)
-            update(item.id, {
-              status: 'failed',
-              error: error instanceof Error ? error.message : 'Upload failed'
-            })
-        } finally {
-          transferring.current.delete(item.id)
-          active.current.delete(item.id)
-          // Wake the remaining queue even after an aborted transfer.
-          if (mounted.current) setItems((current) => [...current])
-        }
-      })()
+      void runUpload(item, controller)
     }
-  }, [items, refresh, update])
+  }, [items, runUpload, update])
+
+  /** Queues files that already know their project and place. */
+  const enqueue = useCallback((requests: UploadRequest[]) => {
+    const additions = requests.map((request): PendingUpload => {
+      const id = crypto.randomUUID()
+      const preview = URL.createObjectURL(request.file)
+      urls.current.set(id, preview)
+      return { ...request, id, preview, status: 'queued', bytes: 0 }
+    })
+    setItems((current) => [...current, ...additions])
+  }, [])
 
   const add = useCallback((files: File[], startingOrder = 0) => {
     if (!projectID) return
     nextOrder.current = Math.max(nextOrder.current, startingOrder)
-    const additions = files.map((file): PendingUpload => {
-      const id = crypto.randomUUID()
-      const preview = URL.createObjectURL(file)
-      urls.current.set(id, preview)
-      return {
-        id,
-        projectId: projectID,
-        file,
-        preview,
-        status: 'queued',
-        bytes: 0,
-        order: nextOrder.current++
-      }
-    })
-    setItems((current) => [...current, ...additions])
-  }, [projectID])
+    enqueue(files.map((file) => ({ projectId: projectID, file, order: nextOrder.current++ })))
+  }, [enqueue, projectID])
 
   const forget = useCallback((id: string) => {
     active.current.get(id)?.abort()
@@ -164,6 +172,7 @@ export function useStoryUploads(
   return {
     items,
     add,
+    enqueue,
     forget,
     retry,
     update,

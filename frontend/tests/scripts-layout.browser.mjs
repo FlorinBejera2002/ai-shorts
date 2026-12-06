@@ -221,6 +221,7 @@ async function noOverflow(page, label) {
 }
 async function capture(f, name, target) {
   await noOverflow(f.page, name)
+  await f.page.waitForFunction(() => [...document.querySelectorAll('[data-studio]')].every((view) => view.dataset.studio === 'ready'))
   await f.page.mouse.move(0, 0)
   const menuOpen = await f.page.locator('[role="listbox"], [role="menu"], [role="dialog"]').count() > 0
   if (!menuOpen) await f.page.evaluate(() => window.scrollTo(0, 0))
@@ -453,10 +454,13 @@ async function briefAndGeneration() {
     await generate.click()
     await f.page.waitForFunction(() => document.querySelector('#script-title')?.value === 'A better morning routine')
     await until(() => f.calls.save.some(call => call.payload.summary === 'AI generation'))
-    assert.deepEqual(f.calls.generation.at(-1), {
+    const { production, ...generationBody } = f.calls.generation.at(-1)
+    assert.deepEqual(generationBody, {
       topic: 'A calm morning routine for busy creators', platform: 'instagram', duration: 45,
-      tone: 'educational', target_audience: 'Busy creators', language: 'ro', style: 'tutorial'
+      tone: 'educational', target_audience: 'Busy creators', language: 'ro', style: 'tutorial',
+      format: '9:16', device: 'phone'
     })
+    assert.equal(production.locations[0].place, 'studio', 'Generation sends the default studio plan')
     // Generation finishes asynchronously: wait for the third scene before counting.
     await f.editor.locator('[data-script-scene]').nth(2).waitFor()
     assert.equal(await f.editor.locator('[data-script-scene]').count(), 3)
@@ -517,7 +521,7 @@ async function documentEditing() {
     assert.equal(await sceneToggle(f, 2).getAttribute('aria-expanded'), 'false', 'Other scenes are collapsed rows')
     await first.getByLabel('Visual', { exact: true }).fill('Open the curtains slowly')
     await first.getByLabel('Dialogue', { exact: true }).fill('Take one quiet breath.')
-    await first.getByLabel('Camera', { exact: true }).fill('wide shot')
+    await first.getByLabel('Role', { exact: true }).selectOption('hook')
     await first.getByLabel('Transition', { exact: true }).fill('Dissolve')
     await first.getByLabel('Text overlay', { exact: true }).fill('A calm start')
     await first.getByLabel('Music', { exact: true }).fill('Soft piano')
@@ -592,6 +596,50 @@ async function documentEditing() {
   } finally { await f.close() }
 }
 
+async function filmingSetup() {
+  const f = await fixture({ light: true, viewport: { width: 1440, height: 1000 } })
+  const snapshot = () => f.records.find(record => record.id === scriptId(0)).snapshot
+  try {
+    await f.open()
+    await openCard(f)
+    const shot = scene(f, 1).locator('[data-field="shot"] button')
+    const dialogue = scene(f, 1).locator('[data-field="dialogue"]')
+    assert.equal(await shot.getAttribute('data-shot'), 'hands', 'Older free-text framing maps to the library')
+    assert.equal(f.calls.save.length, 0, 'Opening an older script does not save it')
+
+    await shot.click()
+    assert.equal(await f.page.locator('[data-shot-option]').count(), 14)
+    await capture(f, 'desktop-shot-picker')
+    await f.page.locator('[data-shot-option="three_quarter"]').click()
+    await f.page.locator('[data-shot-option]').first().waitFor({ state: 'detached' })
+    await dialogue.locator('[data-too-long="false"]').waitFor()
+    await scene(f, 1).locator('[data-field="duration_seconds"] input').fill('1')
+    await dialogue.locator('[data-too-long="true"]').waitFor()
+    await f.page.getByRole('radio', { name: 'Webcam', exact: true }).click()
+    await f.page.getByRole('radio', { name: '16:9', exact: true }).click()
+    await until(() => snapshot().setup?.format === '16:9' && snapshot().scenes[0].duration_seconds === 1)
+    assert.equal(snapshot().setup.device, 'webcam')
+    assert.equal(snapshot().scenes[0].shot, 'three_quarter')
+    await shot.click()
+    assert.equal(await f.page.locator('[data-shot-option]').count(), 5, 'A webcam offers only shots it can film')
+    await f.page.keyboard.press('Escape')
+
+    await f.workspace.locator('[data-script-coach-open]').click()
+    await f.workspace.locator('[data-coach-view="camera"]').click()
+    const frame = await f.workspace.locator('[data-coach-stage] [data-studio="ready"] [data-studio-frame]').boundingBox()
+    assert.ok(Math.abs(frame.width / frame.height - 16 / 9) < 0.02, 'The camera view keeps the chosen format')
+    await f.workspace.getByRole('button', { name: 'Edit script', exact: true }).click()
+
+    await f.workspace.getByRole('button', { name: 'Regenerate', exact: true }).click()
+    await until(() => f.calls.generation.length === 1)
+    assert.equal(f.calls.generation[0].device, 'webcam')
+    assert.equal(f.calls.generation[0].format, '16:9')
+    await until(() => snapshot().scenes[0].duration_seconds === 10)
+    assert.equal(snapshot().setup.device, 'webcam', 'Regeneration keeps the equipment')
+    checks.push('Equipment, format, shot library, scene duration and speech length reach the saved script, the coach and generation')
+  } finally { await f.close() }
+}
+
 async function versionsAndCoach() {
   const f = await fixture({ light: true, viewport: { width: 1440, height: 1000 } })
   try {
@@ -617,15 +665,28 @@ async function versionsAndCoach() {
     await coach.waitFor()
     await f.workspace.getByRole('heading', { level: 1, name: 'A better morning routine' }).waitFor()
     await expectStyle(coach.locator('[data-coach-stage]'), {
-      'background-color': 'rgb(15, 23, 42)', 'border-top-left-radius': '24px', height: '520px'
+      'background-color': 'rgb(15, 23, 42)', 'border-top-left-radius': '24px', height: '560px'
     }, 'Coach stage')
     for (const [mode, name] of [['director', 'studio'], ['camera', 'camera'], ['top', 'plan']]) {
       await coach.locator(`[data-coach-view="${mode}"]`).click()
       assert.equal(await coach.locator(`[data-coach-view="${mode}"]`).getAttribute('aria-pressed'), 'true')
       assert.equal(await coach.locator('[data-coach-stage]').getAttribute('data-view'), mode)
+      await coach.locator('[data-studio="ready"]').waitFor()
       await capture(f, `desktop-coach-${name}`, coach)
       await capture(f, `desktop-coach-${name}-page`)
     }
+    // Distances wait for the ruler button and never cover the recorded frame.
+    const ruler = coach.getByRole('button', { name: 'Show distances', exact: true })
+    assert.equal(await ruler.getAttribute('aria-pressed'), 'false')
+    await ruler.click()
+    assert.equal(await ruler.getAttribute('aria-pressed'), 'true')
+    await capture(f, 'desktop-coach-plan-distances', coach)
+    await coach.locator('[data-coach-view="camera"]').click()
+    assert.equal(await coach.locator('[data-coach-measures]').count(), 0, 'The camera view has no distances')
+    await coach.locator('[data-coach-view="director"]').click()
+    assert.equal(await ruler.getAttribute('aria-pressed'), 'true', 'Distances stay on across views')
+    await capture(f, 'desktop-coach-studio-distances', coach)
+    checks.push('The ruler button shows the distances outside the camera view')
     const widths = await coach.locator('[data-coach-scene]').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width))
     assert.ok(widths.every(width => Math.abs(width - widths[0]) < 2), 'Equal scene durations have equal timeline widths')
     await coach.locator('[data-coach-scene="1"]').click()
@@ -671,6 +732,279 @@ async function versionsAndCoach() {
     }
     checks.push('Version panel close/refresh/restore and Coach Studio/Camera/Plan, proportional timeline, keyboard, playback and audio controls')
   } finally { await f.close() }
+}
+
+const sunnyProduction = {
+  schema_version: 2, date: '2026-06-20', city_id: 'bucharest', sky: 'clear', time_of_day: 'golden_evening',
+  locations: [{ id: 'park-1', label: 'Park', place: 'park', public: true, permit_status: 'unknown', noise: 'quiet', crowd: 'none' }],
+  talent_count: 1, talent_minor: false,
+  equipment: { device: 'phone', gimbal: false, tripod: false, mic: ['phone_internal'], windscreen: false, nd_filters: false, light_kit: false, power_bank: false, spare_battery: false },
+  operators_available: { solo: true, helper_count: 0 }
+}
+const sunnyShoot = {
+  location_id: 'park-1', time_of_day: 'golden_evening',
+  light: { source: 'sun_direct', exposure: 'expose_face' },
+  motion: { version: 1, preset: 'static_tripod', params: { distance_m: 0, angle_deg: 0, side: 'right' }, rig: 'tripod', operator: { kind: 'none', count: 0 }, lens: 'auto', stabilisation: 'none' },
+  audio: { capture: 'live_sync', mic: 'phone_internal', wind: 'none', noise: 'quiet' },
+  subjects: { count: 1, bystanders: 'none', minor_present: false },
+  coverage: 'main', hazards: [], requires_permit: true, permit_unknown: true, requires_release: false,
+  guardian_consent_required: false, low_light: false, bystander_risk: true
+}
+
+/** Scene 1 is planned outdoors with a sun window; the coach lights it from the date, and scene 2 keeps the studio. */
+async function coachLight() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  const themes = [['light', true], ['dark', false]]
+  for (const [[prefix, viewport], [theme, isLight]] of views.flatMap(view => themes.map(item => [view, item]))) {
+    const f = await fixture({ light: isLight, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      record.snapshot.production = structuredClone(sunnyProduction)
+      record.snapshot.scenes[0].shoot = structuredClone(sunnyShoot)
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      await coach.locator('[data-coach-scene="0"]').click()
+      const light = coach.locator('[data-coach-light]')
+      await light.waitFor()
+      assert.match(await light.locator('[data-coach-window]').innerText(), /\d{2}:\d{2}–\d{2}:\d{2}/, 'The golden window is a title')
+      assert.ok(await light.getByRole('radio', { name: 'From back', exact: true }).count() === 1, 'The sun toggle offers front, side and back')
+      await light.getByRole('radio', { name: 'From back', exact: true }).click()
+      assert.equal(await light.getByRole('radio', { name: 'From back', exact: true }).getAttribute('aria-checked'), 'true')
+      assert.ok(await light.getByRole('list', { name: 'Exposure warnings', exact: true }).getByText('Expose for the face: reflector or phone light', { exact: true }).count() === 1, 'A sun behind the lens warns about the face')
+      assert.ok(await light.getByRole('list', { name: 'Scene kit', exact: true }).locator('li').count() >= 1, 'The scene shows its light kit')
+      await light.getByRole('radio', { name: 'Auto', exact: true }).click()
+      assert.equal(await light.getByRole('radio', { name: 'Auto', exact: true }).getAttribute('aria-checked'), 'true', 'Auto returns to the calculated sun')
+      await light.getByRole('radio', { name: 'Night', exact: true }).click()
+      assert.equal(await light.getByRole('radio', { name: 'Night', exact: true }).getAttribute('aria-checked'), 'true')
+      await light.getByRole('radio', { name: 'Golden evening', exact: true }).click()
+      await capture(f, `${prefix}-coach-light-${theme}`, coach)
+      await coach.locator('[data-coach-scene="1"]').click()
+      assert.equal(await coach.locator('[data-coach-light]').count(), 0, 'A scene without a shoot plan has no light controls')
+      checks.push(`${prefix} ${theme}: coach light controls show the golden window, a sun toggle, exposure warnings and the scene kit; legacy scenes have none`)
+    } finally { await f.close() }
+  }
+}
+
+/** A windy park with a few passers-by: the sound band is risky and names its reasons; legacy scenes have none. */
+async function coachAudio() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  for (const [prefix, viewport] of views) {
+    const f = await fixture({ light: true, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      const windyProduction = structuredClone(sunnyProduction)
+      windyProduction.locations[0].crowd = 'few'
+      record.snapshot.production = windyProduction
+      record.snapshot.scenes[0].shoot = {
+        ...structuredClone(sunnyShoot), audio: { capture: 'live_sync', mic: 'phone_internal', wind: 'high', noise: 'ambient' }
+      }
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      await coach.locator('[data-coach-scene="0"]').click()
+      const band = coach.locator('[data-coach-audio]')
+      await band.waitFor()
+      assert.equal(await band.getAttribute('data-coach-audio'), 'risky', 'Live dialogue in strong wind and a crowd is risky')
+      const reasons = await band.getByRole('list', { name: 'Sound', exact: true }).locator('li').allInnerTexts()
+      assert.deepEqual(reasons, ['Use a windscreen', 'High wind: voice-over', 'Wireless lavalier'], 'The band names each reason as a title')
+      await capture(f, `${prefix}-coach-audio-band`, band)
+      await coach.locator('[data-coach-scene="1"]').click()
+      assert.equal(await coach.locator('[data-coach-audio]').count(), 0, 'A scene without a shoot plan has no sound band')
+      checks.push(`${prefix}: the coach sound band is risky for live dialogue in wind and a crowd, with titled reasons; legacy scenes show none`)
+    } finally { await f.close() }
+  }
+}
+
+/** A walking push-in on a gimbal, with one helper: the coach shows its steps, frame check and safe zone. */
+async function coachMovement() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  const themes = [['light', true], ['dark', false]]
+  for (const [[prefix, viewport], [theme, isLight]] of views.flatMap(view => themes.map(item => [view, item]))) {
+    const f = await fixture({ light: isLight, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      record.snapshot.production = { ...structuredClone(sunnyProduction), operators_available: { solo: true, helper_count: 1 } }
+      record.snapshot.scenes[0].shoot = {
+        ...structuredClone(sunnyShoot),
+        motion: {
+          version: 1, preset: 'helper_push_in', params: { distance_m: 2, angle_deg: 0, side: 'right' },
+          rig: 'gimbal', operator: { kind: 'helper', count: 1 }, lens: '1x', stabilisation: 'gimbal'
+        }
+      }
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      await coach.locator('[data-coach-scene="0"]').click()
+      const motion = coach.locator('[data-coach-motion]')
+      await motion.waitFor()
+      const steps = coach.locator('[data-coach-steps] li')
+      assert.equal(await steps.count(), 3, 'Start, walk to B and walk to C')
+      assert.equal(await coach.locator('[data-coach-steps] li[data-active="true"]').count(), 1, 'One step is under way')
+      assert.match(await motion.innerText(), /Gimbal/, 'The rig is a title')
+      assert.match(await motion.innerText(), /Un ajutor|One helper|Helper needed|Ajutor necesar/, 'The helper is a title')
+      await coach.locator('[data-coach-view="camera"]').click()
+      await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+      assert.equal(await coach.locator('[data-coach-safe-zone]').count(), 1, 'The 9:16 safe zone is drawn in the camera view')
+      assert.equal(await steps.count(), 0, 'The camera view has no step titles')
+      await capture(f, `${prefix}-coach-movement-${theme}`, coach)
+      await coach.locator('[data-coach-scene="1"]').click()
+      assert.equal(await coach.locator('[data-coach-motion]').count(), 0, 'A scene without a moving camera has no motion block')
+      checks.push(`${prefix} ${theme}: a moving scene lists its steps, rig and helper, and the camera view has the safe zone; the legacy scene has none`)
+    } finally { await f.close() }
+  }
+}
+
+/** One synthetic place per set: the coach draws it for the shoot's place, light and time of day. */
+const coachSets = [
+  ['outdoor-golden', 'park', 'golden_evening', 'golden', 'clear'],
+  ['outdoor-sun', 'park', 'day', 'sun_direct', 'clear'],
+  ['outdoor-overcast', 'park', 'day', 'sky_overcast', 'overcast'],
+  ['outdoor-blue', 'park', 'blue_hour', 'blue', 'clear'],
+  ['night-street', 'street', 'night', 'night_street', 'clear'],
+  ['room-window', 'home', 'day', 'window', 'clear'],
+  ['car-parked', 'car_parked', 'day', 'window', 'clear'],
+  ['shop-interior', 'shop_interior', 'indoor', 'kit', 'unknown']
+]
+
+/** Every set renders in the director and camera views; the legacy studio scene keeps its own look. */
+async function coachEnvironments() {
+  for (const [name, place, timeOfDay, source, sky] of coachSets) {
+    const f = await fixture({ light: true, viewport: { width: 1440, height: 1000 } })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      const location = { ...sunnyProduction.locations[0], id: 'set-1', label: name, place, public: place !== 'home' }
+      record.snapshot.production = { ...structuredClone(sunnyProduction), sky, time_of_day: timeOfDay, locations: [location] }
+      record.snapshot.scenes[0].shoot = {
+        ...structuredClone(sunnyShoot), location_id: 'set-1', time_of_day: timeOfDay,
+        light: { source, exposure: 'expose_face' }
+      }
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      await coach.locator('[data-coach-scene="0"]').click()
+      for (const mode of ['director', 'camera']) {
+        await coach.locator(`[data-coach-view="${mode}"]`).click()
+        await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+        await capture(f, `desktop-environment-${name}-${mode}`, coach)
+      }
+      await coach.locator('[data-coach-scene="1"]').click()
+      await coach.locator('[data-coach-view="director"]').click()
+      await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+      await capture(f, `desktop-environment-${name}-legacy-studio`, coach)
+      checks.push(`${name}: the coach draws the place in director and camera views, and the next scene without a shoot plan stays in the studio`)
+    } finally { await f.close() }
+  }
+}
+
+/** Moving cameras: a handheld walk-and-talk, a gimbal orbit and a push-in show the operator's route and steps; the tripod scene shows none. */
+const movingShoots = [
+  ['walk-talk', { preset: 'helper_follow_behind', rig: 'handheld', operator: { kind: 'helper', count: 1 }, params: { distance_m: 2.8, angle_deg: 0, side: 'right' } }],
+  ['gimbal-orbit', { preset: 'helper_orbit', rig: 'gimbal', operator: { kind: 'helper', count: 1 }, params: { distance_m: 2.5, angle_deg: 120, side: 'left' } }],
+  ['push-in', { preset: 'helper_push_in', rig: 'handheld', operator: { kind: 'helper', count: 1 }, params: { distance_m: 2, angle_deg: 0, side: 'right' } }]
+]
+
+async function movingCamera() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  const themes = [['light', true], ['dark', false]]
+  for (const [[prefix, viewport], [theme, isLight]] of views.flatMap(view => themes.map(item => [view, item]))) {
+    const f = await fixture({ light: isLight, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      record.snapshot.production = structuredClone(sunnyProduction)
+      record.snapshot.scenes.push({ ...structuredClone(record.snapshot.scenes[2]), scene_number: 4 })
+      record.snapshot.scenes[3].shoot = structuredClone(sunnyShoot)
+      movingShoots.forEach(([, motion], index) => {
+        record.snapshot.scenes[index].duration_seconds = 4
+        record.snapshot.scenes[index].shoot = {
+          ...structuredClone(sunnyShoot),
+          light: { source: 'sun_direct', exposure: 'expose_face' },
+          motion: { ...structuredClone(sunnyShoot.motion), ...motion, version: 1, lens: 'auto', stabilisation: 'none' }
+        }
+      })
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      for (const [index, [name]] of movingShoots.entries()) {
+        await coach.locator(`[data-coach-scene="${index}"]`).click()
+        for (const mode of ['director', 'top', 'camera']) {
+          await coach.locator(`[data-coach-view="${mode}"]`).click()
+          await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+          const steps = coach.locator('[data-coach-steps] li')
+          if (mode === 'camera') {
+            assert.equal(await steps.count(), 0, `${name}: the camera view has no step titles`)
+            assert.equal(await coach.locator('[data-coach-safe-zone]').count(), 1, `${name}: the camera view shows the 9:16 safe zone`)
+          } else {
+            assert.equal(await coach.locator('[data-studio-motion]').count(), 1, `${name}: the moving camera draws its route in ${mode}`)
+            assert.equal(await steps.count(), 3, `${name}: start, B and C are step titles`)
+            assert.match(await steps.first().innerText(), /^1 · Start on mark A$/, 'The first step starts on mark A')
+          }
+          await capture(f, `${prefix}-coach-motion-${name}-${theme}-${mode}`, coach)
+        }
+      }
+      await coach.locator('[data-coach-scene="3"]').click()
+      await coach.locator('[data-coach-view="director"]').click()
+      await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+      assert.equal(await coach.locator('[data-studio-motion]').count(), 0, 'A scene without a moving camera draws no operator')
+      checks.push(`${prefix} ${theme}: the handheld walk-and-talk, gimbal orbit and push-in draw a route with A, B and C steps in director and plan views, a 9:16 safe zone in camera view, and the static scene draws none`)
+    } finally { await f.close() }
+  }
+}
+
+/** A busy street with two presenters and a walking subject, and a shop with featured people; the crowd draws in director and camera views. */
+const crowdLocations = [
+  { id: 'street-busy', label: 'Strada', place: 'street', public: true, permit_status: 'granted', noise: 'moderate', crowd: 'busy' },
+  { id: 'shop-few', label: 'Magazin', place: 'shop_interior', public: true, permit_status: 'granted', noise: 'quiet', crowd: 'few' }
+]
+const crowdScenes = [
+  ['busy-street-walk', 'street-busy', { preset: 'subject_walk_fixed_camera', params: { distance_m: 3, angle_deg: 0, side: 'right' }, rig: 'tripod', operator: { kind: 'self', count: 0 } }, 'none'],
+  ['shop-few', 'shop-few', { preset: 'static_tripod', params: { distance_m: 0, angle_deg: 0, side: 'right' }, rig: 'tripod', operator: { kind: 'none', count: 0 } }, 'none']
+]
+
+async function crowdAndPeople() {
+  const views = [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]
+  for (const [prefix, viewport] of views) {
+    const f = await fixture({ light: true, viewport })
+    try {
+      const record = f.records.find(item => item.id === scriptId(0))
+      record.snapshot.production = { ...structuredClone(sunnyProduction), talent_count: 2, time_of_day: 'day', sky: 'clear', locations: structuredClone(crowdLocations) }
+      crowdScenes.forEach(([, locationId, motion, bystanders], index) => {
+        record.snapshot.scenes[index].duration_seconds = 4
+        record.snapshot.scenes[index].shoot = {
+          ...structuredClone(sunnyShoot),
+          location_id: locationId,
+          time_of_day: 'day',
+          light: { source: 'sun_direct', exposure: 'expose_face' },
+          motion: { ...structuredClone(sunnyShoot.motion), ...motion, version: 1, lens: 'auto', stabilisation: 'none' },
+          subjects: { count: 2, bystanders, minor_present: false }
+        }
+      })
+      await f.open()
+      await openCard(f)
+      await f.workspace.locator('[data-script-coach-open]').click()
+      const coach = f.workspace.locator('[data-shooting-coach]')
+      await coach.waitFor()
+      for (const [index, [name]] of crowdScenes.entries()) {
+        await coach.locator(`[data-coach-scene="${index}"]`).click()
+        for (const mode of ['director', 'camera']) {
+          await coach.locator(`[data-coach-view="${mode}"]`).click()
+          await coach.locator('[data-studio="ready"]').first().waitFor({ timeout: 60000 })
+          await capture(f, `${prefix}-crowd-${name}-${mode}`, coach)
+        }
+      }
+      checks.push(`${prefix}: a busy street with two presenters and a walking subject, and a shop with a few people, reach the ready state in director and camera views (figure counts are not measured here)`)
+    } finally { await f.close() }
+  }
 }
 
 async function responsiveVariants() {
@@ -801,6 +1135,69 @@ async function fastRefresh() {
   } finally { await f.close() }
 }
 
+async function shootBrief() {
+  const f = await fixture({ light: true, viewport: { width: 1440, height: 1000 } })
+  const snapshot = () => f.records.find(record => record.id === scriptId(0)).snapshot
+  try {
+    await f.open()
+    await openCard(f)
+    const briefToggle = f.workspace.locator('[data-brief-toggle]')
+    // The brief collapses only on phones; on desktop its fields are already open.
+    if (await briefToggle.isVisible() && await briefToggle.getAttribute('aria-expanded') !== 'true') await briefToggle.click()
+    const shoot = f.workspace.locator('[data-shoot-brief]')
+    await shoot.getByRole('button', { name: 'Filming', exact: true }).click()
+    await shoot.locator('[data-shoot-location]').first().waitFor()
+    assert.equal(await shoot.locator('[data-shoot-location]').count(), 1, 'A plan starts with one studio location')
+    assert.equal(await shoot.locator('[data-shoot-public-checklist]').count(), 0, 'No public checklist for a private studio')
+    await capture(f, 'desktop-shoot-brief-private', shoot)
+
+    await shoot.locator('[data-shoot-add-location]').click()
+    const park = shoot.locator('[data-shoot-location]').nth(1)
+    await park.getByRole('textbox', { name: 'Name (optional)', exact: true }).fill('Park bench')
+    await park.getByRole('radio', { name: 'Park', exact: true }).click()
+    await park.getByRole('switch').click()
+    await park.getByRole('radio', { name: 'Requested', exact: true }).click()
+    await park.getByRole('radio', { name: 'Loud', exact: true }).click()
+    await shoot.getByLabel('Filming date', { exact: true }).fill('2026-06-20')
+    await shoot.getByLabel('City', { exact: true }).selectOption('cluj-napoca')
+    const checklist = shoot.locator('[data-shoot-public-checklist]')
+    await checklist.getByText('Permission from the owner', { exact: true }).waitFor()
+    await shoot.getByRole('radio', { name: 'With one helper', exact: true }).click()
+    await shoot.getByRole('button', { name: 'Tripod', exact: true }).click()
+    await shoot.getByRole('radio', { name: 'Wired lavalier', exact: true }).click()
+    await shoot.getByRole('switch', { name: 'Minor in frame', exact: true }).click()
+    await shoot.getByRole('radio', { name: 'Golden evening', exact: true }).click()
+    await shoot.getByRole('radio', { name: 'Partly cloudy', exact: true }).click()
+    await checklist.getByText("Guardian's consent", { exact: true }).waitFor()
+    await until(() => snapshot().production?.locations?.[1]?.public === true && snapshot().production.talent_minor === true, 'Plan saved with the snapshot')
+    const production = snapshot().production
+    assert.equal(production.time_of_day, 'golden_evening')
+    assert.equal(production.sky, 'partly_cloudy')
+    assert.equal(production.locations[1].place, 'park')
+    assert.equal(production.locations[1].label, 'Park bench')
+    assert.equal(production.date, '2026-06-20')
+    assert.equal(production.city_id, 'cluj-napoca')
+    assert.equal(production.locations[1].permit_status, 'requested')
+    assert.equal(production.locations[1].noise, 'loud')
+    assert.deepEqual(production.operators_available, { solo: true, helper_count: 1 })
+    assert.deepEqual(production.equipment.mic, ['lav_wired'])
+    assert.equal(production.equipment.tripod, true)
+    assert.ok(await f.page.evaluate(() => localStorage.getItem('sneepcut.script-brief.production')), 'The last plan is remembered')
+    await capture(f, 'desktop-shoot-brief-public', shoot)
+    await f.page.setViewportSize({ width: 390, height: 844 })
+    // Phones start with the brief collapsed; its fields open from the same toggle.
+    if (await briefToggle.getAttribute('aria-expanded') !== 'true') await briefToggle.click()
+    await capture(f, 'mobile-shoot-brief-public', shoot)
+    await f.page.setViewportSize({ width: 1440, height: 1000 })
+
+    await f.workspace.getByRole('button', { name: 'Regenerate', exact: true }).click()
+    await until(() => f.calls.generation.length === 1)
+    assert.equal(f.calls.generation[0].production.locations.length, 2, 'Generation sends the plan')
+    assert.equal(f.calls.generation[0].production.talent_minor, true)
+    checks.push('Filming plan fields persist in the snapshot, drive the public and guardian checks, and are sent with generation')
+  } finally { await f.close() }
+}
+
 try {
   await mkdir(output, { recursive: true })
   const selected = (process.env.SCRIPTS_SCENARIOS || '').split(',').filter(Boolean)
@@ -808,7 +1205,15 @@ try {
   if (run('library')) await libraryAndShell()
   if (run('generation')) await briefAndGeneration()
   if (run('document')) await documentEditing()
+  if (run('filming')) await filmingSetup()
+  if (run('shoot')) await shootBrief()
   if (run('coach')) await versionsAndCoach()
+  if (run('coach')) await coachLight()
+  if (run('coach')) await coachAudio()
+  if (run('environments')) await coachEnvironments()
+  if (run('motion')) await movingCamera()
+  if (run('crowd')) await crowdAndPeople()
+  if (run('movement')) await coachMovement()
   if (run('responsive')) await responsiveVariants()
   if (run('refresh')) await fastRefresh()
   assert.deepEqual(unexpectedMutations, [], 'Every API mutation stayed inside explicit synthetic fixture handlers')

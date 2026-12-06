@@ -102,3 +102,50 @@ func TestGenerateRejectsUnsupportedPlatformsBeforeProviderCall(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateRejectsUnknownLanguageAndStyle(t *testing.T) {
+	if err := (Request{Topic: "good topic", Platform: "tiktok", Duration: 30, Language: "en", Style: "talking_head"}).Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if err := (Request{Topic: "good topic", Platform: "tiktok", Duration: 30, Language: "xx"}).Validate(); err == nil {
+		t.Fatal("unknown language accepted")
+	}
+	if err := (Request{Topic: "good topic", Platform: "tiktok", Duration: 30, Style: "Talking head"}).Validate(); err == nil {
+		t.Fatal("unknown style accepted")
+	}
+}
+
+// A production plan reaches the prompt and comes back normalized with each scene's shoot block.
+func TestGenerateWithProductionReturnsNormalizedShoot(t *testing.T) {
+	h := New(nil, generatorFunc(func(ctx context.Context, prompt string) (string, error) {
+		if !strings.Contains(prompt, "loc-1 home private") || strings.Contains(prompt, "Ana kitchen") {
+			t.Fatalf("prompt does not carry only the allowed plan tokens")
+		}
+		return `{"title":"Script","scenes":[{"duration_seconds":6,"shoot":{"location_id":"loc-9","time_of_day":"midnight","motion":{"preset":"helper_push_in"}}}]}`, nil
+	}))
+	body := `{"topic":"Interesting story","production":{"locations":[{"id":"loc-1","label":"Ana kitchen","place":"home"}],"operators_available":{"solo":true,"helper_count":0}}}`
+	r := httptest.NewRequest("POST", "/api/scripts/generate", strings.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	h.generate(w, r)
+	if w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body.String())
+	}
+	var response struct {
+		Script map[string]any `json:"script"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	if response.Script["warnings"] != float64(3) {
+		t.Fatalf("warnings = %v, want 3 (unknown location, time, preset)", response.Script["warnings"])
+	}
+	scene := response.Script["scenes"].([]any)[0].(map[string]any)
+	shoot := scene["shoot"].(map[string]any)
+	if shoot["location_id"] != "loc-1" || shoot["time_of_day"] != "indoor" || shoot["motion"].(map[string]any)["preset"] != "static_tripod" {
+		t.Fatalf("shoot not normalized against the plan: %v", shoot)
+	}
+	if _, ok := response.Script["production"].(map[string]any); !ok {
+		t.Fatal("normalized production missing from the response")
+	}
+}

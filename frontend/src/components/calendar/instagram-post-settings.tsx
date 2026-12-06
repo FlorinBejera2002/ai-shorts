@@ -7,6 +7,8 @@ import { Switch } from '@/components/ui/switch'
 import type { InstagramPostSettings } from '@/lib/instagram-post-settings'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
+import type { PublishingAccount } from '@/lib/publishing'
+import { InstagramMusicField } from './instagram-music-field'
 import theme from './publishing-theme.module.css'
 import { InstagramCoverPicker } from './instagram-cover-picker'
 import { OptionsGroup, OptionsRow } from './post-options-ui'
@@ -80,6 +82,18 @@ function CollaboratorsField({ compact, disabled, idPrefix, settings, onChange }:
           onChange={event => onChange('collaboratorsText', event.target.value)} />
       }
     />
+  )
+}
+
+function MentionsField({ disabled, idPrefix, settings, onChange }: Omit<InstagramFieldProps, 'compact'>) {
+  const t = useTranslations('publishing')
+  const id = `${idPrefix}-mentions`
+  return (
+    <OptionsRow htmlFor={id} label={t('instagramMentions')} control={
+      <Input id={id} className={styles.rowInput} value={settings.mentionsText} disabled={disabled}
+        placeholder="@username, @username"
+        onChange={event => onChange('mentionsText', event.target.value)} />
+    } />
   )
 }
 
@@ -162,7 +176,7 @@ function LegacyComments({ disabled, settings, onChange }: { disabled: boolean; s
 }
 
 function CompactInstagramSettings({
-  disabled, idPrefix, isReel, onChange, onUploadingChange, previewUrl, settings
+  account, disabled, idPrefix, isReel, onChange, onUploadingChange, previewUrl, settings
 }: Omit<InstagramSettingsProps, 'presentation'>) {
   const t = useTranslations('publishing')
   const fieldProps = { compact: true, disabled, idPrefix, settings, onChange }
@@ -177,7 +191,11 @@ function CompactInstagramSettings({
           <CollaboratorsField {...fieldProps} />
           <LocationField {...fieldProps} />
           {!settings.coverReference && <CoverFrameField {...fieldProps} />}
-          <AudioField {...fieldProps} />
+          {account && (
+            <InstagramMusicField account={account} idPrefix={idPrefix} disabled={disabled} value={settings.music}
+              onChange={music => onChange('music', music)} />
+          )}
+          {!settings.music && <AudioField {...fieldProps} />}
           <TrialReelField {...fieldProps} />
         </OptionsGroup>
       ) : (
@@ -236,6 +254,8 @@ function SectionInstagramSettings({
 }
 
 interface InstagramSettingsProps {
+  /** The chosen account; without it the music row is hidden. */
+  account?: PublishingAccount
   disabled: boolean
   idPrefix: string
   isReel?: boolean
@@ -244,6 +264,18 @@ interface InstagramSettingsProps {
   presentation?: 'section' | 'drawer'
   previewUrl?: string
   settings: InstagramPostSettings
+}
+
+/** Mentions are the only setting Instagram accepts for stories. */
+export function InstagramStorySettings(props: Omit<InstagramFieldProps, 'compact'>) {
+  const t = useTranslations('publishing')
+  return (
+    <div className={styles.optionsStack}>
+      <OptionsGroup label={t('optionsGroupDetails')}>
+        <MentionsField {...props} />
+      </OptionsGroup>
+    </div>
+  )
 }
 
 export function InstagramPostSettings({ presentation = 'section', isReel = true, ...props }: InstagramSettingsProps) {

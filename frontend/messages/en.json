@@ -1942,7 +1942,6 @@
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",
     "visualLabel": "Visual",
-    "cameraLabel": "Camera",
     "dialogueLabel": "Dialogue",
     "overlayLabel": "Text overlay",
     "musicLabel": "Music",
@@ -2065,15 +2064,481 @@
       "pause": "Pause preview",
       "mute": "Mute preview",
       "unmute": "Unmute preview",
+      "measures": "Show distances",
       "timeline": "Scene timeline",
       "timelineScene": "Scene {number}",
       "visualizationLabel": "Projected studio plan showing the camera, subject and field of view",
       "focalLength": "Lens and field of view",
-      "cameraReadout": "{distance}m away · {height}m high",
-      "fovReadout": "{lens}mm · {fov}° FOV",
+      "cameraReadout": "{distance} m away · {height} m high",
+      "fovReadout": "{lens} · {fov}° FOV",
       "sceneCounter": "Scene {current} / {total}",
       "stage": "3D studio plan",
-      "details": "Scene details"
+      "details": "Scene details",
+      "light": {
+        "time": "Time of day",
+        "sun": "Sun",
+        "warnings": "Exposure warnings",
+        "kit": "Scene kit",
+        "noWindow": "No light window on this date",
+        "sunChoice": {
+          "auto": "Auto",
+          "front": "From front",
+          "side": "Side",
+          "back": "From back"
+        },
+        "indicator": {
+          "expose_face": "Expose for the face: reflector or phone light",
+          "low_light": "Low light",
+          "sun_in_frame": "Sun in frame: shade or flag",
+          "harsh_noon": "Harsh midday light: shade or overcast",
+          "back_light": "Backlight: reflector or phone light",
+          "passing_cloud": "Passing cloud: lock exposure, ND or overcast preset"
+        }
+      },
+      "audio": {
+        "title": "Sound",
+        "status": {
+          "good": "Good",
+          "risky": "Risky",
+          "adr_needed": "ADR needed"
+        },
+        "reason": {
+          "windscreen": "Use a windscreen",
+          "voice_over": "High wind: voice-over",
+          "lav_mic": "Wireless lavalier",
+          "adr": "ADR planned"
+        }
+      }
+    },
+    "filmingDay": {
+      "title": "Filming day",
+      "back": "Scripts",
+      "addScript": "Add script",
+      "chooseScripts": "Choose scripts",
+      "removeScript": "Remove {title}",
+      "close": "Close",
+      "start": "Start filming",
+      "resume": "Continue filming",
+      "progress": "{done} of {total} filmed",
+      "edit": "Edit video",
+      "openEdit": "Open the edit",
+      "filmAgain": "Film again",
+      "scene": "Scene {number}",
+      "takeCount": "{current} of {total}",
+      "position": "Position {number}",
+      "moveDevice": {
+        "phone": "Move the phone",
+        "other": "Move the camera"
+      },
+      "keepDevice": {
+        "phone": "Phone stays put",
+        "other": "Camera stays put"
+      },
+      "placement": "{distance} m away · {height} m high",
+      "views": {
+        "label": "Preview",
+        "frame": "Frame",
+        "take": "Your video"
+      },
+      "frameLabel": "How the person sits in the frame",
+      "film": "Film",
+      "chooseVideo": "Choose a video",
+      "next": "Next scene",
+      "finish": "Done",
+      "retry": "Try again",
+      "status": {
+        "empty": "Not filmed",
+        "preparing": "Preparing",
+        "uploading": "Uploading {percent}%",
+        "checking": "Checking",
+        "failed": "Upload failed",
+        "done": "Filmed"
+      },
+      "alreadyUsed": "This video is already used for another scene.",
+      "loadError": "The filming day could not load",
+      "emptyTitle": "Choose what you film today",
+      "noScripts": "No scripts with scenes yet",
+      "openFailed": "The edit could not open. Try again.",
+      "leaveTitle": "A video is still uploading",
+      "stay": "Stay here",
+      "leave": "Leave anyway",
+      "checklist": {
+        "title": "Before filming",
+        "count": "{done} of {total}",
+        "section": {
+          "gear": "Gear",
+          "place": "Location",
+          "tips": "Tips"
+        },
+        "check": {
+          "battery": "Battery charged",
+          "storage": "Free storage for video",
+          "lens": "Clean lens",
+          "permission": "Permission for the place",
+          "consent": "Consent of people in frame",
+          "weather": "Weather checked",
+          "wind": "Wind cover for the microphone",
+          "powerBank": "Power bank",
+          "guardian": "Written consent from a guardian",
+          "reflector": "5-in-1 reflector",
+          "diffuser": "Diffuser",
+          "ndFilter": "ND filter",
+          "lensHood": "Lens hood",
+          "goldReflector": "Gold reflector",
+          "ledPanel": "LED panel 5600 K",
+          "clipLamp": "Clip lamp",
+          "tripod": "Tripod",
+          "stabiliser": "Stabiliser",
+          "spareBattery": "Spare battery",
+          "blackFlag": "Black flag",
+          "colourGel": "Colour correction gel",
+          "wipes": "Lens wipes",
+          "roomTone": "Room tone, 10 s of silence",
+          "clap": "Clapper for sync",
+          "recce": "Location recce",
+          "crowd": "Someone to keep the frame clear of the crowd",
+          "microphone": "Microphone and mount",
+          "backupPhone": "Backup phone in parallel",
+          "tripodWeight": "Weight for the tripod (sandbag)"
+        },
+        "blocking": "Required",
+        "estimate": {
+          "storage": "{gigabytes} GB",
+          "battery": "{minutes} min"
+        },
+        "hazard": {
+          "traffic": "Check the traffic nearby",
+          "water": "Check the water and slippery ground",
+          "height": "Check the height and railings",
+          "heat": "Check the heat and drinking water",
+          "cold": "Check the cold and warm clothing",
+          "low_light": "Check the low light and ISO noise",
+          "animals": "Check the animals nearby"
+        }
+      },
+      "light": {
+        "label": "Daylight",
+        "noDate": "Choose date",
+        "sunrise": "Sunrise {time}",
+        "sunset": "Sunset {time}",
+        "golden": "Golden {from}–{to}",
+        "blue": "Blue {from}–{to}",
+        "night": "Night {from}–{to}",
+        "unsteady": "The sun moves a lot in this window"
+      },
+      "windowName": {
+        "golden": "golden",
+        "blue": "blue",
+        "night": "night"
+      },
+      "outsideWindow": "{window} does not fit this day",
+      "takeChecks": {
+        "checking": "Checking the take",
+        "unreadable": "The take cannot be checked",
+        "retake": "Film again",
+        "status": {
+          "ok": "OK",
+          "warn": "Check",
+          "fail": "Redo",
+          "unchecked": "Not measured"
+        },
+        "check": {
+          "duration": "Length as planned",
+          "orientation": "Format {format}",
+          "resolution": "Enough resolution",
+          "silence": "Sound present",
+          "black_frames": "No black frames"
+        }
+      },
+      "plan": {
+        "title": "Day plan",
+        "noDate": "Choose a date for the plan",
+        "day": "Day {number}",
+        "emptyDay": "No scene on this day",
+        "travel": "Travel · {minutes} min",
+        "break": "Break · {minutes} min",
+        "move": "Move to day {day}",
+        "blockedTitle": "Do not fit on this day",
+        "overflow": {
+          "no_day": "The day does not exist",
+          "no_date": "Choose a date",
+          "no_window": "No light on this day",
+          "outside_window": "{window} window: {from}–{to}, does not fit this day",
+          "guardian": "Waiting for the guardian’s consent"
+        }
+      },
+      "releases": {
+        "title": "Releases",
+        "people": "Consent of people · scene {scene}",
+        "peopleWarning": "Warning: identifiable people, not blurred",
+        "guardian": "Written consent from a guardian (minor)",
+        "guardianBlocked": "Public location: not filmed without consent",
+        "permit": "Permit · {place}",
+        "finish": "Day is done",
+        "finished": "Day is done",
+        "reopen": "Reopen the day",
+        "missing": "Missing: {items}",
+        "mark": "Mark the day as done"
+      },
+      "adr": {
+        "title": "Lines to record again (ADR)",
+        "noise": "Noise"
+      }
+    },
+    "filming": {
+      "deviceLabel": "Filming with",
+      "presenterLabel": "Character",
+      "presenter": {
+        "ana": "Ana",
+        "radu": "Radu"
+      },
+      "previewError": "3D preview unavailable",
+      "motion": {
+        "warningsLabel": "Frame warnings",
+        "warnings": {
+          "subject_off_centre": "Subject not centred",
+          "head_out_of_band": "Head outside the top band",
+          "eis_margin": "Stabilisation crops too much of the frame",
+          "rolling_shutter": "Pan too fast"
+        }
+      },
+      "formatLabel": "Format",
+      "lensLabel": "Lens",
+      "sensorLabel": "Sensor",
+      "shotLabel": "Shot",
+      "roleLabel": "Role",
+      "sceneDurationLabel": "Duration (seconds)",
+      "speechTime": "~{count} s of speech",
+      "speechTooLong": "~{count} s of speech, too long",
+      "staticCamera": "Static camera",
+      "device": {
+        "phone": "Phone",
+        "camera": "Photo/video camera",
+        "pocket": "Pocket camera",
+        "action": "Action camera",
+        "webcam": "Webcam"
+      },
+      "phoneLens": {
+        "auto": "Automatic",
+        "front": "Front camera",
+        "tele": "Tele"
+      },
+      "sensor": {
+        "full_frame": "Full frame",
+        "aps_c": "APS-C",
+        "mft": "Micro 4/3",
+        "one_inch": "1 inch"
+      },
+      "shot": {
+        "direct": "Direct",
+        "close": "Close",
+        "three_quarter": "Three-quarter",
+        "interview": "Interview",
+        "low": "Slightly low",
+        "high": "Slightly high",
+        "hands": "With hands",
+        "product": "Product in hand",
+        "detail": "Detail",
+        "overhead": "Overhead",
+        "over_shoulder": "Over the shoulder",
+        "context": "Context",
+        "walk_in": "Walk in",
+        "selfie": "Selfie"
+      },
+      "role": {
+        "hook": "Hook",
+        "context": "Context",
+        "explanation": "Explanation",
+        "demonstration": "Demonstration",
+        "proof": "Proof",
+        "emotion": "Emotion",
+        "cta": "Call to action"
+      },
+      "lighting": {
+        "soft_key_left": "Soft light from the left",
+        "window_right": "Window on the right",
+        "dramatic_backlight": "Backlight",
+        "flat_daylight": "Even daylight",
+        "product_softbox": "Softbox on the product"
+      },
+      "emotion": {
+        "confident": "Confident",
+        "warm": "Warm",
+        "excited": "Excited",
+        "calm": "Calm",
+        "urgent": "Urgent",
+        "playful": "Playful",
+        "authoritative": "Authoritative"
+      }
+    },
+    "shootBrief": {
+      "title": "Filming",
+      "timeLabel": "Time of day",
+      "skyLabel": "Sky",
+      "time": {
+        "indoor": "Indoors",
+        "day": "Day",
+        "golden_morning": "Golden morning",
+        "golden_evening": "Golden evening",
+        "blue_hour": "Blue hour",
+        "night": "Night"
+      },
+      "sky": {
+        "clear": "Clear",
+        "partly_cloudy": "Partly cloudy",
+        "overcast": "Overcast",
+        "rain": "Rain",
+        "fog": "Fog",
+        "snow": "Snow",
+        "unknown": "Not sure yet"
+      },
+      "addLocation": "Add location",
+      "locationTitle": "Location {count}",
+      "removeLocation": "Remove location",
+      "locationName": "Name (optional)",
+      "locationNamePlaceholder": "e.g. kitchen",
+      "placeLabel": "Place",
+      "place": {
+        "studio": "Studio",
+        "home": "Home",
+        "office": "Office",
+        "shop_interior": "Shop, salon, café",
+        "car_parked": "Parked car",
+        "public_transport": "Public transport",
+        "street": "Street",
+        "park": "Park",
+        "beach": "Beach",
+        "mountain": "Mountain, trail",
+        "rooftop": "Rooftop, balcony",
+        "event_venue": "Event, market"
+      },
+      "publicLabel": "Public place",
+      "publicChecklistLabel": "Before filming in a public place",
+      "publicChecklist": {
+        "permission": "Permission from the owner",
+        "consent": "Releases for the people shown",
+        "guardian": "Guardian's consent"
+      },
+      "teamLabel": "Team",
+      "team": {
+        "0": "Solo",
+        "1": "With one helper",
+        "2": "With two helpers"
+      },
+      "presentersLabel": "Presenters",
+      "presenters": {
+        "1": "One",
+        "2": "Two"
+      },
+      "equipmentLabel": "Equipment",
+      "equipment": {
+        "gimbal": "Gimbal",
+        "tripod": "Tripod",
+        "windscreen": "Windscreen",
+        "light_kit": "Light kit",
+        "power_bank": "Power bank"
+      },
+      "minorLabel": "Minor in frame",
+      "micLabel": "Microphone",
+      "mic": {
+        "phone_internal": "Phone",
+        "lav_wired": "Wired lavalier",
+        "lav_wireless": "Wireless lavalier",
+        "shotgun": "Shotgun",
+        "boom": "Boom"
+      },
+      "city": {
+        "bucharest": "Bucharest",
+        "cluj-napoca": "Cluj-Napoca",
+        "iasi": "Iași",
+        "timisoara": "Timișoara",
+        "constanta": "Constanța",
+        "brasov": "Brașov",
+        "sibiu": "Sibiu",
+        "oradea": "Oradea",
+        "craiova": "Craiova",
+        "galati": "Galați",
+        "ploiesti": "Ploiești"
+      },
+      "dateLabel": "Filming date",
+      "cityLabel": "City",
+      "noiseLabel": "Noise",
+      "noise": {
+        "quiet": "Quiet",
+        "moderate": "Moderate",
+        "loud": "Loud"
+      },
+      "crowdLabel": "Crowd",
+      "crowd": {
+        "none": "None",
+        "few": "A few",
+        "busy": "Busy"
+      },
+      "permitLabel": "Permit",
+      "permit": {
+        "none_needed": "Not needed",
+        "unknown": "Not sure yet",
+        "requested": "Requested",
+        "granted": "Granted"
+      }
+    },
+    "motion": {
+      "title": "Movement",
+      "speed": "Speed {speed} m/s",
+      "frameOk": "Frame has no problems",
+      "frameTitle": "Frame check",
+      "backup": "Backup take",
+      "rig": {
+        "tripod": "Tripod",
+        "handheld": "Handheld",
+        "gimbal": "Gimbal",
+        "selfie_stick": "Selfie arm",
+        "slider": "Slider",
+        "chest_mount": "Chest mount",
+        "car_mount": "Car mount",
+        "fixed_stand": "Fixed stand"
+      },
+      "preset": {
+        "static_tripod": "Static, on a tripod",
+        "subject_walk_fixed_camera": "Creator walks, camera fixed",
+        "walk_selfie": "Walking with the arm out",
+        "handheld_stand_drift": "Handheld, held still",
+        "helper_push_in": "Push in on the subject",
+        "helper_pull_out": "Pull out from the subject",
+        "helper_side_track": "Side track",
+        "helper_follow_behind": "Follow from behind",
+        "helper_lead": "Walking ahead of the creator",
+        "helper_orbit": "Orbit around the creator",
+        "tripod_pan": "Tripod pan",
+        "tripod_tilt": "Tripod tilt",
+        "lens_zoom": "Optical zoom",
+        "slider_dolly": "Slider dolly",
+        "chest_pov_walk": "Chest-mounted walk",
+        "handoff": "Handoff between two people",
+        "whip_pan": "Whip pan",
+        "car_parked_passenger": "Parked car, passenger",
+        "custom": "Custom move"
+      },
+      "operator": {
+        "none": "No operator",
+        "self": "Creator films",
+        "helper": "One helper",
+        "two_helpers": "Two helpers"
+      },
+      "step": {
+        "start": "Start on mark {mark}",
+        "walk": "Walk to {mark} in {seconds} s",
+        "hold": "Stay on {mark} for {seconds} s",
+        "cut": "Cut at {mark}"
+      },
+      "distance": "Distance {metres} m",
+      "setup": "Lens {lens} · {seconds} s",
+      "backupSetup": "{preset} · {lens} · {seconds} s",
+      "rehearsal": "Rehearsal, not saved",
+      "frameAt": "{warning} at {seconds} s",
+      "reason": {
+        "equipment": "Doesn’t fit this equipment"
+      }
     }
   },
   "contentCalendar": {
@@ -2103,7 +2568,8 @@
       "like": "Like",
       "dislike": "Dislike",
       "share": "Share",
-      "you": "You"
+      "you": "You",
+      "storyMessage": "Send message"
     },
     "imageEditor": {
       "dragToPosition": "Drag to position",
@@ -2207,7 +2673,16 @@
       "dateField": "Date",
       "timeField": "Time",
       "timeZoneField": "Time zone · from Settings",
-      "scheduleSummary": "Publishes automatically {date} at {time} ({zone}) on {platforms}. The time zone comes from Settings; you can change it only for this post."
+      "scheduleSummary": "Publishes automatically {date} at {time} ({zone}) on {platforms}. The time zone comes from Settings; you can change it only for this post.",
+      "format": "Format",
+      "formats": {
+        "post": "Post",
+        "story": "Story"
+      },
+      "addMusic": "Add music in Instagram",
+      "openInstagram": "Open Instagram",
+      "musicError": "The file could not be prepared. Try again.",
+      "recommendedTimes": "Recommended times"
     },
     "publishing": {
       "description": "Manage and schedule your social posts.",
@@ -2537,7 +3012,8 @@
       "mediaAuthRequired": "Your session expired. Sign in again.",
       "mediaTikTokUnsupported": "TikTok accepts 1-35 photos or a single MP4/MOV/WebM video. Photos and videos cannot be mixed.",
       "tiktokCaptionLength": "The TikTok caption may contain up to {limit} characters.",
-      "tiktokPhotoTitleLength": "A TikTok photo post title may contain up to 90 characters."
+      "tiktokPhotoTitleLength": "A TikTok photo post title may contain up to 90 characters.",
+      "storyMedia": "A story uses one photo or one 3-60 second video, up to 100 MB on Instagram."
     },
     "errors": {
       "load": "We couldn't load this month. Check your connection and try again.",
@@ -2560,6 +3036,15 @@
     "page": {
       "description": "Choose your content, accounts and publishing schedule.",
       "back": "Back to publishing"
+    },
+    "stats": {
+      "views": "Views",
+      "reach": "People",
+      "likes": "Likes",
+      "comments": "Comments",
+      "shares": "Shares",
+      "saves": "Saves",
+      "openComments": "View comments"
     }
   },
   "assistant": {
@@ -2743,7 +3228,23 @@
     "tiktokVideoCover": "TikTok cover frame (seconds)",
     "tiktokVideoCoverHint": "Choose a moment within the video, or leave empty for TikTok to select the cover.",
     "tiktokCoverInvalid": "Choose an existing cover photo or a cover frame within the video duration.",
-    "youtubeAdvancedInvalid": "Check the tags and license. Tags allow up to 500 characters, including separators and quotes around tags containing spaces."
+    "youtubeAdvancedInvalid": "Check the tags and license. Tags allow up to 500 characters, including separators and quotes around tags containing spaces.",
+    "instagramMentions": "Mentions",
+    "instagramMentionsInvalid": "Enter up to 20 different Instagram usernames, separated by commas.",
+    "music": {
+      "label": "Music",
+      "choose": "Choose a track",
+      "connect": "Connect music",
+      "remove": "Remove track",
+      "volume": "Track volume",
+      "videoVolume": "Video volume",
+      "search": "Search tracks or artists",
+      "empty": "No tracks found",
+      "error": "Music could not be loaded",
+      "retry": "Try again",
+      "play": "Play {title}",
+      "pause": "Stop {title}"
+    }
   },
   "youtubePublishing": {
     "heading": "YouTube upload",
@@ -3019,7 +3520,39 @@
       "project_name_invalid": "The name must be between 1 and 40 characters.",
       "project_name_taken": "You already have a project with this name.",
       "account_in_other_project": "This account is already connected in another project.",
-      "project_unavailable": "This project is no longer available."
+      "project_unavailable": "This project is no longer available.",
+      "music_account_missing": "The Instagram account is not linked to a Facebook Page you manage."
     }
+  },
+  "comments": {
+    "title": "Comments",
+    "filterLabel": "Filter comments",
+    "filters": {
+      "all": "All",
+      "unanswered": "Unanswered"
+    },
+    "refresh": "Refresh",
+    "reply": "Reply",
+    "replyTo": "Reply to {author}",
+    "send": "Send",
+    "sending": "Sending…",
+    "hide": "Hide",
+    "show": "Show",
+    "hidden": "Hidden",
+    "delete": "Delete",
+    "deleteTitle": "Delete this comment?",
+    "confirmDelete": "Delete permanently",
+    "deleting": "Deleting…",
+    "keep": "Keep",
+    "untitled": "Post without text",
+    "unknownAuthor": "Visitor",
+    "openPost": "Open post",
+    "empty": "No comments",
+    "emptyUnanswered": "You answered every comment",
+    "reconnectTitle": "Reconnect {account} for comments and statistics",
+    "reconnect": "Reconnect",
+    "loadFailed": "Some comments could not be loaded",
+    "retry": "Try again",
+    "actionFailed": "The network did not confirm. Try again."
   }
 }
