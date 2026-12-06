@@ -1,5 +1,6 @@
 // Caption Designer — Core Types
 // Foundation types for the caption designer feature in HyperFrames Studio.
+import type { CaptionMotion } from "@hyperframes/core/caption-overrides";
 
 // ---------------------------------------------------------------------------
 // Primitive visual style types
@@ -89,14 +90,7 @@ export interface CaptionContainerStyle {
 // Animation types
 // ---------------------------------------------------------------------------
 
-export interface CaptionAnimation {
-  preset: string; // e.g. "fade", "slide-up", "scale", "none"
-  duration: number; // seconds
-  ease: string; // GSAP ease string, e.g. "power2.out"
-  stagger: number; // seconds between word animations
-  staggerDirection: "start" | "end" | "center" | "random";
-  intensity: number; // 0–1 scale factor for presets that support it
-}
+export type CaptionAnimation = CaptionMotion;
 
 export interface CaptionAnimationSet {
   entrance: CaptionAnimation;

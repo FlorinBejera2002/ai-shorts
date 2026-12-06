@@ -68,6 +68,12 @@
       "types": "./dist/captionAnimations.d.ts",
       "environments": ["browser", "bun", "node"]
     },
+    "./caption-overrides": {
+      "source": "./src/captionOverrideDocument.ts",
+      "runtime": "./dist/captionOverrideDocument.js",
+      "types": "./dist/captionOverrideDocument.d.ts",
+      "environments": ["browser", "bun", "node"]
+    },
     "./compiler/composition-scoping": {
       "source": "./src/compiler/compositionScoping.ts",
       "runtime": "./dist/compiler/compositionScoping.js",

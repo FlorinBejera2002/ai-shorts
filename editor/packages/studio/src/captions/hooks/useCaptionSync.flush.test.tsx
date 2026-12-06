@@ -20,6 +20,12 @@ const model = (): CaptionModel => ({
 });
 
 async function mount() {
+  const put = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+    init?.method === "PUT"
+      ? put(input, init)
+      : Promise.resolve(new Response(null, { status: 404 })),
+  );
   const captured: { current?: ReturnType<typeof useCaptionSync> } = {};
   function Probe() {
     captured.current = useCaptionSync("project");
@@ -29,7 +35,12 @@ async function mount() {
   await act(async () => root.render(<Probe />));
   if (!captured.current) throw new Error("Hook not mounted");
   useCaptionStore.setState({ isEditMode: true, sourceFilePath: "index.html", model: model() });
+  await mountedLoad(captured.current);
   return { handle: captured.current, close: () => act(async () => root.unmount()) };
+}
+
+async function mountedLoad(handle: ReturnType<typeof useCaptionSync>) {
+  await act(async () => handle.loadOverrides());
 }
 
 afterEach(() => {

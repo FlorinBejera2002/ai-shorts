@@ -11,36 +11,11 @@
  */
 
 import { isHtmlElement } from "./domRealm";
+import { parseCaptionOverrideDocument, type CaptionWordOverride } from "../captionOverrideDocument";
 
-interface CaptionOverride {
-  wordId?: string;
-  wordIndex?: number;
-  x?: number;
-  y?: number;
-  scale?: number;
-  rotation?: number;
-  /** Color when the word is being spoken (karaoke active state) */
-  activeColor?: string;
-  /** Color before and after the word is spoken (dim/inactive state) */
-  dimColor?: string;
-  opacity?: number;
-  fontSize?: number;
-  fontWeight?: number;
-  fontFamily?: string;
-}
-
-function isCaptionOverride(value: unknown): value is CaptionOverride {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function parseCaptionOverridePayload(value: unknown): CaptionOverride[] {
-  if (!Array.isArray(value)) {
-    throw new Error("expected a JSON array");
-  }
-  if (!value.every(isCaptionOverride)) {
-    throw new Error("every array entry must be an object");
-  }
-  return value;
+function parseCaptionOverridePayload(value: unknown): CaptionWordOverride[] {
+  const parsed = parseCaptionOverrideDocument(value);
+  return Array.isArray(parsed) ? parsed : parsed.words;
 }
 
 interface GsapTween {
@@ -138,7 +113,7 @@ export function applyCaptionOverrides(): void {
         if (override.wordId) {
           el = resolveCaptionWordElement(document.getElementById(override.wordId));
         }
-        if (!el && override.wordIndex !== undefined) {
+        if (!override.wordId && override.wordIndex !== undefined) {
           el = wordEls[override.wordIndex] ?? null;
         }
         if (!el) continue;

@@ -62,6 +62,39 @@ afterEach(() => {
 });
 
 describe("applyCaptionOverrides", () => {
+  it("reads versioned style overrides while leaving authored animation untouched", async () => {
+    const { setCalls } = installGsapMock();
+    const phase = {
+      preset: "fade",
+      duration: 0.2,
+      ease: "power2.out",
+      stagger: 0,
+      staggerDirection: "start",
+      intensity: 1,
+    };
+    const animation = { entrance: phase, highlight: null, exit: phase };
+    installCaptionOverrideFetch({
+      version: 1,
+      source: "captions.html",
+      words: [{ wordId: "w0", fontSize: 72 }],
+      animation: { defaults: animation, groups: [{ wordIds: ["w0"], animation }], words: [] },
+    });
+    document.body.innerHTML = `<div class="caption-group"><span id="w0">Bună</span></div>`;
+    applyCaptionOverrides();
+    await flushCaptionOverrides();
+    expect(document.getElementById("w0")?.style.fontSize).toBe("72px");
+    expect(setCalls).toHaveLength(1);
+    expect(setCalls[0].vars).toEqual({ fontSize: "72px" });
+  });
+
+  it("does not fall back to another word when an explicit identity disappeared", async () => {
+    const { setCalls } = installGsapMock();
+    installCaptionOverrideFetch([{ wordId: "removed", wordIndex: 0, fontSize: 999 }]);
+    document.body.innerHTML = `<div class="caption-group"><span id="w0">Bună</span></div>`;
+    applyCaptionOverrides();
+    await flushCaptionOverrides();
+    expect(setCalls).toHaveLength(0);
+  });
   it("treats a missing optional sidecar as a silent no-op", async () => {
     installGsapMock();
     const json = vi.fn();

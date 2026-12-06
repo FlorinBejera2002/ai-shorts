@@ -284,6 +284,34 @@ describe("registerFileRoutes", () => {
     expect(response.headers.get("etag")).toBe(payload.version);
   });
 
+  it("protects caption sidecars with create-only and stale-write preconditions", async () => {
+    const projectDir = createProjectDir();
+    const app = new Hono();
+    registerFileRoutes(app, createAdapter(projectDir));
+    const url = "http://localhost/projects/demo/files/caption-overrides.json";
+    const put = (body: string, headers: Record<string, string>) =>
+      app.request(url, { method: "PUT", headers, body });
+    const original = JSON.stringify([{ wordId: "w0", x: 17 }]);
+    expect((await put(original, {})).status).toBe(428);
+    const created = await put(original, { "If-None-Match": "*" });
+    expect(created.status).toBe(200);
+    const version = created.headers.get("ETag")!;
+    expect((await put("[]", { "If-None-Match": "*" })).status).toBe(409);
+    const saved = await put("[]", {
+      "If-Match": version,
+      "X-Hyperframes-Write-Token": "caption-edit",
+    });
+    expect(saved.status).toBe(200);
+    expect((await put(original, { "If-Match": version })).status).toBe(409);
+    expect(readFileSync(join(projectDir, "caption-overrides.json"), "utf8")).toBe("[]");
+    expect(
+      consumeFileWriteReceipt(
+        join(projectDir, "caption-overrides.json"),
+        saved.headers.get("ETag")!,
+      )?.writeToken,
+    ).toBe("caption-edit");
+  });
+
   it.each(["POST", "PUT"])("preserves arbitrary bytes when creating through %s", async (method) => {
     const projectDir = createProjectDir();
     const app = new Hono();

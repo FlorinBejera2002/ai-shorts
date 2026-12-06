@@ -250,10 +250,10 @@ export const useCaptionStore = create<CaptionState>((set, get) => ({
       if (!group) return {};
       const groups = new Map(state.model.groups);
       const existingPhase = group.animation[phase];
-      const mergedPhase =
-        existingPhase !== null
-          ? { ...existingPhase, ...animation }
-          : (animation as CaptionAnimation);
+      const mergedPhase = {
+        ...(existingPhase ?? state.model.defaultAnimation.entrance),
+        ...animation,
+      };
       groups.set(groupId, {
         ...group,
         animation: { ...group.animation, [phase]: mergedPhase },

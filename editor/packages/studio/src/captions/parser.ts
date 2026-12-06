@@ -27,6 +27,47 @@ export interface BuildOptions {
   wordsPerGroup?: number; // default 5
 }
 
+/** Use authored group boundaries; an average loses a short final line. */
+function restoreDomGrouping(model: CaptionModel, groupEls: NodeListOf<Element>): void {
+  const sizes = Array.from(
+    groupEls,
+    (group) => group.querySelectorAll(".word, .caption-word").length,
+  );
+  if (
+    sizes.some((size) => size === 0) ||
+    sizes.reduce((sum, size) => sum + size, 0) !== model.segments.size
+  )
+    return;
+  const template = model.groups.get(model.groupOrder[0]);
+  if (!template) return;
+  const groups = new Map<string, CaptionGroup>();
+  const ids = [...model.segments.keys()];
+  let offset = 0;
+  sizes.forEach((size, index) => {
+    const id = `group-${index}`;
+    const segmentIds = ids.slice(offset, offset + size);
+    segmentIds.forEach((segmentId, groupIndex) => {
+      const segment = model.segments.get(segmentId);
+      if (segment) model.segments.set(segmentId, { ...segment, groupIndex });
+    });
+    groups.set(id, {
+      ...template,
+      id,
+      segmentIds,
+      animation: {
+        entrance: { ...template.animation.entrance },
+        highlight: template.animation.highlight,
+        exit: { ...template.animation.exit },
+      },
+      style: { ...template.style },
+      containerStyle: { ...template.containerStyle },
+    });
+    offset += size;
+  });
+  model.groups = groups;
+  model.groupOrder = [...groups.keys()];
+}
+
 /**
  * Builds a CaptionModel from a transcript word array and composition dimensions.
  *
@@ -168,6 +209,7 @@ export function parseCaptionComposition(
     duration: compositionDuration,
     wordsPerGroup,
   });
+  restoreDomGrouping(model, groupEls);
 
   // Step 5: Read computed styles from the first word or group element
   const firstWordEl = wordEls.item(0) as Element | null;
