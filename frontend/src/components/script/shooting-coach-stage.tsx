@@ -3,13 +3,14 @@
 import type { CameraViewMode, CameraVisualization } from '@/lib/camera-visualization'
 import { showsOperatorFigure } from '@/lib/camera-rig'
 import type { CoachEnvironment } from '@/lib/coach-environment'
+import { motionLens } from '@/lib/motion-presets'
 import type { SceneMotion } from '@/lib/scene-motion'
 import type { Rig } from '@/lib/shoot'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 import { ShootingCoachSafeZone } from './shooting-coach-stage-overlays'
-import { FrameGuides } from './studio/frame-guides'
+import { FrameGuides, FrameWarnings } from './studio/frame-guides'
 import { posedVisualization, placePath } from './studio/studio-motion-pose'
 import type { OperatorMotion } from './studio/studio-operator'
 import { StudioView } from './studio/studio-view'
@@ -55,7 +56,7 @@ export function ShootingCoachStage({
   const moving = sceneMotion?.moves ? sceneMotion : null
   const { x, y, z } = visualization.scene.subjectPosition
   const posed = useMemo(
-    () => (moving ? posedVisualization(visualization, moving.keyframes, restSeconds) : visualization),
+    () => (moving ? posedVisualization(visualization, moving.keyframes, restSeconds, motionLens(visualization.scene.frameAspect)) : visualization),
     [moving, visualization, restSeconds]
   )
   const operatorMotion = useMemo<OperatorMotion | undefined>(
@@ -88,12 +89,13 @@ export function ShootingCoachStage({
         rig={rig}
         label={label}
         errorLabel={t('previewError')}
+        aside={view === 'camera' && moving ? <FrameWarnings warnings={moving.warnings} /> : undefined}
       >
         {view === 'camera' ? (
           <>
             <span className={styles.thirds} aria-hidden="true" />
             <ShootingCoachSafeZone visible={moving !== null} />
-            {moving ? <FrameGuides warnings={moving.warnings} /> : null}
+            {moving ? <FrameGuides /> : null}
             {overlay ? (
               <p className={styles.frameText} aria-hidden="true">
                 {overlay}

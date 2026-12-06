@@ -20,11 +20,18 @@ export type PlaceSet =
   | 'car_parked'
   | 'event_venue'
   | 'mountain'
+  | 'park_night'
+  | 'park_snow'
+  | 'street_snow_night'
+  | 'beach'
+  | 'rooftop'
+  | 'transport_station'
 
-export type PlaceResolution = '1k' | '2k'
+/** The width of the photo drawn as the place: 4k on a desktop, 2k on a compact or low-memory device. */
+export type PlaceResolution = '2k' | '4k'
 /** The times a photograph was taken in, as listed in places.json. */
-export type PlaceTime = 'indoor' | 'day' | 'golden_morning' | 'golden_evening' | 'night'
-export type PlaceWeather = 'clear' | 'partly_cloudy' | 'overcast'
+export type PlaceTime = 'indoor' | 'day' | 'golden_morning' | 'golden_evening' | 'blue_hour' | 'night'
+export type PlaceWeather = 'clear' | 'partly_cloudy' | 'overcast' | 'snow'
 
 /** One entry of places.json. Angles are the equirect column of the sun as a share of the width, times 360. */
 export type CoachPlace = {
@@ -61,21 +68,51 @@ export type CoachPlace = {
    * means the photo turns by its sun alone.
    */
   view_deg?: number
+  /**
+   * Equirect column the director's view looks along: open, flat ground for about 15 metres,
+   * where the person, the camera and the crowd stand, with a fitting background. The director's
+   * view sees the photo from its own projection centre. Absent means `view_deg`.
+   */
+  director_deg?: number
   /** How far the background may turn from `view_deg` to bring the photo's sun where the coach placed it, in degrees. */
   view_arc_deg?: number
   /**
-   * Where the person stands when the ground at the capture point is cluttered: this far
-   * from it, in metres, towards the equirect column `stand_deg`. Absent means at the capture point.
+   * Where the views stand when the capture point is too close to an edge or to clutter: this
+   * far from it, in metres, towards the equirect column `stand_deg`. Absent means at the capture point.
    */
   stand_m?: number
   stand_deg?: number
+  /**
+   * How far from the person the director's view may stand on a small outdoor ground, such as
+   * a roof, in metres; rooms take theirs from `sky_radius_m`. Absent leaves the view free.
+   */
+  director_reach_m?: number
   /**
    * 'behind' shows the photo only far behind the person in the recording camera's view,
    * around the set's own cabin, as a car's interior is: the person keeps their drawn seat
    * and the other views keep the drawn set. Absent: the photo is the ground and sky of every view.
    */
   backdrop?: 'behind'
-  files: { '1k': string; '2k': string | null }
+  /**
+   * The photo's files: `light`, a small HDR the people are lit by, and `picture`, the
+   * tone-mapped photo drawn as the place, sharper than the HDR at a fraction of its size.
+   */
+  files: { light: string; picture: Record<PlaceResolution, string> }
+  /**
+   * Brightness of the drawn photo against its tone-mapped file, as seen on screen (0.5 shows
+   * it half as bright); 1 when absent. Night photos are dimmed so they read as night.
+   */
+  picture_gain?: number
+  /**
+   * sRGB hex the drawn photo is multiplied by, on top of its mood: it cools or neutralises a
+   * photo whose colour does not read as its time, such as a sodium-lit night. White when absent.
+   */
+  picture_tint?: string
+  /**
+   * How far from the person the crowd may stand, in metres, where the photo's open ground ends
+   * close by: a slope, a wall or a kerb. Absent leaves the set's whole floor to the crowd.
+   */
+  crowd_reach_m?: number
 }
 
 /**
@@ -97,12 +134,15 @@ export type PlaceChoice = Pick<CoachEnvironment, 'kind' | 'indoor' | 'timeOfDay'
 /**
  * The photographed sets that fit each shoot place. Places without one keep the procedural
  * set. A parked car's photo only shows behind the seated person, in the camera's view.
- * A rooftop is filmed against the city, so it takes the street photos.
+ * A rooftop has its own photos and otherwise takes the street's, as it is filmed against the city.
+ * Public transport is shown at its station.
  */
 const SETS_BY_PLACE: Partial<Record<ShootPlace, readonly PlaceSet[]>> = {
-  park: ['park_day_clear', 'park_golden_evening', 'park_overcast'],
-  street: ['street_day', 'street_night'],
-  rooftop: ['street_day', 'street_night'],
+  park: ['park_day_clear', 'park_golden_evening', 'park_overcast', 'park_night', 'park_snow'],
+  street: ['street_day', 'street_night', 'street_snow_night'],
+  rooftop: ['rooftop', 'street_day', 'street_night'],
+  beach: ['beach'],
+  public_transport: ['transport_station'],
   home: ['home_room'],
   office: ['office'],
   shop_interior: ['shop_cafe_interior'],
@@ -113,22 +153,27 @@ const SETS_BY_PLACE: Partial<Record<ShootPlace, readonly PlaceSet[]>> = {
 
 /**
  * The photo times that fit a scene's time. Interiors are photographed by day or indoors.
- * Blue hour has no photo of its own: it takes an evening, morning or night photo, dimmed
- * and cooled by its mood. A golden time without a golden photo takes a sunny daylight
- * one, warmed and with a low sun.
+ * Blue hour takes its own photo first, then an evening, morning or night one, dimmed and
+ * cooled by its mood. A golden time without a golden photo takes a sunny daylight one,
+ * warmed and with a low sun.
  */
 const TIMES_BY_TIME_OF_DAY: Record<TimeOfDay, readonly PlaceTime[]> = {
   indoor: ['indoor', 'day'],
   day: ['day', 'indoor'],
   golden_morning: ['golden_morning', 'golden_evening', 'day'],
   golden_evening: ['golden_evening', 'golden_morning', 'day'],
-  blue_hour: ['golden_evening', 'golden_morning', 'night', 'day'],
+  blue_hour: ['blue_hour', 'golden_evening', 'golden_morning', 'night', 'day'],
   night: ['night']
 }
 
-/** Whether a photo's weather fits the sky of the scene. Snow has no photo, so only the interiors and cars accept it. */
+/**
+ * Whether a photo's weather fits the sky of the scene. A snowy photo shows only under a
+ * snowy sky; snow without one keeps the interiors and cars.
+ */
 function weatherFits(sky: Sky | null, weather: PlaceWeather | null): boolean {
-  if (weather === null || sky === null || sky === 'unknown') return true
+  if (weather === null) return true
+  if (weather === 'snow') return sky === 'snow'
+  if (sky === null || sky === 'unknown') return true
   if (sky === 'clear' || sky === 'partly_cloudy') return weather !== 'overcast'
   if (sky === 'overcast' || sky === 'rain' || sky === 'fog') return weather === 'overcast'
   return false
@@ -147,24 +192,22 @@ export function mayHavePhoto(choice: PlaceChoice): boolean {
 /**
  * The photographed place of a scene, or null when none fits: the studio, a place
  * without photos, a time without light to match, or a sky the photos do not show.
- * The photo times are tried in their order of fit; within one, the first matching
- * entry of the catalogue wins.
+ * The photo times are tried in their order of fit; within one, the place's sets in
+ * their order, and within a set the first matching entry of the catalogue wins.
  */
 export function choosePlace(catalog: readonly CoachPlace[], choice: PlaceChoice): CoachPlace | null {
   const sets = setsOf(choice)
   if (!sets) return null
-  const setNames = new Set<PlaceSet>(sets)
   const sky = choice.indoor ? null : choice.sky
   for (const time of TIMES_BY_TIME_OF_DAY[choice.timeOfDay]) {
     const warmed = time === 'day' && isGolden(choice.timeOfDay)
-    const place = catalog.find(
-      (entry) =>
-        setNames.has(entry.set) &&
-        entry.times.includes(time) &&
-        weatherFits(sky, entry.weather) &&
-        (!warmed || photoHasSun(entry))
+    const fits = catalog.filter(
+      (entry) => entry.times.includes(time) && weatherFits(sky, entry.weather) && (!warmed || photoHasSun(entry))
     )
-    if (place) return place
+    for (const set of sets) {
+      const place = fits.find((entry) => entry.set === set)
+      if (place) return place
+    }
   }
   return null
 }
@@ -183,11 +226,10 @@ export function photoHasSun(place: CoachPlace): boolean {
   return (place.weather === 'clear' || place.weather === 'partly_cloudy') && !place.times.includes('night')
 }
 
-/** The photo a place is drawn with: the sharper one when present, the lighter one on a compact or low-memory device. */
-export function placeFile(place: CoachPlace, compact: boolean): { resolution: PlaceResolution; url: string } {
-  const sharp = place.files['2k']
-  if (!compact && sharp) return { resolution: '2k', url: sharp }
-  return { resolution: '1k', url: place.files['1k'] }
+/** The files a place is drawn with: its light, and its 4k picture, or the 2k one on a compact or low-memory device. */
+export function placeFiles(place: CoachPlace, compact: boolean): { resolution: PlaceResolution; light: string; picture: string } {
+  const resolution: PlaceResolution = compact ? '2k' : '4k'
+  return { resolution, light: place.files.light, picture: place.files.picture[resolution] }
 }
 
 /** The equirect angle of a column given as a share of the width, in the atan2(z, x) convention of three's environment maps. */
@@ -234,13 +276,15 @@ function wrapAngle(angle: number): number {
 
 /**
  * The turn of a photo, given the turn that brings its sun where the coach placed it (null
- * when the photo's sun does not light the scene) and the angle the recording camera looks
- * along. A photo with a clearest view keeps that view behind the person, turning at most
- * its arc towards the sun's turn; other photos follow the sun, or keep their orientation.
+ * when the photo's sun does not light the scene) and the angle the view looks along. A photo
+ * with a clearest view keeps that view behind the person, or the director's own view ahead of
+ * the director, turning at most its arc towards the sun's turn; other photos follow the sun,
+ * or keep their orientation.
  */
-export function placeTurn(place: CoachPlace, sunTurn: number | null, lookAngle: number): number {
-  if (place.view_deg === undefined) return sunTurn ?? 0
-  const clear = photoTurn(columnAngle(place.view_deg / 360), lookAngle)
+export function placeTurn(place: CoachPlace, sunTurn: number | null, lookAngle: number, director = false): number {
+  const column = director ? (place.director_deg ?? place.view_deg) : place.view_deg
+  if (column === undefined) return sunTurn ?? 0
+  const clear = photoTurn(columnAngle(column / 360), lookAngle)
   if (sunTurn === null) return clear
   const arc = ((place.view_arc_deg ?? DEFAULT_VIEW_ARC_DEG) * Math.PI) / 180
   const towardsSun = wrapAngle(sunTurn - clear)
@@ -248,9 +292,9 @@ export function placeTurn(place: CoachPlace, sunTurn: number | null, lookAngle: 
 }
 
 /**
- * Where the photo's capture point lies from the person on the floor, once the photo is
- * turned: the opposite of where the person stands from it. Zero for a photo taken where
- * the person stands.
+ * Where the photo's capture point lies from the view it is projected for, on the floor, once
+ * the photo is turned: the opposite of where the views stand from it. Zero for a photo seen
+ * from where it was taken.
  */
 export function captureOffset(place: CoachPlace, turn: number): { x: number; z: number } {
   if (!place.stand_m || place.stand_deg === undefined) return { x: 0, z: 0 }
@@ -307,10 +351,35 @@ export function placeProjection(place: CoachPlace): { radius: number; groundHeig
  * the projected walls and floor read straight; far from it, they smear.
  */
 export function directorReach(place: CoachPlace): number {
-  return placeProjection(place).radius * DIRECTOR_REACH_SHARE
+  return place.director_reach_m ?? placeProjection(place).radius * DIRECTOR_REACH_SHARE
 }
 
 /** The exposure of the frame and the strength of the photo's soft light on the people. */
+/** The sRGB display gamma, which turns a brightness seen on screen into the linear factor the photo is multiplied by. */
+const DISPLAY_GAMMA = 2.2
+
+/** The linear factor the drawn photo is multiplied by, for its brightness as seen on screen. */
+export function pictureGain(place: CoachPlace): number {
+  return (place.picture_gain ?? 1) ** DISPLAY_GAMMA
+}
+
+/** The colour the drawn photo is multiplied by, besides its mood: its own tint, white when it has none. */
+export function pictureTint(place: CoachPlace): string {
+  return place.picture_tint ?? '#ffffff'
+}
+
+/**
+ * The lowest sun the shadows are cast from, in degrees. A lower sun lays shadows many metres
+ * long across the photographed ground, which reads as a drawn stripe rather than a shadow,
+ * since the photo's own ground is flat only near the person.
+ */
+export const LOWEST_SHADOW_SUN_DEG = 28
+
+/** The elevation the direct light is cast from, in radians: the light's own, no lower than the lowest shadow sun. */
+export function shadowElevation(elevation: number): number {
+  return Math.max(elevation, (LOWEST_SHADOW_SUN_DEG * Math.PI) / 180)
+}
+
 export function placeExposure(place: CoachPlace): { exposure: number; environment: number } {
   return { exposure: place.exposure ?? 1, environment: place.environment_intensity ?? 1 }
 }
@@ -345,6 +414,8 @@ export type PlaceMood = {
   extraFill: number
   /** Height of the sun on the person in degrees, or null to keep the photo's own. */
   sunElevationDeg: number | null
+  /** A light from behind the person that outlines hair and shoulders, as a low sun does; null for none. */
+  rim: { color: string; intensity: number } | null
 }
 
 const PLAIN_MOOD: PlaceMood = {
@@ -355,19 +426,27 @@ const PLAIN_MOOD: PlaceMood = {
   keyScale: 1,
   sunlit: true,
   extraFill: 0,
-  sunElevationDeg: null
+  sunElevationDeg: null,
+  rim: null
 }
+
+/** A low sun behind the person draws a warm outline around their hair and shoulders. */
+const GOLDEN_RIM = { color: '#ffb468', intensity: 1.4 }
+
+/** A golden photo keeps its own light, and its low sun outlines the person from behind. */
+const GOLDEN_PHOTO_MOOD: PlaceMood = { ...PLAIN_MOOD, rim: GOLDEN_RIM }
 
 /** After sunset the sky is blue and the light soft: the golden photo dims and cools, and the sun leaves. */
 const BLUE_HOUR_MOOD: PlaceMood = {
   tint: '#5f78bd',
-  exposureScale: 0.5,
+  exposureScale: 0.42,
   environmentScale: 0.6,
   keyColor: '#aebfff',
   keyScale: 0.3,
   sunlit: false,
-  extraFill: 0.3,
-  sunElevationDeg: null
+  extraFill: 0.15,
+  sunElevationDeg: null,
+  rim: { color: '#9fb4ff', intensity: 0.5 }
 }
 
 /** A daylight photo at a golden time: warmed, a little dimmer, with a low warm sun on the person. */
@@ -379,15 +458,20 @@ const GOLDEN_MOOD: PlaceMood = {
   keyScale: 0.9,
   sunlit: true,
   extraFill: 0,
-  sunElevationDeg: 14
+  sunElevationDeg: 14,
+  rim: GOLDEN_RIM
 }
 
 /**
- * The mood of a photo at a scene's time. A night photo already is dark, so only the
- * others change at blue hour; a golden time warms a photo taken by day.
+ * The mood of a photo at a scene's time. A night or blue-hour photo already has its
+ * light, so only the others change at blue hour; a golden time warms a photo taken by
+ * day, and a golden photo keeps its own colours with a warm outline on the person.
  */
 export function placeMood(place: CoachPlace, timeOfDay: TimeOfDay): PlaceMood {
-  if (timeOfDay === 'blue_hour' && !place.times.includes('night')) return BLUE_HOUR_MOOD
-  if (isGolden(timeOfDay) && !place.times.some((time) => time === 'golden_morning' || time === 'golden_evening')) return GOLDEN_MOOD
-  return PLAIN_MOOD
+  if (timeOfDay === 'blue_hour') {
+    return place.times.includes('night') || place.times.includes('blue_hour') ? PLAIN_MOOD : BLUE_HOUR_MOOD
+  }
+  if (!isGolden(timeOfDay) || place.sky_radius_m !== undefined) return PLAIN_MOOD
+  if (place.times.some((time) => time === 'golden_morning' || time === 'golden_evening')) return GOLDEN_PHOTO_MOOD
+  return photoHasSun(place) ? GOLDEN_MOOD : PLAIN_MOOD
 }

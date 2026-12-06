@@ -54,35 +54,91 @@ export type PersonPart = 'skin' | 'hair' | 'top' | 'bottom'
 export const PERSON_PARTS: readonly PersonPart[] = ['skin', 'hair', 'top', 'bottom']
 
 /**
- * A dressed standing person, feet on the origin and facing +z, at reference height: a
- * head with hair, a top with sleeves, trousers and shoes. Each part is one merged
- * geometry, so a crowd draws every part of every person in one call per part.
+ * How a crowd member stands: arms at their sides, looking at a phone held in front of them,
+ * or caught mid-stride. A crowd mixes them, so it does not read as a row of mannequins.
  */
-export function createPersonGeometries(): Record<PersonPart, BufferGeometry> {
+export type PersonPose = 'standing' | 'phone' | 'stride'
+export const PERSON_POSES: readonly PersonPose[] = ['standing', 'phone', 'stride']
+
+/**
+ * How a person wears their hair: cropped close to the head, long down to the shoulders, or
+ * under a cap. A crowd mixes them, so heads do not read as a row of bare spheres.
+ */
+export type HairStyle = 'short' | 'long' | 'cap'
+export const HAIR_STYLES: readonly HairStyle[] = ['short', 'long', 'cap']
+
+/** A dressed person's build options: the hair, and whether the right hand is left free for whoever draws it holding a rig. */
+export type PersonStyle = { hair?: HairStyle; freeRightHand?: boolean }
+
+/** A stride swings each leg this far about the hip, in radians, and the opposite arm a little less. */
+const STRIDE_LEG = 0.24
+const STRIDE_ARM = 0.18
+/** Holding a phone, the forearm rises about the elbow towards the chest. */
+const PHONE_FOREARM = -1.2
+/** At rest the forearms hang a little forward of the upper arms, as relaxed elbows do. */
+const RELAXED_FOREARM = -0.18
+/** Standing at rest, the weight sits on one leg: the other knee eases forward and the hips tilt a little. */
+const WEIGHT_SHIFT = { leg: -0.07, hip: 0.035 }
+const HIP = { x: 0.088, y: 0.88 }
+const KNEE_Y = 0.47
+const SHOULDER = { x: 0.2, y: 1.42 }
+const ELBOW = { x: 0.22, y: 1.12 }
+/** The right side of the figure, which holds a phone or a rig. */
+export const RIGHT_SHOULDER = { x: SHOULDER.x, y: SHOULDER.y, z: 0 }
+
+/**
+ * A dressed person, feet on the origin and facing +z, at reference height: a head with
+ * hair, a top with sleeves, trousers over tapered legs and shoes, in one of the crowd's poses.
+ * Each part is one merged geometry, so a crowd draws every part of every person in one call
+ * per part, pose and hair style.
+ */
+export function createPersonGeometries(
+  pose: PersonPose = 'standing',
+  { hair = 'short', freeRightHand = false }: PersonStyle = {}
+): Record<PersonPart, BufferGeometry> {
   const side = (build: (x: number) => BufferGeometry) => [build(-1), build(1)]
+  // The right arm is left out when someone else draws it holding the rig.
+  const armSide = (build: (x: number) => BufferGeometry) => (freeRightHand ? [build(-1)] : side(build))
+  // The leg of each side swings forward or back in a stride; the arm opposite it swings with it.
+  // Standing, the left knee eases forward while the weight sits on the right leg.
+  const legSwing = (x: number) => (pose === 'stride' ? x * STRIDE_LEG : pose === 'standing' && x < 0 ? WEIGHT_SHIFT.leg : 0)
+  const leg = (x: number, geometry: BufferGeometry) => aboutPivot(geometry, [x * HIP.x, HIP.y, 0], legSwing(x))
+  // Below the knee, a standing leg at rest bends back again, so the foot stays under the hip.
+  const shin = (x: number, geometry: BufferGeometry) =>
+    leg(x, pose === 'standing' && x < 0 ? aboutPivot(geometry, [x * HIP.x, KNEE_Y, 0], -WEIGHT_SHIFT.leg) : geometry)
+  const armSwing = (x: number) => (pose === 'stride' ? -x * STRIDE_LEG * (STRIDE_ARM / STRIDE_LEG) : 0)
+  const arm = (x: number, geometry: BufferGeometry) => aboutPivot(geometry, [x * SHOULDER.x, SHOULDER.y, 0], armSwing(x))
+  // The phone hand is the right one (+x); its forearm and hand rise about the elbow.
+  const forearm = (x: number, geometry: BufferGeometry) =>
+    arm(x, aboutPivot(geometry, [x * ELBOW.x, ELBOW.y, 0], pose === 'phone' && x > 0 ? PHONE_FOREARM : RELAXED_FOREARM))
+  const hips = (geometry: BufferGeometry) => (pose === 'standing' ? geometry.rotateZ(WEIGHT_SHIFT.hip) : geometry)
   const parts: Record<PersonPart, BufferGeometry[]> = {
     skin: [
       placed(new CylinderGeometry(0.045, 0.05, 0.1, RADIAL_SEGMENTS), [0, 1.5, 0]),
       placed(scaled(new SphereGeometry(0.098, HEAD.width, HEAD.height), 0.9, 1.1, 0.98), [0, 1.635, 0.005]),
-      ...side((x) => placed(scaled(new SphereGeometry(0.045, SPHERE.width, SPHERE.height), 0.75, 1.3, 0.6), [x * 0.235, 0.82, 0.02]))
+      // Ears break the head's outline, so it reads as a head rather than a ball.
+      ...side((x) => placed(scaled(new SphereGeometry(0.022, SPHERE.width, SPHERE.height), 0.5, 1, 0.8), [x * 0.088, 1.63, 0])),
+      ...armSide((x) => forearm(x, placed(scaled(new SphereGeometry(0.045, SPHERE.width, SPHERE.height), 0.75, 1.3, 0.6), [x * 0.235, 0.82, 0.02])))
     ],
     hair: [
-      // A cap over the crown and the back of the head, leaving the face clear.
-      placed(
-        tilted(scaled(new SphereGeometry(0.104, HEAD.width, HEAD.height, 0, Math.PI * 2, 0, Math.PI * 0.56), 0.92, 1.08, 1.02), -0.45),
-        [0, 1.65, -0.012]
-      ),
-      ...side((x) => placed(scaled(new SphereGeometry(0.06, SPHERE.width, SPHERE.height), 0.85, 0.6, 1.9), [x * 0.09, 0.035, 0.04]))
+      ...hairGeometries(hair),
+      // Shoes follow their legs.
+      ...side((x) => shin(x, placed(scaled(new SphereGeometry(0.062, SPHERE.width, SPHERE.height), 0.85, 0.6, 1.9), [x * 0.09, 0.035, 0.04])))
     ],
     top: [
-      placed(scaled(new CylinderGeometry(0.175, 0.15, 0.54, RADIAL_SEGMENTS), 1.05, 1, 0.64), [0, 1.2, 0]),
-      ...side((x) => placed(new SphereGeometry(0.078, SPHERE.width, SPHERE.height), [x * 0.17, 1.4, 0])),
-      ...side((x) => placed(leaning(new CapsuleGeometry(0.047, 0.24, CAP_SEGMENTS, 8), x * 0.07), [x * 0.212, 1.25, 0])),
-      ...side((x) => placed(leaning(new CapsuleGeometry(0.042, 0.22, CAP_SEGMENTS, 8), x * 0.03), [x * 0.228, 1.0, 0.012]))
+      // A trunk with a chest and a waist, and a hem over the hips.
+      placed(scaled(new CylinderGeometry(0.18, 0.15, 0.5, RADIAL_SEGMENTS), 1.05, 1, 0.64), [0, 1.22, 0]),
+      placed(scaled(new CylinderGeometry(0.15, 0.158, 0.1, RADIAL_SEGMENTS), 1.05, 1, 0.68), [0, 0.95, 0]),
+      ...side((x) => placed(new SphereGeometry(0.08, SPHERE.width, SPHERE.height), [x * 0.17, 1.4, 0])),
+      ...armSide((x) => arm(x, placed(leaning(new CylinderGeometry(0.05, 0.044, 0.3, 10), x * 0.07), [x * 0.212, 1.26, 0]))),
+      ...armSide((x) => forearm(x, placed(leaning(new CylinderGeometry(0.044, 0.036, 0.28, 10), x * 0.03), [x * 0.228, 0.98, 0.012])))
     ],
     bottom: [
-      placed(scaled(new CylinderGeometry(0.155, 0.16, 0.16, RADIAL_SEGMENTS), 1.05, 1, 0.66), [0, 0.9, 0]),
-      ...side((x) => placed(new CapsuleGeometry(0.068, 0.74, CAP_SEGMENTS, RADIAL_SEGMENTS), [x * 0.088, 0.47, 0]))
+      hips(placed(scaled(new CylinderGeometry(0.155, 0.165, 0.16, RADIAL_SEGMENTS), 1.05, 1, 0.68), [0, 0.86, 0])),
+      // Thighs taper to the knee and shins to the ankle, as trousers fall.
+      ...side((x) => leg(x, placed(new CylinderGeometry(0.085, 0.064, HIP.y - KNEE_Y, RADIAL_SEGMENTS), [x * 0.088, (HIP.y + KNEE_Y) / 2, 0]))),
+      ...side((x) => leg(x, placed(new SphereGeometry(0.064, SPHERE.width, SPHERE.height), [x * 0.088, KNEE_Y, 0]))),
+      ...side((x) => shin(x, placed(new CylinderGeometry(0.062, 0.05, KNEE_Y - 0.06, RADIAL_SEGMENTS), [x * 0.088, (KNEE_Y + 0.06) / 2, 0])))
     ]
   }
   return {
@@ -91,6 +147,42 @@ export function createPersonGeometries(): Record<PersonPart, BufferGeometry> {
     top: mergedPart(parts.top),
     bottom: mergedPart(parts.bottom)
   }
+}
+
+/**
+ * The hair of a style, around a head centred at 1.635 m. Every style covers the crown and the
+ * back of the head and leaves the face clear.
+ */
+function hairGeometries(style: HairStyle): BufferGeometry[] {
+  const crown = (cover: number) =>
+    placed(
+      tilted(scaled(new SphereGeometry(0.106, HEAD.width, HEAD.height, 0, Math.PI * 2, 0, Math.PI * cover), 0.93, 1.08, 1.04), -0.45),
+      [0, 1.65, -0.014]
+    )
+  if (style === 'long') {
+    return [
+      crown(0.6),
+      // Hair falls behind the neck to the shoulders.
+      placed(scaled(new CylinderGeometry(0.085, 0.1, 0.26, RADIAL_SEGMENTS, 1, true), 1.05, 1, 0.75), [0, 1.52, -0.035])
+    ]
+  }
+  if (style === 'cap') {
+    return [
+      crown(0.5),
+      // A peak over the brow.
+      placed(scaled(new CylinderGeometry(0.075, 0.075, 0.012, RADIAL_SEGMENTS), 1, 1, 0.9), [0, 1.69, 0.1])
+    ]
+  }
+  return [crown(0.56)]
+}
+
+/** Turns a placed part about a joint, forwards (negative) or backwards, about the x axis. */
+function aboutPivot(geometry: BufferGeometry, [x, y, z]: [number, number, number], radians: number): BufferGeometry {
+  if (radians === 0) return geometry
+  geometry.translate(-x, -y, -z)
+  geometry.rotateX(radians)
+  geometry.translate(x, y, z)
+  return geometry
 }
 
 function mergedPart(parts: BufferGeometry[]): BufferGeometry {

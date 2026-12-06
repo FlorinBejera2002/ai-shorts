@@ -20,6 +20,8 @@ export type EnvironmentKit = {
   facesLens?: boolean
   /** Hides all but the cabin round the person, when a photo of the place is drawn behind them. Absent for sets without one. */
   showCabinOnly?(cabinOnly: boolean): void
+  /** Hides the set's sky, ground and lights, leaving a vehicle standing in a photo of its street. Absent for sets without one. */
+  showVehicleOnly?(vehicleOnly: boolean): void
   update(lighting: EnvironmentLighting): void
 }
 

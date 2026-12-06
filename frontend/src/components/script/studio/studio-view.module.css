@@ -41,3 +41,17 @@
   font-size: 14px;
   text-align: center;
 }
+
+/*
+ * Notes beside the recorded frame, such as its warnings: in the space to its right,
+ * or over its right edge when the frame leaves too little room, never over the person.
+ */
+.aside {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: min(calc(50% + var(--frame-width, 100cqw) / 2 + 12px), calc(100% - 148px));
+  display: flex;
+  justify-content: flex-start;
+  pointer-events: none;
+}

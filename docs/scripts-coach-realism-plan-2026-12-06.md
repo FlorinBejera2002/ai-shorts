@@ -169,36 +169,54 @@ Ce NU intră în tranșa 1: splat-uri, AI, path tracing, personaje noi, N8AO (do
 - Nicio descărcare nu a fost făcută în repo.
 - Conform AGENTS.md, proiectul cere ticket Notion pentru sarcini noi; această rulare a fost doar cercetare și document, deci nu am creat ticket. Spune dacă vrei unul.
 
-## 9. Locații fotografiate în coach (etapa 8-places)
+## 9. Locații fotografiate în coach (etapa 8-places, versiunea 2)
 
 Ce face:
 
-- `frontend/src/lib/coach-place.ts` (pur, testat în `tests/coach-place.test.mjs`) alege fotografia după locul de filmare, ora și cer; `null` pentru studio, scenariile vechi fără plan, plajă, terasă, transport public și zăpadă în exterior. Ora albastră folosește o fotografie de seară/zi cu „mood” răcit (expunere ×0,5, fără soare); ora de aur fără fotografie aurie încălzește o fotografie însorită (expunere ×0,85, soare la 14°).
-- `studio/place-backdrop.ts`: `HDRLoader`, PMREM ca lumină de mediu, `GroundedSkybox` (rază implicită 80 m, `sky_radius_m` în interioare), plan de umbră, soare direcțional și lumină de umplere dinspre obiectiv. Cache de cel mult 3 fotografii, cu `dispose()` la eliminare. 2k pe desktop, 1k pe ecrane tactile. Setul procedural rămâne până se încarcă fotografia; la eșec rămâne setul.
-- Studioul și scenariile vechi se randează ca înainte (lumina de mediu se resetează, tone mapping Neutral).
+- `frontend/src/lib/coach-place.ts` (pur, testat în `tests/coach-place.test.mjs`) alege fotografia după locul de filmare, ora, vremea și cer. Încearcă orele în ordine, apoi seturile locului în ordine, apoi ordinea din catalog. Zăpada apare doar sub cer de zăpadă. Ora albastră are fotografii proprii; altfel răcește o fotografie de seară. Ora de aur adaugă o lumină caldă din spate (`rim`), iar ora albastră una rece.
+- Fiecare loc are o fotografie HDR de 1k (`files.light`) pentru lumina de mediu (PMREM) și estimarea soarelui, plus fotografia afișată: JPG tonemapat de Poly Haven, 4096×2048 pe desktop și 2048×1024 pe ecrane tactile (`placeFiles`). Fotografia se desenează cu `GroundedSkybox` fără tone mapping, cu culoarea „mood × `picture_tint` × `picture_gain`”. Expunerea randării afectează doar oamenii și echipamentul.
+- `view_deg` este direcția din spatele persoanei în camera de filmare; `director_deg` este direcția vederii de regizor, aleasă astfel încât obiectele apropiate din fotografie să nu se întindă pe sol. `crowd_reach_m` ține mulțimea aproape de set. Umbrele folosesc un soare de cel puțin 28°.
+- Locuri noi: plajă, acoperiș, stație de metrou, parc noaptea și cu zăpadă, piață cu zăpadă noaptea, stradă la ora albastră și la apus. 27 de locuri, ~88 MB în `public/coach/places/`, toate CC0 de la Poly Haven (vezi `CREDITS.md`).
 
-Parametri per loc (`public/coach/places/places.json`; exp = expunere, env = lumina fotografiei, cheie = intensitate@înălțime, umplere, vedere = coloana din spatele persoanei):
+Parametri per loc (`public/coach/places/places.json`; exp = expunere, env = lumina fotografiei, cheie = intensitate@înălțime):
 
-| Loc | Set | exp | env | cheie | umplere | vedere | altele |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| charolettenbrunn_park | parc zi | 0,95 | 0,75 | 2@74° | – | 345°±15 | soare înregistrat 215,7°/74,4° |
-| sunny_vondelpark | parc ora de aur | 0,95 | 0,55 | 1,6@14° | 0,35 | 330°±20 | |
-| greenwich_park_03 | parc noros | 1,1 | 0,9 | – | – | 200°±40 | doar 1k |
-| buikslotermeerplein | stradă zi | 0,95 | 0,7 | 1,8@45° | – | 75°±10 | persoana la 4 m spre 105° |
-| hansaplatz | stradă noapte | 1,1 | 0,06 | 0,6@35° | 0,5 | 180°±40 | |
-| lythwood_room | cameră | 0,95 | 0,7 | 0,8@20° | – | 165° | rază 4,3 m |
-| poly_haven_studio | birou | 0,95 | 0,75 | 1@25° | – | 200° | rază 5 m, doar 1k |
-| comfy_cafe | cafenea | 1 | 0,7 | 0,8@50° | – | 270° | rază 5,5 m |
-| ballroom | sală eveniment | 1 | 1 | 0,8@55° | – | – | rază 12 m, doar 1k |
-| immenstadter_horn | munte | 0,95 | 0,75 | 2@63° | – | – | doar 1k |
-| yaris_interior_garage | mașină parcată | 1 | 0,9 | – | 0,35 | 30° | fotografia stă în spate, doar 1k |
+| Loc | Set | Ore | exp | env | cheie | vedere | regizor | altele |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| piazza_bologni | street_day | day | 0,9 | 0,75 | 1,8@45° | 215° | 190° | – |
+| charolettenbrunn_park | park_day_clear | day | 0,95 | 0,75 | 2@74° | 0° | 300° | mulțime ≤ 5 m |
+| sunny_vondelpark | park_golden_evening | golden_morning, golden_evening | 0,95 | 0,55 | 1,6@14° | 250° | 275° | – |
+| greenwich_park_03 | park_overcast | day | 1 | 0,9 | – | 200° | 250° | – |
+| buikslotermeerplein | street_day | day | 0,95 | 0,7 | 1,8@45° | 75° | – | – |
+| hansaplatz | street_night | night | 0,9 | 0,35 | 1,2@55° | 200° | 240° | câștig 0,72, nuanță #c9d4ff |
+| cobblestone_street_night | street_night | night | 0,8 | 0,2 | 1,1@55° | 150° | 160° | câștig 0,7, nuanță #c9d4ff |
+| lythwood_room | home_room | day | 0,88 | 0,7 | 0,8@20° | 165° | 95° | rază 4,2 m |
+| poly_haven_studio | office | indoor | 0,95 | 0,75 | 1@25° | 100° | 150° | rază 4,5 m |
+| comfy_cafe | shop_cafe_interior | indoor | 1 | 0,7 | 0,8@50° | 310° | 225° | rază 5,5 m |
+| ballroom | event_venue | indoor | 1 | 1 | 0,8@55° | 235° | – | rază 6 m |
+| immenstadter_horn | mountain | day | 0,95 | 0,75 | 2@63° | 320° | – | – |
+| yaris_interior_garage | car_parked | day, indoor | 0,8 | 0,6 | – | 30° | – | – |
+| cobblestone_parish_road | street_day | day | 0,95 | 0,9 | – | 205° | 230° | mulțime ≤ 4,5 m |
+| palermo_square | street_day | golden_evening, golden_morning | 0,95 | 0,65 | 1,6@12° | 20° | 160° | – |
+| twilight_sunset | street_day | blue_hour | 0,9 | 0,45 | – | 195° | 255° | câștig 0,9, nuanță #b7c6f2 |
+| blaubeuren_church_square | street_snow_night | night | 0,72 | 0,18 | 1,2@50° | 195° | 140° | câștig 0,68, nuanță #dfe4ff |
+| blaubeuren_night | park_night | night | 0,78 | 0,07 | 1,6@50° | 195° | 130° | câștig 0,5, nuanță #a8b8ff |
+| snowy_park_01 | park_snow | day | 0,6 | 0,55 | – | 215° | 150° | – |
+| spiaggia_di_mondello | beach | day | 0,8 | 0,75 | 1,5@55° | 70° | 300° | – |
+| umhlanga_sunrise | beach | golden_morning, golden_evening | 0,92 | 0,6 | 1,4@6° | 215° | 170° | – |
+| fish_hoek_beach | beach | day, blue_hour | 0,85 | 0,9 | – | 255° | 190° | – |
+| homecoming_center_rooftop | rooftop | day | 0,9 | 0,75 | 2@60° | 75° | 315° | – |
+| hotel_rooftop_balcony | rooftop | day | 0,95 | 0,8 | – | 290° | 180° | – |
+| sunset_jhbcentral | rooftop | golden_evening, golden_morning | 1 | 0,6 | 1@8° | 150° | 20° | nuanță #ffeedd |
+| rooftop_night | rooftop | blue_hour, night | 0,55 | 0,25 | 0,9@30° | 300° | 180° | câștig 0,66, nuanță #c3cdff |
+| metro_noord | transport_station | indoor, day, night | 1 | 0,8 | 0,6@70° | 160° | 150° | rază 9 m, câștig 0,9 |
 
-Verificare (2026-12-06): `tsc -b` fără erori; `node --test tests/*.test.mjs` 780 teste, 775 trecute, 0 eșuate, 5 sărite; `scripts-layout.browser.mjs` trecut (34 grupuri, 153 capturi, proba Fast Refresh sărită); `filming-day.browser.mjs` trecut (18 cazuri); React Doctor `--scope changed` fără probleme (după ce `car-environment.ts` folosește un `Set` pentru piesele cabinei). Captura demo 3 (cameră, birou, mașină, cafenea) pe desktop a fost verificată după schimbarea din mașină, apoi ștearsă.
+Verificare (2026-12-06): `tsc -b` fără erori; `node --test tests/*.test.mjs` 789 teste, 784 trecute, 0 eșuate, 5 sărite; React Doctor `--scope changed` fără probleme. Toate cele 9 scenarii demo, capturate pe desktop și telefon în vederile regizor și cameră (148 de capturi, API simulat, date sintetice), au fost verificate vizual și apoi șterse.
 
-Amânat:
+Rămâne deschis:
 
-- Rezoluția se alege la încărcare după dispozitiv, nu după calitatea cadrului (schimbarea ar reîncărca 6–7,6 MB).
-- Fără fotografie: plajă, terasă, transport public, zăpadă în exterior, ora albastră proprie, stradă noroasă; acolo rămâne setul procedural.
-- Fotografiile fără soare înregistrat iau înălțimea soarelui din `key_light`; azimutul poate diferi ușor de cel din fotografie.
-- `lightPreset` nu schimbă fotografia.
-- Dimensiune: `public/coach/places/` are ~57 MiB (11 locuri). Decizia git vs. depozit extern rămâne la proprietar.
+- Mașina este încă un model desenat simplu, nu o fotografie.
+- Mulțimea este din figuri simple, vizibil mai puțin reale decât fotografiile.
+- Solul foarte apropiat (nisip, pavaj) apare mărit în vederea de regizor, pentru că partea de jos a fotografiilor are rezoluție mică.
+- Pe homecoming_center_rooftop persoana stă pe iarbă în fața balustradei din fotografie.
+- `cobblestone_street_night` nu este ales de demo-uri, pentru că hansaplatz este primul în catalog.
+- Ballroom, immenstadter_horn și buikslotermeerplein nu au încă `director_deg`.

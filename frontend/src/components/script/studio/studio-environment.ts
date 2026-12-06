@@ -45,6 +45,11 @@ export class StudioEnvironment {
     this.kit?.showCabinOnly?.(cabinOnly)
   }
 
+  /** Leaves only the vehicle, without the set's sky, ground and lights, standing in a photo of its street. */
+  showVehicleOnly(vehicleOnly: boolean) {
+    this.kit?.showVehicleOnly?.(vehicleOnly)
+  }
+
   update(lighting: EnvironmentLighting) {
     this.kit?.update(lighting)
   }

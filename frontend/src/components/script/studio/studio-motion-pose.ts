@@ -83,12 +83,14 @@ function distance(from: Vec3, to: Vec3): number {
 
 /**
  * The visualization at a playback time: the camera and the subject where the move
- * puts them, relative to the subject's position in `base`. Light and lens stay as they are.
+ * puts them, relative to the subject's position in `base`. The light stays as it is; the
+ * lens is the one the move was framed for, when given, so the head sits where the move put it.
  */
 export function posedVisualization(
   base: CameraVisualization,
   keyframes: readonly ShootKeyframe[],
-  seconds: number
+  seconds: number,
+  lens?: Pick<CameraVisualization, 'verticalFov' | 'horizontalFov'>
 ): CameraVisualization {
   const frame = keyframeAt(keyframes, seconds)
   const origin = base.scene.subjectPosition
@@ -110,6 +112,7 @@ export function posedVisualization(
   }
   return {
     ...base,
+    ...(lens ?? {}),
     scene: { ...base.scene, subjectPosition, subjectAdvance: 0 },
     camera: {
       position,

@@ -9,7 +9,9 @@ import {
   PlaneGeometry,
   PMREMGenerator,
   ShadowMaterial,
+  SRGBColorSpace,
   type Texture,
+  TextureLoader,
   Vector3,
   type WebGLRenderer,
   type WebGLRenderTarget
@@ -29,8 +31,11 @@ import {
   placeMood,
   placeProjection,
   placeTurn,
+  pictureGain,
+  pictureTint,
+  shadowElevation,
   photoTurn,
-  placeFile,
+  placeFiles,
   recordedSunAngle,
   recordedSunElevation,
   sunDirection
@@ -43,16 +48,17 @@ const CACHED_PHOTOS = 3
 const GROUND_SIZE = 40
 /** The shadow catcher sits just above the photographed ground, so the two do not flicker. */
 const GROUND_LIFT = 0.002
-const SHADOW_OPACITY = 0.5
+/** The sun's shadow, about as dark as the shadows photographed on an open street or lawn. */
+const SHADOW_OPACITY = 0.38
 /** Under a soft sky with no direct light, the person still leaves a faint shadow under them. */
-const SOFT_SHADOW_OPACITY = 0.3
+const SOFT_SHADOW_OPACITY = 0.22
 /** A room is lit by its windows and lamps, which leave only a faint, soft shadow. */
 const ROOM_SHADOW_OPACITY = 0.2
 /** Half the width of the shadow box around the person, in metres. */
 const SHADOW_SPAN = 3
 const SUN_DISTANCE = 8
 const CHEST_HEIGHT = 1.2
-const HARD_SHADOW_RADIUS = 6
+const HARD_SHADOW_RADIUS = 9
 const SOFT_SHADOW_RADIUS = 10
 const ROOM_SHADOW_RADIUS = 18
 /** A photo with no sun is lit from above, so the person still casts a soft shadow under them. */
@@ -60,11 +66,17 @@ const OVERHEAD = new Vector3(0.15, 1, 0.1).normalize()
 /** The fill comes from the camera's side, a little above the lens, as a phone light or a reflector does. */
 const FILL_RISE = 0.35
 const FILL_COLOR = '#fff4ea'
+/** The rim comes from behind the person, a little above their head. */
+const RIM_RISE = 0.45
 
 type LoadedPhoto = {
+  /** The cache key: the picture's address, which names the place and its resolution. */
   url: string
   place: CoachPlace
-  texture: DataTexture
+  /** The HDR the people are lit by; its pixels also find the photo's brightest region. */
+  light: DataTexture
+  /** The tone-mapped photo drawn as the place. */
+  picture: Texture
   environment: WebGLRenderTarget
   /** The photo as the ground and sky; null for a photo shown only behind the person. */
   sky: GroundedSkybox | null
@@ -79,7 +91,19 @@ type LoadedPhoto = {
  * recording camera looks along, which the photo's clearest view faces, and the time that
  * sets the photo's mood.
  */
-export type PlaceView = { lens: Vector3; look: Vector3; timeOfDay: TimeOfDay }
+export type PlaceView = {
+  lens: Vector3
+  look: Vector3
+  timeOfDay: TimeOfDay
+  /** The director's view, which faces the photo's director column rather than its clearest view. */
+  director: boolean
+  /**
+   * Where the photo is projected from: the viewer, so the photo reads exactly as taken with
+   * nothing near its capture point stretched over the ground. Absent keeps it at the person,
+   * for a walking camera, so the ground does not slide under them.
+   */
+  center?: Vector3
+}
 
 /**
  * A photographed place behind the coach's presenter: the 360 photo as the sky and
@@ -94,10 +118,16 @@ export class PlaceBackdrop {
   turn = 0
   private readonly generator: PMREMGenerator
   private readonly sun = new DirectionalLight('#ffffff', 0)
+  /** The photo's own tint, read into one colour each frame. */
+  private readonly tint = new Color()
   private readonly fill = new DirectionalLight(FILL_COLOR, 0)
+  private readonly rim = new DirectionalLight('#ffffff', 0)
   private readonly shadowMaterial = new ShadowMaterial({ opacity: SHADOW_OPACITY })
   private readonly ground = new Mesh(new PlaneGeometry(GROUND_SIZE, GROUND_SIZE), this.shadowMaterial)
   private readonly loader = new HDRLoader()
+  private readonly pictures = new TextureLoader()
+  /** Sharpens the photographed ground, which the views see at a grazing angle. */
+  private readonly anisotropy: number
   /** Photos by file address, least recently shown first. */
   private readonly photos = new Map<string, LoadedPhoto>()
   /** Photos still downloading, by file address, so overlapping requests share one download. */
@@ -109,6 +139,7 @@ export class PlaceBackdrop {
 
   constructor(renderer: WebGLRenderer) {
     this.generator = new PMREMGenerator(renderer)
+    this.anisotropy = renderer.capabilities.getMaxAnisotropy()
     this.ground.rotation.x = -Math.PI / 2
     this.ground.receiveShadow = true
     this.sun.castShadow = true
@@ -124,7 +155,7 @@ export class PlaceBackdrop {
     this.sun.shadow.blurSamples = 16
     this.sun.shadow.bias = -0.0005
     this.sun.shadow.normalBias = 0.02
-    this.root.add(this.ground, this.sun, this.sun.target, this.fill, this.fill.target)
+    this.root.add(this.ground, this.sun, this.sun.target, this.fill, this.fill.target, this.rim, this.rim.target)
     this.root.visible = false
   }
 
@@ -148,6 +179,11 @@ export class PlaceBackdrop {
   /** How far from the person the director's view may stand and still be inside the photo's walls. */
   reach(): number {
     return this.shown ? directorReach(this.shown.place) : Number.POSITIVE_INFINITY
+  }
+
+  /** How far from the person the crowd may stand on the shown photo's open ground; unlimited when it does not say. */
+  crowdReach(): number {
+    return this.shown?.place.crowd_reach_m ?? Number.POSITIVE_INFINITY
   }
 
   /** Whether the shown photo is a room, whose furniture the crowd cannot see. */
@@ -201,11 +237,15 @@ export class PlaceBackdrop {
     const key = place.key_light
     const keyAngle = keyLightAngle(place, photo.brightestAngle)
     const sunTurn = sunlit ? photoTurn(photo.sunAngle, Math.atan2(lighting.sunDirection.z, lighting.sunDirection.x)) : null
-    this.turn = placeTurn(place, sunTurn, Math.atan2(view.look.z, view.look.x))
+    this.turn = placeTurn(place, sunTurn, Math.atan2(view.look.z, view.look.x), view.director)
     const capture = captureOffset(place, this.turn)
-    photo.sky.position.set(origin.x + capture.x, place.ground_height_m, origin.z + capture.z)
+    const center = view.center ?? origin
+    photo.sky.position.set(center.x + capture.x, place.ground_height_m, center.z + capture.z)
     photo.sky.rotation.y = this.turn
-    ;(photo.sky.material as MeshBasicMaterial).color.set(mood.tint)
+    ;(photo.sky.material as MeshBasicMaterial).color
+      .set(mood.tint)
+      .multiply(this.tint.set(pictureTint(place)))
+      .multiplyScalar(pictureGain(place))
     this.ground.position.set(origin.x, GROUND_LIFT, origin.z)
     this.sun.target.position.set(origin.x, CHEST_HEIGHT, origin.z)
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.keyDirection(photo, lighting, sunlit, mood), SUN_DISTANCE)
@@ -229,6 +269,7 @@ export class PlaceBackdrop {
     this.shadowMaterial.opacity = room ? Math.min(opacity, ROOM_SHADOW_OPACITY) : opacity
     this.sun.shadow.radius = room ? ROOM_SHADOW_RADIUS : sunlit ? HARD_SHADOW_RADIUS : SOFT_SHADOW_RADIUS
     this.placeFill(origin, view.lens, (place.fill_intensity ?? 0) + mood.extraFill)
+    this.placeRim(origin, view.lens, mood)
   }
 
   /**
@@ -239,12 +280,13 @@ export class PlaceBackdrop {
     this.turn = placeTurn(photo.place, null, Math.atan2(view.look.z, view.look.x))
     this.ground.visible = false
     this.sun.intensity = 0
+    this.rim.intensity = 0
     this.placeFill(origin, view.lens, photo.place.fill_intensity ?? 0)
   }
 
   /** The photo drawn behind everything, for a photo shown only behind the person; null otherwise. */
   background(): Texture | null {
-    return this.shown && !this.shown.sky ? this.shown.texture : null
+    return this.shown && !this.shown.sky ? this.shown.picture : null
   }
 
   /** The fill shines from the lens towards the person's chest, slightly from above. */
@@ -257,6 +299,18 @@ export class PlaceBackdrop {
     this.fill.position.copy(this.fill.target.position).addScaledVector(from, SUN_DISTANCE)
   }
 
+  /** The rim shines from behind the person, opposite the lens and a little above their head. */
+  private placeRim(origin: Vector3, lens: Vector3, mood: PlaceMood) {
+    this.rim.intensity = mood.rim?.intensity ?? 0
+    if (!mood.rim) return
+    this.rim.color.set(mood.rim.color)
+    this.rim.target.position.set(origin.x, CHEST_HEIGHT, origin.z)
+    const away = this.rim.target.position.clone().sub(lens).setY(0)
+    if (away.lengthSq() < 1e-6) away.set(0, 0, -1)
+    away.normalize().setY(RIM_RISE).normalize()
+    this.rim.position.copy(this.rim.target.position).addScaledVector(away, SUN_DISTANCE)
+  }
+
   /** Where the direct light comes from: the photo's sun as turned, its lamp or window, or overhead. */
   private keyDirection(photo: LoadedPhoto, lighting: EnvironmentLighting, sunlit: boolean, mood: PlaceMood): Vector3 {
     if (sunlit) {
@@ -264,16 +318,16 @@ export class PlaceBackdrop {
         mood.sunElevationDeg !== null
           ? (mood.sunElevationDeg * Math.PI) / 180
           : (recordedSunElevation(photo.place) ?? Math.asin(Math.min(1, Math.max(-1, lighting.sunDirection.y))))
-      return toVector(sunDirection(photo.sunAngle - this.turn, elevation))
+      return toVector(sunDirection(photo.sunAngle - this.turn, shadowElevation(elevation)))
     }
     const key = photo.place.key_light
     const angle = keyLightAngle(photo.place, photo.brightestAngle)
     if (!key || angle === null) return OVERHEAD
-    return toVector(sunDirection(angle - this.turn, (key.elevation_deg * Math.PI) / 180))
+    return toVector(sunDirection(angle - this.turn, shadowElevation((key.elevation_deg * Math.PI) / 180)))
   }
 
   private photo(place: CoachPlace, compact: boolean): Promise<LoadedPhoto> {
-    const { url } = placeFile(place, compact)
+    const { light, picture: url } = placeFiles(place, compact)
     const cached = this.photos.get(url)
     if (cached) {
       // Shown again, so it is the most recent: the cache frees the other photos first.
@@ -281,13 +335,13 @@ export class PlaceBackdrop {
       this.photos.set(url, cached)
       return Promise.resolve(cached)
     }
-    return this.downloads.get(url) ?? this.download(url, place)
+    return this.downloads.get(url) ?? this.download(url, light, place)
   }
 
-  private download(url: string, place: CoachPlace): Promise<LoadedPhoto> {
-    const pending = this.readHdr(url)
-      .then((texture) => {
-        const photo = this.prepare(url, place, texture)
+  private download(url: string, lightUrl: string, place: CoachPlace): Promise<LoadedPhoto> {
+    const pending = Promise.all([this.readHdr(lightUrl), this.readPicture(url)])
+      .then(([light, picture]) => {
+        const photo = this.prepare(url, place, light, picture)
         this.store(photo)
         return photo
       })
@@ -296,16 +350,20 @@ export class PlaceBackdrop {
     return pending
   }
 
-  private prepare(url: string, place: CoachPlace, texture: DataTexture): LoadedPhoto {
-    texture.mapping = EquirectangularReflectionMapping
+  private prepare(url: string, place: CoachPlace, light: DataTexture, picture: Texture): LoadedPhoto {
+    light.mapping = EquirectangularReflectionMapping
+    picture.mapping = EquirectangularReflectionMapping
+    picture.colorSpace = SRGBColorSpace
+    picture.anisotropy = this.anisotropy
     const { radius, groundHeight } = placeProjection(place)
-    const brightestAngle = estimatedSunAngle(texture)
+    const brightestAngle = estimatedSunAngle(light)
     return {
       url,
       place,
-      texture,
-      environment: this.generator.fromEquirectangular(texture),
-      sky: place.backdrop === 'behind' ? null : new GroundedSkybox(texture, groundHeight, radius),
+      light,
+      picture,
+      environment: this.generator.fromEquirectangular(light),
+      sky: place.backdrop === 'behind' ? null : photographedSky(picture, groundHeight, radius),
       sunAngle: recordedSunAngle(place) ?? brightestAngle,
       brightestAngle
     }
@@ -314,6 +372,12 @@ export class PlaceBackdrop {
   private readHdr(url: string): Promise<DataTexture> {
     return new Promise((resolve, reject) => {
       this.loader.load(url, resolve, undefined, () => reject(new Error(`The photo ${url} did not load.`)))
+    })
+  }
+
+  private readPicture(url: string): Promise<Texture> {
+    return new Promise((resolve, reject) => {
+      this.pictures.load(url, resolve, undefined, () => reject(new Error(`The photo ${url} did not load.`)))
     })
   }
 
@@ -336,13 +400,24 @@ export class PlaceBackdrop {
   }
 
   private free(photo: LoadedPhoto) {
-    photo.texture.dispose()
+    photo.light.dispose()
+    photo.picture.dispose()
     photo.environment.dispose()
     if (photo.sky) {
       photo.sky.geometry.dispose()
       ;(photo.sky.material as MeshBasicMaterial).dispose()
     }
   }
+}
+
+/**
+ * The photo as ground and sky. It is already tone mapped, so it is drawn as photographed:
+ * the frame's exposure lights the people only.
+ */
+function photographedSky(picture: Texture, groundHeight: number, radius: number): GroundedSkybox {
+  const sky = new GroundedSkybox(picture, groundHeight, radius)
+  ;(sky.material as MeshBasicMaterial).toneMapped = false
+  return sky
 }
 
 function toVector({ x, y, z }: { x: number; y: number; z: number }): Vector3 {

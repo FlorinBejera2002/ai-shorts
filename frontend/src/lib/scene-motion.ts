@@ -51,6 +51,15 @@ export type SceneMotion = {
 /** Rigs that a person carries on foot; they bob with each step. */
 const WALKING_RIGS: readonly string[] = ['handheld', 'chest_mount']
 
+/**
+ * The keyframes the frame is judged on: the planned move, without the hand's shake. A camera
+ * that holds still while the presenter walks in is judged on the mark they stop at; on the
+ * way in they are meant to be small and low in the frame.
+ */
+function framedKeyframes(preset: ShootMotion['preset'], planned: ShootKeyframe[]): ShootKeyframe[] {
+  return preset === 'subject_walk_fixed_camera' ? planned.slice(-1) : planned
+}
+
 /** Stable per scene, so the same scene replays the same hand movement everywhere. */
 function motionSeedOf(sceneNumber: number): string {
   return `scene-${sceneNumber}`
@@ -75,7 +84,7 @@ export function sceneMotionOf({ shoot, durationSeconds, sceneNumber, geometry }:
   const moves = showsMove(motion.preset)
   if (!moves && !motion.reason) return null
   const eis = motion.stabilisation === 'eis'
-  const keyframes = expandMotion({
+  const expansion = {
     presetId: motion.preset,
     rig: motion.rig,
     side: motion.params.side,
@@ -87,12 +96,13 @@ export function sceneMotionOf({ shoot, durationSeconds, sceneNumber, geometry }:
     cameraDistance: geometry.cameraDistance,
     eis,
     customKeyframes: motion.keyframes
-  })
+  }
+  const keyframes = expandMotion(expansion)
   const path = motionPathOf(keyframes, { cut: motion.preset === 'handoff' })
   if (!path) return null
   const warnings = moves
     ? [
-        ...checkFrame(keyframes, {
+        ...checkFrame(framedKeyframes(motion.preset, expandMotion({ ...expansion, steady: true })), {
           lensMm: MOTION_LENS_MM,
           sensorHeightMm: MOTION_SENSOR_HEIGHT_MM,
           aspect: MOTION_FRAME_ASPECT,

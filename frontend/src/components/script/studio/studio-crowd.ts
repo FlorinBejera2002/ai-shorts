@@ -14,7 +14,16 @@ import {
   Quaternion,
   Vector3
 } from 'three'
-import { PERSON_PARTS, type PersonPart, createPersonGeometries, figureScale } from './studio-figure'
+import {
+  HAIR_STYLES,
+  type HairStyle,
+  PERSON_PARTS,
+  PERSON_POSES,
+  type PersonPart,
+  type PersonPose,
+  createPersonGeometries,
+  figureScale
+} from './studio-figure'
 
 /**
  * The colours of each part of a crowd member. Clothes are matte everyday tones, never
@@ -32,24 +41,26 @@ const PART_STRIDE: Record<PersonPart, number> = { skin: 3, hair: 2, top: 5, bott
 const BUILD_RANGE = { min: 0.9, max: 1.12 }
 /** The soft contact shadow under each figure, in metres across at reference height. */
 const CONTACT_SHADOW_SIZE_M = 0.95
-const CONTACT_SHADOW_OPACITY = 0.55
+const CONTACT_SHADOW_OPACITY = 0.42
 /** The contact shadows lie just above the floor, under the sun's shadow catcher. */
 const CONTACT_SHADOW_LIFT_M = 0.001
 const CONTACT_SHADOW_TEXTURE_PX = 64
 
 const FLAT = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0))
 
+/** One look of the crowd, a pose and a hair style: an instanced mesh per part of the person; the parts of a figure share its matrix. */
+type PoseMeshes = { pose: PersonPose; hair: HairStyle; parts: InstancedMesh[]; geometries: Record<PersonPart, BufferGeometry> }
+
 /**
- * The crowd of a set: at most MAX_CROWD_FIGURES standing, dressed people, each part drawn
- * as one instanced mesh, and a soft contact shadow under each drawn as another. The figures
- * are written once per layout; the crowd does not move, so it costs nothing to draw again.
+ * The crowd of a set: at most MAX_CROWD_FIGURES dressed people, standing, on their phone or
+ * mid-stride, each part of each pose drawn as one instanced mesh, and a soft contact shadow
+ * under each drawn as another. The figures are written once per layout; the crowd does not
+ * move, so it costs nothing to draw again.
  */
 export class StudioCrowd {
   readonly root = new Group()
-  /** One instanced mesh per part of the person; the parts of a figure share its matrix. */
-  private readonly parts: InstancedMesh[]
+  private readonly poses: PoseMeshes[]
   private readonly shadows: InstancedMesh
-  private readonly geometries: Record<PersonPart, BufferGeometry> = createPersonGeometries()
   private readonly material = new MeshStandardMaterial({ roughness: 0.92, metalness: 0 })
   private readonly shadowGeometry = new PlaneGeometry(1, 1)
   private readonly shadowTexture = createContactShadowTexture()
@@ -65,26 +76,47 @@ export class StudioCrowd {
   private readonly position = new Vector3()
   private readonly turn = new Quaternion()
   private readonly up = new Vector3(0, 1, 0)
+  private readonly tone = new Color()
 
   constructor() {
-    this.parts = PERSON_PARTS.map((part) => this.instancedMesh(part))
+    this.poses = PERSON_POSES.flatMap((pose) =>
+      HAIR_STYLES.map((hair) => {
+        const geometries = createPersonGeometries(pose, { hair })
+        return { pose, hair, geometries, parts: PERSON_PARTS.map((part) => this.instancedMesh(geometries[part])) }
+      })
+    )
     this.shadows = new InstancedMesh(this.shadowGeometry, this.shadowMaterial, MAX_CROWD_FIGURES)
     this.shadows.count = 0
     this.shadows.frustumCulled = false
     this.shadows.renderOrder = -1
-    this.root.add(this.shadows, ...this.parts)
+    this.root.add(this.shadows, ...this.allParts())
+  }
+
+  private allParts(): InstancedMesh[] {
+    return this.poses.flatMap(({ parts }) => parts)
   }
 
   /** Places the figures of a layout on the floor of the set. */
   setFigures(figures: readonly CrowdFigure[]) {
-    figures.forEach((figure, index) => this.writeFigure(figure, index))
-    for (const mesh of [...this.parts, this.shadows]) {
-      mesh.count = figures.length
-      mesh.instanceMatrix.needsUpdate = true
-    }
+    const counts = this.poses.map(() => 0)
+    figures.forEach((figure, index) => {
+      const pose = poseIndex(figure, this.poses.length)
+      this.writeFigure(figure, index, this.poses[pose]!.parts, counts[pose]!)
+      counts[pose]! += 1
+    })
+    this.poses.forEach(({ parts }, pose) => {
+      for (const mesh of parts) {
+        mesh.count = counts[pose]!
+        mesh.instanceMatrix.needsUpdate = true
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      }
+    })
+    this.shadows.count = figures.length
+    this.shadows.instanceMatrix.needsUpdate = true
   }
 
-  private writeFigure(figure: CrowdFigure, index: number) {
+  /** Writes a figure as the slot-th person of its pose; its clothes are dealt by its place in the whole crowd. */
+  private writeFigure(figure: CrowdFigure, index: number, parts: InstancedMesh[], slot: number) {
     const height = figureScale(figure.heightM)
     const variation = figureVariation(figure)
     const build = BUILD_RANGE.min + (BUILD_RANGE.max - BUILD_RANGE.min) * variation
@@ -92,7 +124,13 @@ export class StudioCrowd {
     this.scale.set(height * build, height, height * build)
     this.turn.setFromAxisAngle(this.up, variation * Math.PI * 2)
     this.matrix.compose(this.position, this.turn, this.scale)
-    for (const mesh of this.parts) mesh.setMatrixAt(index, this.matrix)
+    parts.forEach((mesh, part) => {
+      mesh.setMatrixAt(slot, this.matrix)
+      // Tones are dealt in a stride that does not repeat a neighbour's colour.
+      const name = PERSON_PARTS[part]!
+      const tones = PART_TONES[name]
+      mesh.setColorAt(slot, this.tone.set(tones[(index * PART_STRIDE[name]) % tones.length]!))
+    })
     this.position.y = CONTACT_SHADOW_LIFT_M
     this.scale.set(CONTACT_SHADOW_SIZE_M * height * build, CONTACT_SHADOW_SIZE_M * height, 1)
     this.shadows.setMatrixAt(index, this.matrix.compose(this.position, FLAT, this.scale))
@@ -103,34 +141,31 @@ export class StudioCrowd {
   }
 
   setCastsShadows(casts: boolean) {
-    for (const mesh of this.parts) mesh.castShadow = casts
+    for (const mesh of this.allParts()) mesh.castShadow = casts
   }
 
   /** Removes the crowd from its parent and frees its geometries, materials and texture. */
   dispose() {
     this.root.removeFromParent()
-    for (const mesh of this.parts) mesh.dispose()
+    for (const mesh of this.allParts()) mesh.dispose()
     this.shadows.dispose()
-    for (const geometry of Object.values(this.geometries)) geometry.dispose()
+    for (const { geometries } of this.poses) for (const geometry of Object.values(geometries)) geometry.dispose()
     this.material.dispose()
     this.shadowGeometry.dispose()
     this.shadowMaterial.dispose()
     this.shadowTexture.dispose()
   }
 
-  private instancedMesh(part: PersonPart): InstancedMesh {
-    const mesh = new InstancedMesh(this.geometries[part], this.material, MAX_CROWD_FIGURES)
+  private instancedMesh(geometry: BufferGeometry): InstancedMesh {
+    const mesh = new InstancedMesh(geometry, this.material, MAX_CROWD_FIGURES)
     mesh.instanceMatrix.setUsage(DynamicDrawUsage)
     mesh.count = 0
     // The instances spread over the set, which the mesh's own bounds do not cover.
     mesh.frustumCulled = false
     mesh.castShadow = true
     mesh.receiveShadow = true
-    // Tones are dealt in a stride that does not repeat a neighbour's colour.
-    const tones = PART_TONES[part]
-    for (let index = 0; index < MAX_CROWD_FIGURES; index += 1) {
-      mesh.setColorAt(index, new Color(tones[(index * PART_STRIDE[part]) % tones.length]))
-    }
+    // Colours are written with each figure; this allocates the colour of every slot.
+    for (let index = 0; index < MAX_CROWD_FIGURES; index += 1) mesh.setColorAt(index, this.tone.set('#808080'))
     return mesh
   }
 }
@@ -139,6 +174,12 @@ export class StudioCrowd {
 function figureVariation({ x, z }: CrowdFigure): number {
   const value = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453
   return value - Math.floor(value)
+}
+
+/** The look of a figure, a pose and a hair style, stable for where it stands. */
+function poseIndex({ x, z }: CrowdFigure, poses: number): number {
+  const value = Math.sin(x * 39.346 + z * 11.135) * 24634.6345
+  return Math.floor((value - Math.floor(value)) * poses)
 }
 
 /** A round, soft-edged shadow: dark in the middle, fading to nothing at the edge. */

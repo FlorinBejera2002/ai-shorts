@@ -90,10 +90,20 @@ test('a framed camera tilts down to put the head near the top of the frame', () 
   assert.ok(headFramingPitch(1.55, 1.8, HEAD_TARGET_EIS_Y) > pitch, 'stabilisation sits the head lower, so the camera tilts less')
 })
 
-test('a walking selfie keeps the camera at arm length in front of the presenter', () => {
+test('a walking selfie keeps the camera at a selfie stick reach in front of the presenter', () => {
   const frames = expandMotion(move('walk_selfie', { rig: 'selfie_stick', distanceM: 1.8, seconds: 2 }))
-  assert.ok(frames.every((frame) => Math.abs(frame.camera_z - (frame.subject_z - 0.6)) < 0.02), "shake stays within 2 cm")
+  assert.ok(frames.every((frame) => Math.abs(frame.camera_z - (frame.subject_z - 1)) < 0.02), "shake stays within 2 cm")
   assert.ok(Math.abs(last(frames).subject_z) < 1e-9, 'the presenter walks towards the camera')
+})
+
+test('a hand-held selfie keeps the phone at arm length', () => {
+  const frames = expandMotion(move('walk_selfie', { rig: 'handheld', distanceM: 1.8, seconds: 2 }))
+  assert.ok(frames.every((frame) => Math.abs(frame.camera_z - (frame.subject_z - 0.6)) < 0.03))
+})
+
+test('a steady expansion leaves out the shake and the walking bob', () => {
+  const frames = expandMotion(move('helper_follow_behind', { rig: 'handheld', distanceM: 2.8, seconds: 2, steady: true }))
+  assert.ok(frames.every((frame) => Math.abs(frame.camera_height - frames[0].camera_height) < 1e-9))
 })
 
 test('easing starts and ends slowly', () => {

@@ -18,6 +18,7 @@ import {
   placeCamera,
   resolveShot
 } from '@/lib/filming-setup'
+import { motionLens } from '@/lib/motion-presets'
 import { motionGeometryOf } from '@/lib/scene-motion'
 import type { Production, Shoot } from '@/lib/shoot'
 import { useReducedMotion } from 'framer-motion'
@@ -230,7 +231,8 @@ export function ShootingCoach({
   const { placement, visualization } = projection
   const lensReadout = formatLabel(copy.fovReadout, {
     lens: filming.lens(shot, setup),
-    fov: Math.round(visualization.horizontalFov)
+    // A moving shot is drawn through the lens its move was framed for.
+    fov: Math.round(sceneMotion?.moves ? motionLens(visualization.scene.frameAspect).horizontalFov : visualization.horizontalFov)
   })
   const views: [CameraViewMode, string][] = [
     ['director', copy.viewDirector],

@@ -23,6 +23,8 @@ export type PeopleScene = {
   frameSlope: number
   /** The operator's route; the crowd keeps clear of it. */
   path: FloorPoint[]
+  /** How far from the person the crowd may stand, where the photographed open ground ends; absent leaves the whole floor. */
+  reach?: number
 }
 
 const ORIGIN: FloorPoint = { x: 0, z: 0 }
@@ -91,7 +93,7 @@ export class StudioPeople {
         camera: scene.camera,
         frameSlope: scene.frameSlope,
         path: scene.path,
-        bounds: SET_CROWD_BOUNDS[this.kind]
+        bounds: withinReach(SET_CROWD_BOUNDS[this.kind], scene.reach)
       })
     )
   }
@@ -157,11 +159,23 @@ function sameLayoutInputs(a: PeopleScene, b: PeopleScene): boolean {
     a.crowd === b.crowd &&
     a.featuredCount === b.featuredCount &&
     a.frameSlope === b.frameSlope &&
+    a.reach === b.reach &&
     a.camera.x === b.camera.x &&
     a.camera.z === b.camera.z &&
     a.path.length === b.path.length &&
     a.path.every((point, index) => point.x === b.path[index].x && point.z === b.path[index].z)
   )
+}
+
+/** A set's floor cut to the square within `reach` of the person, who stands at the origin. */
+function withinReach(bounds: SetBounds, reach: number | undefined): SetBounds {
+  if (reach === undefined || !Number.isFinite(reach)) return bounds
+  return {
+    minX: Math.max(bounds.minX, -reach),
+    maxX: Math.min(bounds.maxX, reach),
+    minZ: Math.max(bounds.minZ, -reach),
+    maxZ: Math.min(bounds.maxZ, reach)
+  }
 }
 
 /** The same scene always draws the same crowd: its seed comes from the set and where the subject stands. */

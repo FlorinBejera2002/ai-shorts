@@ -1,5 +1,39 @@
 [
   {
+    "id": "piazza_bologni",
+    "title": "Piazza Bologni, Palermo old town square",
+    "set": "street_day",
+    "times": [
+      "day"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "view_deg": 215,
+    "view_arc_deg": 10,
+    "director_deg": 190,
+    "exposure": 0.9,
+    "environment_intensity": 0.75,
+    "key_light": {
+      "color": "#fff2e2",
+      "intensity": 1.8,
+      "elevation_deg": 45
+    },
+    "files": {
+      "light": "/coach/places/piazza_bologni/piazza_bologni_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/piazza_bologni/piazza_bologni_4k.jpg",
+        "2k": "/coach/places/piazza_bologni/piazza_bologni_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1687915,
+      "4k": 1361960,
+      "2k": 352969
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/piazza_bologni"
+  },
+  {
     "id": "charolettenbrunn_park",
     "title": "Charlottenbrunn Park, sunny lawn",
     "set": "park_day_clear",
@@ -8,6 +42,11 @@
     ],
     "weather": "partly_cloudy",
     "ground_height_m": 1.6,
+    "sun_azimuth_deg": 215.7,
+    "sun_elevation_deg": 74.4,
+    "view_deg": 0,
+    "view_arc_deg": 10,
+    "director_deg": 300,
     "exposure": 0.95,
     "environment_intensity": 0.75,
     "key_light": {
@@ -15,17 +54,18 @@
       "intensity": 2,
       "elevation_deg": 74
     },
-    "sun_azimuth_deg": 215.7,
-    "sun_elevation_deg": 74.4,
-    "view_deg": 345,
-    "view_arc_deg": 15,
+    "crowd_reach_m": 5,
     "files": {
-      "2k": "/coach/places/charolettenbrunn_park/charolettenbrunn_park_2k.hdr",
-      "1k": "/coach/places/charolettenbrunn_park/charolettenbrunn_park_1k.hdr"
+      "light": "/coach/places/charolettenbrunn_park/charolettenbrunn_park_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/charolettenbrunn_park/charolettenbrunn_park_4k.jpg",
+        "2k": "/coach/places/charolettenbrunn_park/charolettenbrunn_park_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": 6725762,
-      "1k": 1679616
+      "light": 1679616,
+      "4k": 2224989,
+      "2k": 486422
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/charolettenbrunn_park"
@@ -35,10 +75,14 @@
     "title": "Vondelpark, Amsterdam sunny park",
     "set": "park_golden_evening",
     "times": [
+      "golden_morning",
       "golden_evening"
     ],
     "weather": "clear",
     "ground_height_m": 1.6,
+    "view_deg": 250,
+    "view_arc_deg": 20,
+    "director_deg": 275,
     "exposure": 0.95,
     "environment_intensity": 0.55,
     "key_light": {
@@ -46,16 +90,18 @@
       "intensity": 1.6,
       "elevation_deg": 14
     },
-    "fill_intensity": 0.35,
-    "view_deg": 330,
-    "view_arc_deg": 20,
+    "fill_intensity": 0.25,
     "files": {
-      "2k": "/coach/places/sunny_vondelpark/sunny_vondelpark_2k.hdr",
-      "1k": "/coach/places/sunny_vondelpark/sunny_vondelpark_1k.hdr"
+      "light": "/coach/places/sunny_vondelpark/sunny_vondelpark_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/sunny_vondelpark/sunny_vondelpark_4k.jpg",
+        "2k": "/coach/places/sunny_vondelpark/sunny_vondelpark_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": 7594760,
-      "1k": 1945475
+      "light": 1945475,
+      "4k": 2860603,
+      "2k": 791563
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/sunny_vondelpark"
@@ -69,17 +115,22 @@
     ],
     "weather": "overcast",
     "ground_height_m": 1.6,
-    "exposure": 1.1,
-    "environment_intensity": 0.9,
     "view_deg": 200,
     "view_arc_deg": 40,
+    "director_deg": 250,
+    "exposure": 1,
+    "environment_intensity": 0.9,
     "files": {
-      "2k": null,
-      "1k": "/coach/places/greenwich_park_03/greenwich_park_03_1k.hdr"
+      "light": "/coach/places/greenwich_park_03/greenwich_park_03_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/greenwich_park_03/greenwich_park_03_4k.jpg",
+        "2k": "/coach/places/greenwich_park_03/greenwich_park_03_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": null,
-      "1k": 1679158
+      "light": 1679158,
+      "4k": 1243636,
+      "2k": 303784
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/greenwich_park_03"
@@ -93,6 +144,10 @@
     ],
     "weather": "partly_cloudy",
     "ground_height_m": 1.6,
+    "view_deg": 75,
+    "view_arc_deg": 10,
+    "stand_m": 4,
+    "stand_deg": 105,
     "exposure": 0.95,
     "environment_intensity": 0.7,
     "key_light": {
@@ -100,17 +155,17 @@
       "intensity": 1.8,
       "elevation_deg": 45
     },
-    "view_deg": 75,
-    "view_arc_deg": 10,
-    "stand_m": 4,
-    "stand_deg": 105,
     "files": {
-      "2k": "/coach/places/buikslotermeerplein/buikslotermeerplein_2k.hdr",
-      "1k": "/coach/places/buikslotermeerplein/buikslotermeerplein_1k.hdr"
+      "light": "/coach/places/buikslotermeerplein/buikslotermeerplein_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/buikslotermeerplein/buikslotermeerplein_4k.jpg",
+        "2k": "/coach/places/buikslotermeerplein/buikslotermeerplein_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": 6460786,
-      "1k": 1624392
+      "light": 1624392,
+      "4k": 1482970,
+      "2k": 348852
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/buikslotermeerplein"
@@ -124,26 +179,70 @@
     ],
     "weather": "clear",
     "ground_height_m": 1.6,
-    "exposure": 1.1,
-    "environment_intensity": 0.06,
+    "view_deg": 200,
+    "view_arc_deg": 20,
+    "director_deg": 240,
+    "exposure": 0.9,
+    "environment_intensity": 0.35,
     "key_light": {
       "color": "#ffb36b",
-      "intensity": 0.6,
-      "elevation_deg": 35
+      "intensity": 1.2,
+      "elevation_deg": 55
     },
-    "fill_intensity": 0.5,
-    "view_deg": 180,
-    "view_arc_deg": 40,
+    "fill_intensity": 0.28,
+    "picture_gain": 0.72,
+    "picture_tint": "#c9d4ff",
     "files": {
-      "2k": "/coach/places/hansaplatz/hansaplatz_2k.hdr",
-      "1k": "/coach/places/hansaplatz/hansaplatz_1k.hdr"
+      "light": "/coach/places/hansaplatz/hansaplatz_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/hansaplatz/hansaplatz_4k.jpg",
+        "2k": "/coach/places/hansaplatz/hansaplatz_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": 6850384,
-      "1k": 1728448
+      "light": 1728448,
+      "4k": 1300717,
+      "2k": 353233
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/hansaplatz"
+  },
+  {
+    "id": "cobblestone_street_night",
+    "title": "Cobblestone old town street at night",
+    "set": "street_night",
+    "times": [
+      "night"
+    ],
+    "weather": "clear",
+    "ground_height_m": 1.6,
+    "view_deg": 150,
+    "view_arc_deg": 15,
+    "director_deg": 160,
+    "exposure": 0.8,
+    "environment_intensity": 0.2,
+    "key_light": {
+      "color": "#ffb36b",
+      "intensity": 1.1,
+      "elevation_deg": 55
+    },
+    "fill_intensity": 0.2,
+    "picture_gain": 0.7,
+    "picture_tint": "#c9d4ff",
+    "files": {
+      "light": "/coach/places/cobblestone_street_night/cobblestone_street_night_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/cobblestone_street_night/cobblestone_street_night_4k.jpg",
+        "2k": "/coach/places/cobblestone_street_night/cobblestone_street_night_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1760191,
+      "4k": 1669402,
+      "2k": 426474
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/cobblestone_street_night"
   },
   {
     "id": "lythwood_room",
@@ -153,24 +252,29 @@
       "day"
     ],
     "weather": "overcast",
-    "ground_height_m": 1.6,
-    "sky_radius_m": 4.3,
-    "exposure": 0.95,
+    "ground_height_m": 1.3,
+    "sky_radius_m": 4.2,
+    "view_deg": 165,
+    "director_deg": 95,
+    "exposure": 0.88,
     "environment_intensity": 0.7,
     "key_light": {
-      "color": "#f2f5ff",
+      "color": "#ffdcb4",
       "intensity": 0.8,
       "elevation_deg": 20,
       "azimuth_deg": 215
     },
-    "view_deg": 165,
     "files": {
-      "2k": "/coach/places/lythwood_room/lythwood_room_2k.hdr",
-      "1k": "/coach/places/lythwood_room/lythwood_room_1k.hdr"
+      "light": "/coach/places/lythwood_room/lythwood_room_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/lythwood_room/lythwood_room_4k.jpg",
+        "2k": "/coach/places/lythwood_room/lythwood_room_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": 5817367,
-      "1k": 1487973
+      "light": 1487973,
+      "4k": 924572,
+      "2k": 256461
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/lythwood_room"
@@ -184,7 +288,9 @@
     ],
     "weather": null,
     "ground_height_m": 1.6,
-    "sky_radius_m": 5,
+    "sky_radius_m": 4.5,
+    "view_deg": 100,
+    "director_deg": 150,
     "exposure": 0.95,
     "environment_intensity": 0.75,
     "key_light": {
@@ -192,14 +298,17 @@
       "intensity": 1,
       "elevation_deg": 25
     },
-    "view_deg": 200,
     "files": {
-      "2k": null,
-      "1k": "/coach/places/poly_haven_studio/poly_haven_studio_1k.hdr"
+      "light": "/coach/places/poly_haven_studio/poly_haven_studio_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/poly_haven_studio/poly_haven_studio_4k.jpg",
+        "2k": "/coach/places/poly_haven_studio/poly_haven_studio_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": null,
-      "1k": 1682195
+      "light": 1682195,
+      "4k": 1378003,
+      "2k": 378423
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/poly_haven_studio"
@@ -214,6 +323,8 @@
     "weather": null,
     "ground_height_m": 1.6,
     "sky_radius_m": 5.5,
+    "view_deg": 310,
+    "director_deg": 225,
     "exposure": 1,
     "environment_intensity": 0.7,
     "key_light": {
@@ -221,14 +332,17 @@
       "intensity": 0.8,
       "elevation_deg": 50
     },
-    "view_deg": 270,
     "files": {
-      "2k": "/coach/places/comfy_cafe/comfy_cafe_2k.hdr",
-      "1k": "/coach/places/comfy_cafe/comfy_cafe_1k.hdr"
+      "light": "/coach/places/comfy_cafe/comfy_cafe_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/comfy_cafe/comfy_cafe_4k.jpg",
+        "2k": "/coach/places/comfy_cafe/comfy_cafe_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": 6260522,
-      "1k": 1609391
+      "light": 1609391,
+      "4k": 854480,
+      "2k": 260106
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/comfy_cafe"
@@ -241,8 +355,9 @@
       "indoor"
     ],
     "weather": null,
-    "ground_height_m": 1.6,
-    "sky_radius_m": 12,
+    "ground_height_m": 1.5,
+    "sky_radius_m": 6,
+    "view_deg": 235,
     "exposure": 1,
     "environment_intensity": 1,
     "key_light": {
@@ -251,12 +366,16 @@
       "elevation_deg": 55
     },
     "files": {
-      "2k": null,
-      "1k": "/coach/places/ballroom/ballroom_1k.hdr"
+      "light": "/coach/places/ballroom/ballroom_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/ballroom/ballroom_4k.jpg",
+        "2k": "/coach/places/ballroom/ballroom_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": null,
-      "1k": 1670493
+      "light": 1670493,
+      "4k": 1405089,
+      "2k": 385077
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/ballroom"
@@ -270,6 +389,10 @@
     ],
     "weather": "partly_cloudy",
     "ground_height_m": 1.6,
+    "sun_azimuth_deg": 216,
+    "sun_elevation_deg": 62.8,
+    "view_deg": 320,
+    "view_arc_deg": 15,
     "exposure": 0.95,
     "environment_intensity": 0.75,
     "key_light": {
@@ -277,15 +400,17 @@
       "intensity": 2,
       "elevation_deg": 63
     },
-    "sun_azimuth_deg": 216,
-    "sun_elevation_deg": 62.8,
     "files": {
-      "2k": null,
-      "1k": "/coach/places/immenstadter_horn/immenstadter_horn_1k.hdr"
+      "light": "/coach/places/immenstadter_horn/immenstadter_horn_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/immenstadter_horn/immenstadter_horn_4k.jpg",
+        "2k": "/coach/places/immenstadter_horn/immenstadter_horn_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": null,
-      "1k": 1720005
+      "light": 1720005,
+      "4k": 1729443,
+      "2k": 430486
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/immenstadter_horn"
@@ -300,20 +425,515 @@
     ],
     "weather": null,
     "ground_height_m": 1,
-    "exposure": 1,
-    "environment_intensity": 0.9,
-    "fill_intensity": 0.35,
     "view_deg": 30,
+    "exposure": 0.8,
+    "environment_intensity": 0.6,
+    "fill_intensity": 0.2,
     "backdrop": "behind",
     "files": {
-      "2k": null,
-      "1k": "/coach/places/yaris_interior_garage/yaris_interior_garage_1k.hdr"
+      "light": "/coach/places/yaris_interior_garage/yaris_interior_garage_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/yaris_interior_garage/yaris_interior_garage_4k.jpg",
+        "2k": "/coach/places/yaris_interior_garage/yaris_interior_garage_2k.jpg"
+      }
     },
     "sizes_bytes": {
-      "2k": null,
-      "1k": 1678019
+      "light": 1678019,
+      "4k": 1174453,
+      "2k": 266454
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/yaris_interior_garage"
+  },
+  {
+    "id": "cobblestone_parish_road",
+    "title": "Cobblestone parish road, overcast old town",
+    "set": "street_day",
+    "times": [
+      "day"
+    ],
+    "weather": "overcast",
+    "ground_height_m": 1.6,
+    "view_deg": 205,
+    "view_arc_deg": 15,
+    "director_deg": 230,
+    "exposure": 0.95,
+    "environment_intensity": 0.9,
+    "crowd_reach_m": 4.5,
+    "files": {
+      "light": "/coach/places/cobblestone_parish_road/cobblestone_parish_road_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/cobblestone_parish_road/cobblestone_parish_road_4k.jpg",
+        "2k": "/coach/places/cobblestone_parish_road/cobblestone_parish_road_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1716175,
+      "4k": 1662761,
+      "2k": 422277
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/cobblestone_parish_road"
+  },
+  {
+    "id": "palermo_square",
+    "title": "Palermo square at sunset",
+    "set": "street_day",
+    "times": [
+      "golden_evening",
+      "golden_morning"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "view_deg": 20,
+    "view_arc_deg": 10,
+    "director_deg": 160,
+    "exposure": 0.95,
+    "environment_intensity": 0.65,
+    "key_light": {
+      "color": "#ffc98a",
+      "intensity": 1.6,
+      "elevation_deg": 12
+    },
+    "fill_intensity": 0.25,
+    "files": {
+      "light": "/coach/places/palermo_square/palermo_square_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/palermo_square/palermo_square_4k.jpg",
+        "2k": "/coach/places/palermo_square/palermo_square_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1601746,
+      "4k": 1403852,
+      "2k": 357829
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/palermo_square"
+  },
+  {
+    "id": "twilight_sunset",
+    "title": "Brick street at twilight",
+    "set": "street_day",
+    "times": [
+      "blue_hour"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "view_deg": 195,
+    "view_arc_deg": 20,
+    "director_deg": 255,
+    "exposure": 0.9,
+    "environment_intensity": 0.45,
+    "fill_intensity": 0.45,
+    "picture_tint": "#b7c6f2",
+    "picture_gain": 0.9,
+    "files": {
+      "light": "/coach/places/twilight_sunset/twilight_sunset_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/twilight_sunset/twilight_sunset_4k.jpg",
+        "2k": "/coach/places/twilight_sunset/twilight_sunset_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1654094,
+      "4k": 1235289,
+      "2k": 309870
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/twilight_sunset"
+  },
+  {
+    "id": "blaubeuren_church_square",
+    "title": "Blaubeuren church square, snowy night",
+    "set": "street_snow_night",
+    "times": [
+      "night"
+    ],
+    "weather": "snow",
+    "ground_height_m": 1.6,
+    "view_deg": 195,
+    "view_arc_deg": 15,
+    "director_deg": 140,
+    "exposure": 0.72,
+    "environment_intensity": 0.18,
+    "key_light": {
+      "color": "#ffc27e",
+      "intensity": 1.2,
+      "elevation_deg": 50
+    },
+    "fill_intensity": 0.2,
+    "picture_gain": 0.68,
+    "picture_tint": "#dfe4ff",
+    "files": {
+      "light": "/coach/places/blaubeuren_church_square/blaubeuren_church_square_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/blaubeuren_church_square/blaubeuren_church_square_4k.jpg",
+        "2k": "/coach/places/blaubeuren_church_square/blaubeuren_church_square_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1753743,
+      "4k": 1427672,
+      "2k": 365401
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/blaubeuren_church_square"
+  },
+  {
+    "id": "blaubeuren_night",
+    "title": "Blaubeuren park path at night",
+    "set": "park_night",
+    "times": [
+      "night"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "view_deg": 195,
+    "view_arc_deg": 15,
+    "director_deg": 130,
+    "exposure": 0.78,
+    "environment_intensity": 0.07,
+    "key_light": {
+      "color": "#ffbf78",
+      "intensity": 1.6,
+      "elevation_deg": 50
+    },
+    "fill_intensity": 0.35,
+    "picture_gain": 0.5,
+    "picture_tint": "#a8b8ff",
+    "files": {
+      "light": "/coach/places/blaubeuren_night/blaubeuren_night_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/blaubeuren_night/blaubeuren_night_4k.jpg",
+        "2k": "/coach/places/blaubeuren_night/blaubeuren_night_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1820806,
+      "4k": 2684705,
+      "2k": 619978
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/blaubeuren_night"
+  },
+  {
+    "id": "snowy_park_01",
+    "title": "Snowy park, overcast",
+    "set": "park_snow",
+    "times": [
+      "day"
+    ],
+    "weather": "snow",
+    "ground_height_m": 1.6,
+    "view_deg": 215,
+    "view_arc_deg": 20,
+    "director_deg": 150,
+    "exposure": 0.6,
+    "environment_intensity": 0.55,
+    "files": {
+      "light": "/coach/places/snowy_park_01/snowy_park_01_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/snowy_park_01/snowy_park_01_4k.jpg",
+        "2k": "/coach/places/snowy_park_01/snowy_park_01_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1211017,
+      "4k": 1244967,
+      "2k": 324246
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/snowy_park_01"
+  },
+  {
+    "id": "spiaggia_di_mondello",
+    "title": "Mondello beach, sunny",
+    "set": "beach",
+    "times": [
+      "day"
+    ],
+    "weather": "clear",
+    "ground_height_m": 1.6,
+    "sun_azimuth_deg": 216,
+    "sun_elevation_deg": 26,
+    "view_deg": 70,
+    "view_arc_deg": 15,
+    "director_deg": 300,
+    "exposure": 0.8,
+    "environment_intensity": 0.75,
+    "key_light": {
+      "color": "#fff3e3",
+      "intensity": 1.5,
+      "elevation_deg": 55
+    },
+    "files": {
+      "light": "/coach/places/spiaggia_di_mondello/spiaggia_di_mondello_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/spiaggia_di_mondello/spiaggia_di_mondello_4k.jpg",
+        "2k": "/coach/places/spiaggia_di_mondello/spiaggia_di_mondello_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1533242,
+      "4k": 1064959,
+      "2k": 300551
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/spiaggia_di_mondello"
+  },
+  {
+    "id": "umhlanga_sunrise",
+    "title": "Umhlanga beach at sunrise",
+    "set": "beach",
+    "times": [
+      "golden_morning",
+      "golden_evening"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "sun_azimuth_deg": 216,
+    "sun_elevation_deg": 2,
+    "view_deg": 215,
+    "view_arc_deg": 15,
+    "director_deg": 170,
+    "exposure": 0.92,
+    "environment_intensity": 0.6,
+    "key_light": {
+      "color": "#ffc28a",
+      "intensity": 1.4,
+      "elevation_deg": 6
+    },
+    "fill_intensity": 0.3,
+    "files": {
+      "light": "/coach/places/umhlanga_sunrise/umhlanga_sunrise_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/umhlanga_sunrise/umhlanga_sunrise_4k.jpg",
+        "2k": "/coach/places/umhlanga_sunrise/umhlanga_sunrise_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1577804,
+      "4k": 1197560,
+      "2k": 313116
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/umhlanga_sunrise"
+  },
+  {
+    "id": "fish_hoek_beach",
+    "title": "Fish Hoek beach, overcast",
+    "set": "beach",
+    "times": [
+      "day",
+      "blue_hour"
+    ],
+    "weather": "overcast",
+    "ground_height_m": 1.6,
+    "view_deg": 255,
+    "view_arc_deg": 20,
+    "director_deg": 190,
+    "exposure": 0.85,
+    "environment_intensity": 0.9,
+    "files": {
+      "light": "/coach/places/fish_hoek_beach/fish_hoek_beach_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/fish_hoek_beach/fish_hoek_beach_4k.jpg",
+        "2k": "/coach/places/fish_hoek_beach/fish_hoek_beach_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1433636,
+      "4k": 415528,
+      "2k": 116659
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/fish_hoek_beach"
+  },
+  {
+    "id": "homecoming_center_rooftop",
+    "title": "Rooftop terrace over Cape Town",
+    "set": "rooftop",
+    "times": [
+      "day"
+    ],
+    "weather": "clear",
+    "ground_height_m": 1.6,
+    "sun_azimuth_deg": 215,
+    "sun_elevation_deg": 69,
+    "view_deg": 75,
+    "view_arc_deg": 10,
+    "director_deg": 315,
+    "director_reach_m": 4,
+    "exposure": 0.9,
+    "environment_intensity": 0.75,
+    "key_light": {
+      "color": "#fff3e3",
+      "intensity": 2,
+      "elevation_deg": 60
+    },
+    "fill_intensity": 0.55,
+    "files": {
+      "light": "/coach/places/homecoming_center_rooftop/homecoming_center_rooftop_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/homecoming_center_rooftop/homecoming_center_rooftop_4k.jpg",
+        "2k": "/coach/places/homecoming_center_rooftop/homecoming_center_rooftop_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1459807,
+      "4k": 1232788,
+      "2k": 301554
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/homecoming_center_rooftop"
+  },
+  {
+    "id": "hotel_rooftop_balcony",
+    "title": "Hotel rooftop, overcast",
+    "set": "rooftop",
+    "times": [
+      "day"
+    ],
+    "weather": "overcast",
+    "ground_height_m": 1.6,
+    "view_deg": 290,
+    "view_arc_deg": 20,
+    "director_deg": 180,
+    "director_reach_m": 4,
+    "exposure": 0.95,
+    "environment_intensity": 0.8,
+    "fill_intensity": 0.25,
+    "files": {
+      "light": "/coach/places/hotel_rooftop_balcony/hotel_rooftop_balcony_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/hotel_rooftop_balcony/hotel_rooftop_balcony_4k.jpg",
+        "2k": "/coach/places/hotel_rooftop_balcony/hotel_rooftop_balcony_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1590972,
+      "4k": 917020,
+      "2k": 206376
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/hotel_rooftop_balcony"
+  },
+  {
+    "id": "sunset_jhbcentral",
+    "title": "Rooftop over Johannesburg at sunset",
+    "set": "rooftop",
+    "times": [
+      "golden_evening",
+      "golden_morning"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "view_deg": 150,
+    "view_arc_deg": 20,
+    "director_deg": 20,
+    "director_reach_m": 5,
+    "stand_m": 2,
+    "stand_deg": 300,
+    "exposure": 1,
+    "environment_intensity": 0.6,
+    "key_light": {
+      "color": "#ffb880",
+      "intensity": 1,
+      "elevation_deg": 8
+    },
+    "fill_intensity": 0.3,
+    "picture_tint": "#ffeedd",
+    "files": {
+      "light": "/coach/places/sunset_jhbcentral/sunset_jhbcentral_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/sunset_jhbcentral/sunset_jhbcentral_4k.jpg",
+        "2k": "/coach/places/sunset_jhbcentral/sunset_jhbcentral_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1573705,
+      "4k": 901281,
+      "2k": 259997
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/sunset_jhbcentral"
+  },
+  {
+    "id": "rooftop_night",
+    "title": "Rooftop at dusk",
+    "set": "rooftop",
+    "times": [
+      "blue_hour",
+      "night"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "view_deg": 300,
+    "view_arc_deg": 20,
+    "director_deg": 180,
+    "exposure": 0.55,
+    "environment_intensity": 0.25,
+    "key_light": {
+      "color": "#ffd29a",
+      "intensity": 0.9,
+      "elevation_deg": 30,
+      "azimuth_deg": 210
+    },
+    "fill_intensity": 0.2,
+    "picture_gain": 0.66,
+    "picture_tint": "#c3cdff",
+    "files": {
+      "light": "/coach/places/rooftop_night/rooftop_night_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/rooftop_night/rooftop_night_4k.jpg",
+        "2k": "/coach/places/rooftop_night/rooftop_night_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1624479,
+      "4k": 846941,
+      "2k": 206387
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/rooftop_night"
+  },
+  {
+    "id": "metro_noord",
+    "title": "Amsterdam Noord metro station",
+    "set": "transport_station",
+    "times": [
+      "indoor",
+      "day",
+      "night"
+    ],
+    "weather": null,
+    "ground_height_m": 1.6,
+    "sky_radius_m": 9,
+    "view_deg": 160,
+    "view_arc_deg": 15,
+    "director_deg": 150,
+    "exposure": 1,
+    "environment_intensity": 0.8,
+    "key_light": {
+      "color": "#ffd9a8",
+      "intensity": 0.6,
+      "elevation_deg": 70
+    },
+    "picture_gain": 0.9,
+    "files": {
+      "light": "/coach/places/metro_noord/metro_noord_1k.hdr",
+      "picture": {
+        "4k": "/coach/places/metro_noord/metro_noord_4k.jpg",
+        "2k": "/coach/places/metro_noord/metro_noord_2k.jpg"
+      }
+    },
+    "sizes_bytes": {
+      "light": 1745415,
+      "4k": 1461932,
+      "2k": 414724
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/metro_noord"
   }
 ]

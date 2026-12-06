@@ -16,8 +16,13 @@ export const KEYFRAME_STEP_SECONDS = 0.1
 export const MOTION_LENS_MM = 35
 export const MOTION_SENSOR_HEIGHT_MM = 36
 export const MOTION_FRAME_ASPECT = 9 / 16
-/** The top of a standing presenter's head, in metres. */
-export const HEAD_TOP_M = 1.65
+/** The fields of view of the motion lens in degrees, for a frame of this width over height; the coach draws a moving shot through it. */
+export function motionLens(aspect: number): { verticalFov: number; horizontalFov: number } {
+  const halfHeight = MOTION_SENSOR_HEIGHT_MM / (2 * MOTION_LENS_MM)
+  return { verticalFov: toDegrees(2 * Math.atan(halfHeight)), horizontalFov: toDegrees(2 * Math.atan(halfHeight * aspect)) }
+}
+/** The top of the drawn presenter's hair, in metres: Ana and Radu stand 1.83 m to the crown. */
+export const HEAD_TOP_M = 1.8
 /**
  * Where the head top lands in the frame, 0 being the top edge. The band is the top 15%;
  * the middle of it leaves room for shake. With stabilisation the frame crops 10% at the
@@ -29,7 +34,9 @@ export const HEAD_TARGET_EIS_Y = 0.12
 export const DEFAULT_CAMERA_HEIGHT_M = 1.55
 export const DEFAULT_CAMERA_DISTANCE_M = 1.8
 const SELFIE_HEIGHT_M = 1.45
+/** A hand-held selfie is an arm's length from the face; a selfie stick holds the phone further out, so head and shoulders fit. */
 const SELFIE_ARM_M = 0.6
+const SELFIE_STICK_M = 1
 const CHEST_HEIGHT_M = 1.35
 const BOB_METRES = 0.03
 const BOB_HERTZ = 2
@@ -49,6 +56,8 @@ export type MotionExpansion = {
   eis?: boolean
   /** Keyframes of a custom move, already checked by the server. */
   customKeyframes?: ShootKeyframe[]
+  /** Leaves out the rig's shake and the walking bob: the planned move, as the frame checks judge it. */
+  steady?: boolean
 }
 
 /** Where the camera and subject stand at one moment, before framing. */
@@ -65,6 +74,8 @@ type Shot = {
 }
 
 type ShotInput = {
+  /** How far a selfie's phone is held from the face. */
+  selfieReach: number
   distance: number
   angle: number
   side: number
@@ -160,7 +171,7 @@ const PRESET_MOTIONS: Record<Exclude<PresetId, 'custom'>, PresetMotion> = {
     tracking: true,
     shot: (progress, input) => {
       const subjectZ = input.distance * (1 - progress)
-      return { subjectZ, cameraZ: subjectZ - SELFIE_ARM_M, cameraY: SELFIE_HEIGHT_M }
+      return { subjectZ, cameraZ: subjectZ - input.selfieReach, cameraY: SELFIE_HEIGHT_M }
     }
   },
   handheld_stand_drift: STILL,
@@ -264,6 +275,7 @@ function roundTime(seconds: number): number {
 function expandPreset(input: MotionExpansion): ShootKeyframe[] {
   const motion = PRESET_MOTIONS[input.presetId as Exclude<PresetId, 'custom'>]
   const shotInput: ShotInput = {
+    selfieReach: input.rig === 'selfie_stick' ? SELFIE_STICK_M : SELFIE_ARM_M,
     distance: input.distanceM,
     angle: input.angleDeg,
     side: input.side === 'left' ? -1 : 1,
@@ -271,7 +283,8 @@ function expandPreset(input: MotionExpansion): ShootKeyframe[] {
     cameraHeight: input.cameraHeight ?? DEFAULT_CAMERA_HEIGHT_M
   }
   const shotAt = (progress: number): Shot => ({ ...baseShot(shotInput), ...motion.shot(progress, shotInput) })
-  const startShot = shotAt(0)
+  // A camera that holds still while the presenter walks in is framed on the mark they stop at.
+  const startShot = shotAt(input.presetId === 'subject_walk_fixed_camera' ? 1 : 0)
   const headTargetY = input.eis ? HEAD_TARGET_EIS_Y : HEAD_TARGET_Y
   const startPitch = headFramingPitch(
     startShot.cameraY,
@@ -282,9 +295,9 @@ function expandPreset(input: MotionExpansion): ShootKeyframe[] {
     tracking: motion.tracking,
     headTargetY,
     startPitch,
-    noise: seededRandom(input.seed),
+    noise: input.steady ? () => 0 : seededRandom(input.seed),
     shake: SHAKE[input.rig],
-    bobbing: BOBBING_RIGS.includes(input.rig) && WALKING_PRESETS.includes(input.presetId)
+    bobbing: !input.steady && BOBBING_RIGS.includes(input.rig) && WALKING_PRESETS.includes(input.presetId)
   }
   const steps = sampleCount(input.seconds)
   return Array.from({ length: steps + 1 }, (_, index) => {

@@ -15,13 +15,13 @@ import {
   PlaneGeometry,
   Points,
   PointsMaterial,
+  SphereGeometry,
   SRGBColorSpace,
   Sprite,
   SpriteMaterial,
   Vector3
 } from 'three'
-import { PERSON_PARTS, type PersonPart, createPersonGeometries, figureScale } from './studio-figure'
-import { dark } from './studio-props'
+import { PERSON_PARTS, type PersonPart, RIGHT_SHOULDER, createPersonGeometries, figureScale } from './studio-figure'
 import { toStudio } from './studio-space'
 
 /** What the coach draws of a moving camera: the route it walks, whether the operator walks with it, and the operator's label. */
@@ -39,11 +39,18 @@ const OPERATOR_HEIGHT_M = 1.72
 const OPERATOR_COLOURS: Record<PersonPart, string> = {
   skin: '#d2a07c',
   hair: '#2a2420',
-  top: '#3a4250',
+  top: '#4d5a6b',
   bottom: '#262b33'
 }
-const SHOULDER_Y = 1.4 * figureScale(OPERATOR_HEIGHT_M)
-const ARM_RADIUS = 0.035
+/**
+ * The rig is held by its handle, below and behind the phone; the elbow hangs between the shoulder
+ * and the hand, a little out to the side, as an arm holding a gimbal out in front does.
+ */
+const GRIP = { below: 0.13, behind: 0.05 }
+const ELBOW_DROP = 0.16
+const ELBOW_OUT = 0.07
+const SLEEVE_RADIUS = { upper: 0.048, fore: 0.04 }
+const HAND_RADIUS = 0.045
 const BOB_METRES = 0.03
 const BOB_HERTZ = 2
 /**
@@ -84,7 +91,13 @@ export class StudioOperator {
   readonly root = new Group()
   private readonly route = new Group()
   private readonly figure = createOperatorFigure()
-  private readonly arm = new Mesh(new CylinderGeometry(ARM_RADIUS, ARM_RADIUS, 1, 8), dark)
+  /** The arm holding the rig, in the operator's sleeve, and the hand on the grip. */
+  private readonly sleeve = new MeshStandardMaterial({ color: OPERATOR_COLOURS.top, roughness: 0.85 })
+  private readonly skin = new MeshStandardMaterial({ color: OPERATOR_COLOURS.skin, roughness: 0.7 })
+  private readonly upperArm = new Mesh(new CylinderGeometry(SLEEVE_RADIUS.upper, SLEEVE_RADIUS.fore, 1, 10), this.sleeve)
+  private readonly forearm = new Mesh(new CylinderGeometry(SLEEVE_RADIUS.fore, SLEEVE_RADIUS.fore * 0.9, 1, 10), this.sleeve)
+  private readonly elbow = new Mesh(new SphereGeometry(SLEEVE_RADIUS.fore * 1.1, 10, 6), this.sleeve)
+  private readonly hand = new Mesh(new SphereGeometry(HAND_RADIUS, 10, 6), this.skin)
   private readonly label = new Sprite(
     new SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false })
   )
@@ -93,11 +106,11 @@ export class StudioOperator {
 
   constructor() {
     this.figure.scale.setScalar(figureScale(OPERATOR_HEIGHT_M))
-    this.arm.castShadow = true
+    for (const part of [this.upperArm, this.forearm, this.elbow, this.hand]) part.castShadow = true
     // Drawn over the operator it tags, whatever stands nearer.
     this.label.renderOrder = 10
     this.label.scale.set((LABEL_SCREEN_HEIGHT * LABEL_PIXELS.width) / LABEL_PIXELS.height, LABEL_SCREEN_HEIGHT, 1)
-    this.root.add(this.route, this.figure, this.arm, this.label)
+    this.root.add(this.route, this.figure, this.upperArm, this.forearm, this.elbow, this.hand, this.label)
   }
 
   /** Draws the route of a path; the same path is not drawn twice. */
@@ -136,12 +149,33 @@ export class StudioOperator {
     this.figure.position.copy(toStudio({ ...footprint, y: bob }))
     // The figure faces the way the camera looks; three.js looks along -z, so the heading flips.
     this.figure.rotation.y = Math.atan2(heading.x, -heading.z)
-    const shoulder = toStudio({ ...footprint, y: SHOULDER_Y + bob })
-    placeBetween(this.arm, shoulder, toStudio(camera.position))
+    this.placeArm(camera)
     this.label.position.copy(toStudio({ ...footprint, y: LABEL_HEIGHT_M + bob }))
   }
 
-  /** Frees what the operator owns: its route, figure, arm and label. The shared arm material and the route material stay. */
+  /**
+   * Runs the arm from the figure's right shoulder to the rig's grip, below and behind the lens,
+   * with the elbow bent down and out between them.
+   */
+  private placeArm(camera: CameraPose) {
+    this.figure.updateMatrixWorld(true)
+    const shoulder = this.figure.localToWorld(new Vector3(RIGHT_SHOULDER.x, RIGHT_SHOULDER.y, RIGHT_SHOULDER.z))
+    const forward = toStudio(camera.forward).setY(0)
+    if (forward.lengthSq() < 1e-6) forward.set(0, 0, 1)
+    forward.normalize()
+    const grip = toStudio(camera.position).addScaledVector(forward, -GRIP.behind)
+    grip.y -= GRIP.below
+    const out = shoulder.clone().sub(this.figure.position).setY(0)
+    if (out.lengthSq() > 0) out.normalize()
+    const elbow = shoulder.clone().lerp(grip, 0.5).addScaledVector(out, ELBOW_OUT)
+    elbow.y -= ELBOW_DROP
+    placeBetween(this.upperArm, shoulder, elbow)
+    placeBetween(this.forearm, elbow, grip)
+    this.elbow.position.copy(elbow)
+    this.hand.position.copy(grip)
+  }
+
+  /** Frees what the operator owns: its route, figure, arm and label. The route material stays. */
   dispose() {
     disposeTree(this.route)
     for (const part of this.figure.children) {
@@ -149,7 +183,9 @@ export class StudioOperator {
       part.geometry.dispose()
       ;(part.material as Material).dispose()
     }
-    this.arm.geometry.dispose()
+    for (const part of [this.upperArm, this.forearm, this.elbow, this.hand]) part.geometry.dispose()
+    this.sleeve.dispose()
+    this.skin.dispose()
     const labelMaterial = this.label.material as SpriteMaterial
     labelMaterial.map?.dispose()
     labelMaterial.dispose()
@@ -159,7 +195,7 @@ export class StudioOperator {
 /** The operator's body: one mesh per part of a dressed person, each casting its shadow. */
 function createOperatorFigure(): Group {
   const figure = new Group()
-  const geometries = createPersonGeometries()
+  const geometries = createPersonGeometries('standing', { freeRightHand: true })
   for (const part of PERSON_PARTS) {
     const mesh = new Mesh(geometries[part], new MeshStandardMaterial({ color: OPERATOR_COLOURS[part], roughness: 0.85 }))
     mesh.castShadow = true

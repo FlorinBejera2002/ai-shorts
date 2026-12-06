@@ -35,6 +35,8 @@ type StudioViewProps = {
   errorLabel?: string
   /** Laid over the recorded frame. */
   children?: ReactNode
+  /** Beside the recorded frame, clear of the person; over its edge when the frame fills the view. */
+  aside?: ReactNode
 }
 
 /** A view of the 3D studio. The camera view keeps the proportions of the frame. */
@@ -48,7 +50,8 @@ export function StudioView({
   rig,
   label,
   errorLabel,
-  children
+  children,
+  aside
 }: StudioViewProps) {
   const kind = environment?.kind ?? 'studio'
   const { status, renderer, unsupported, photoReady } = useStudio(visualization.scene.presenter, environment)
@@ -65,30 +68,55 @@ export function StudioView({
   })
   const aspect = view === 'camera' ? visualization.scene.frameAspect : undefined
   const showPlan = status === 'failed' && unsupported
+  const ready = status === 'ready'
+  const frameWidth = aspect ? `min(100cqw, calc(100cqh * ${aspect}))` : undefined
 
   return (
-    <div className={styles.view} data-studio={status} data-studio-motion={motion ? '' : undefined}>
+    <div
+      className={styles.view}
+      data-studio={status}
+      data-studio-motion={motion ? '' : undefined}
+      style={frameWidth ? ({ '--frame-width': frameWidth } as React.CSSProperties) : undefined}
+    >
       {showPlan ? (
         <StudioFallback visualization={visualization} motion={motion} label={label} errorLabel={errorLabel} />
       ) : null}
-      <div
-        className={aspect ? styles.frame : styles.fill}
-        style={
-          aspect ? { aspectRatio: aspect, width: `min(100cqw, calc(100cqh * ${aspect}))` } : undefined
-        }
-        data-studio-frame=""
-        hidden={showPlan}
-      >
-        <canvas
-          ref={canvasRef}
-          className={styles.canvas}
-          role={label ? 'img' : undefined}
-          aria-label={label}
-          aria-hidden={label ? undefined : true}
-        />
-        {status === 'ready' ? children : null}
-      </div>
+      <StudioFrame canvasRef={canvasRef} aspect={aspect} frameWidth={frameWidth} hidden={showPlan} label={label}>
+        {ready ? children : null}
+      </StudioFrame>
+      {ready && aside && !showPlan ? <div className={styles.aside}>{aside}</div> : null}
       <StudioStatus status={status} label={label} errorLabel={showPlan ? undefined : errorLabel} />
+    </div>
+  )
+}
+
+type StudioFrameProps = {
+  canvasRef: React.RefObject<HTMLCanvasElement | null>
+  /** Set for the camera view, which keeps the proportions of the recorded frame. */
+  aspect?: number
+  frameWidth?: string
+  hidden: boolean
+  label?: string
+  children?: ReactNode
+}
+
+/** The canvas, either filling the view or kept to the recorded frame, with what is laid over it. */
+function StudioFrame({ canvasRef, aspect, frameWidth, hidden, label, children }: StudioFrameProps) {
+  return (
+    <div
+      className={aspect ? styles.frame : styles.fill}
+      style={aspect ? { aspectRatio: aspect, width: frameWidth } : undefined}
+      data-studio-frame=""
+      hidden={hidden}
+    >
+      <canvas
+        ref={canvasRef}
+        className={styles.canvas}
+        role={label ? 'img' : undefined}
+        aria-label={label}
+        aria-hidden={label ? undefined : true}
+      />
+      {children}
     </div>
   )
 }

@@ -6,19 +6,14 @@
   pointer-events: none;
 }
 
-/* Frame warnings sit above the bottom edge, clear of the safe zone's caption area. */
+/* Frame warnings stack beside the recorded frame, in the view's aside. */
 .warnings {
-  position: absolute;
-  bottom: 3%;
-  left: 50%;
   display: flex;
-  width: max-content;
-  max-width: 90%;
+  max-width: 220px;
   flex-direction: column;
   gap: 4px;
   margin: 0;
   padding: 0;
-  transform: translateX(-50%);
   list-style: none;
 }
 
@@ -28,7 +23,6 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--background) 88%, transparent);
   color: var(--foreground);
-  /* A narrow frame on a phone keeps each warning on one or two short lines. */
-  font-size: min(12px, 6cqw);
+  font-size: 12px;
   line-height: 1.3;
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
 
@@ -22,6 +22,10 @@ const {
   placeMood,
   placeProjection,
   placeTurn,
+  pictureGain,
+  pictureTint,
+  shadowElevation,
+  LOWEST_SHADOW_SUN_DEG,
   captureOffset,
   photoInView,
   mayHavePhoto,
@@ -29,7 +33,7 @@ const {
   photoTurn,
   recordedSunElevation,
   sunDirection,
-  placeFile,
+  placeFiles,
   recordedSunAngle
 } = await loadTypeScriptModule('../src/lib/coach-place.ts')
 const catalog = JSON.parse(readFileSync(new URL('../public/coach/places/places.json', import.meta.url), 'utf8'))
@@ -51,11 +55,16 @@ test('golden light in a park takes the evening photo, and clear light never take
   assert.equal(pick({ timeOfDay: 'golden_evening', sky: 'overcast' }), null)
 })
 
-test('a street takes its daylight photo, warmed at a golden time, or its night photo', () => {
-  assert.equal(pick({ place: 'street', kind: 'outdoor', sky: 'partly_cloudy' }), 'buikslotermeerplein')
-  assert.equal(pick({ place: 'street', kind: 'outdoor', timeOfDay: 'golden_morning', sky: 'clear' }), 'buikslotermeerplein')
-  assert.equal(pick({ place: 'street', kind: 'night_street', timeOfDay: 'night', sky: 'clear' }), 'hansaplatz')
-  assert.equal(pick({ place: 'street', kind: 'night_street', timeOfDay: 'night', sky: 'overcast' }), null)
+test('a street takes its old town photo by day, its sunset, twilight, overcast or night photo, and snow at night', () => {
+  const street = (overrides) => pick({ place: 'street', kind: 'outdoor', ...overrides })
+  assert.equal(street({ sky: 'partly_cloudy' }), 'piazza_bologni')
+  assert.equal(street({ sky: 'overcast' }), 'cobblestone_parish_road')
+  assert.equal(street({ timeOfDay: 'golden_morning', sky: 'clear' }), 'palermo_square')
+  assert.equal(street({ timeOfDay: 'blue_hour', sky: 'clear' }), 'twilight_sunset')
+  assert.equal(street({ kind: 'night_street', timeOfDay: 'night', sky: 'clear' }), 'hansaplatz')
+  assert.equal(street({ kind: 'night_street', timeOfDay: 'night', sky: 'overcast' }), null)
+  assert.equal(street({ kind: 'night_street', timeOfDay: 'night', sky: 'snow' }), 'blaubeuren_church_square')
+  assert.equal(street({ sky: 'snow' }), null, 'no snowy street by day')
 })
 
 test('interiors take their room photo at any indoor or daytime setting', () => {
@@ -77,28 +86,42 @@ test('a parked car shows its interior photo behind the seated person, in the cam
   assert.equal(photoInView(park, false), true)
 })
 
-test('a mountain has its daylight photo, warmed at a golden time, and snow has no outdoor photo', () => {
+test('a mountain has its daylight photo, warmed at a golden time; a snowy park shows only under snow', () => {
   assert.equal(pick({ place: 'mountain', sky: 'partly_cloudy' }), 'immenstadter_horn')
   assert.equal(pick({ place: 'mountain', timeOfDay: 'golden_evening', sky: 'clear' }), 'immenstadter_horn')
   assert.equal(pick({ place: 'mountain', timeOfDay: 'night', sky: 'clear' }), null)
-  assert.equal(pick({ place: 'park', sky: 'snow' }), null)
+  assert.equal(pick({ place: 'mountain', sky: 'snow' }), null)
+  assert.equal(pick({ place: 'park', sky: 'snow' }), 'snowy_park_01')
+  assert.equal(pick({ place: 'park', timeOfDay: 'night', sky: 'clear' }), 'blaubeuren_night')
+})
+
+test('a beach and public transport have their own photos', () => {
+  assert.equal(pick({ place: 'beach', sky: 'clear' }), 'spiaggia_di_mondello')
+  assert.equal(pick({ place: 'beach', sky: 'overcast' }), 'fish_hoek_beach')
+  assert.equal(pick({ place: 'beach', timeOfDay: 'golden_evening', sky: 'clear' }), 'umhlanga_sunrise')
+  assert.equal(pick({ place: 'public_transport', kind: 'public_interior', indoor: true, timeOfDay: 'day', sky: null }), 'metro_noord')
 })
 
 test('places without a photo, the studio and scenes without a plan keep the procedural set', () => {
-  for (const place of ['beach', 'public_transport', 'studio']) {
+  for (const place of ['studio']) {
     assert.equal(pick({ place, kind: 'outdoor' }), null, place)
   }
   assert.equal(pick({ kind: 'studio', place: 'park' }), null)
   assert.equal(pick({ place: null }), null)
 })
 
-test('a rooftop is filmed against the city, so it takes the street photos', () => {
-  assert.equal(pick({ place: 'rooftop', sky: 'clear' }), 'buikslotermeerplein')
-  assert.equal(pick({ place: 'rooftop', timeOfDay: 'golden_evening', sky: 'clear' }), 'buikslotermeerplein')
-  assert.equal(pick({ place: 'rooftop', kind: 'night_street', timeOfDay: 'night', sky: 'clear' }), 'hansaplatz')
+test('a rooftop takes its own photos, and the street ones where it has none', () => {
+  assert.equal(pick({ place: 'rooftop', sky: 'clear' }), 'homecoming_center_rooftop')
+  assert.equal(pick({ place: 'rooftop', sky: 'overcast' }), 'hotel_rooftop_balcony')
+  assert.equal(pick({ place: 'rooftop', timeOfDay: 'golden_evening', sky: 'clear' }), 'sunset_jhbcentral')
+  assert.equal(pick({ place: 'rooftop', timeOfDay: 'blue_hour', sky: 'clear' }), 'rooftop_night')
+  assert.equal(pick({ place: 'rooftop', timeOfDay: 'night', sky: 'overcast' }), null)
+  assert.equal(pick({ place: 'rooftop', timeOfDay: 'golden_evening', sky: 'overcast' }), null)
 })
 
-test('blue hour takes an evening photo first, dimmed and cooled, and the sun leaves the person', () => {
+test('blue hour takes its own photo, else an evening one, dimmed and cooled, and the sun leaves the person', () => {
+  const twilight = catalog.find((place) => place.id === 'twilight_sunset')
+  assert.equal(placeMood(twilight, 'blue_hour').tint, '#ffffff', 'a twilight photo keeps its colours')
   assert.equal(pick({ timeOfDay: 'blue_hour', sky: 'clear' }), 'sunny_vondelpark')
   assert.equal(pick({ timeOfDay: 'blue_hour', sky: 'overcast' }), 'greenwich_park_03')
   const evening = catalog.find((place) => place.id === 'sunny_vondelpark')
@@ -109,6 +132,8 @@ test('blue hour takes an evening photo first, dimmed and cooled, and the sun lea
   assert.ok(mood.extraFill > 0, 'the face still reads')
   const plain = placeMood(evening, 'golden_evening')
   assert.deepEqual([plain.tint, plain.exposureScale, plain.sunlit, plain.extraFill], ['#ffffff', 1, true, 0])
+  assert.ok(plain.rim && plain.rim.intensity > 0, 'a golden photo outlines the person from behind')
+  assert.equal(placeMood(evening, 'day').rim, null)
   const night = catalog.find((place) => place.id === 'hansaplatz')
   assert.equal(placeMood(night, 'blue_hour').sunlit, true, 'a night photo is already dark')
 })
@@ -121,14 +146,15 @@ test('the night street fills the face from the camera side', () => {
 test('the first matching photo of the catalogue wins', () => {
   const first = { ...catalog[0], id: 'first' }
   const second = { ...catalog[0], id: 'second' }
-  assert.equal(choosePlace([first, second], choice({}))?.id, 'first')
+  assert.equal(choosePlace([first, second], choice({ place: 'street' }))?.id, 'first')
 })
 
 test('only scenes with a photographed place and a time of light may load the catalogue', () => {
   assert.equal(mayHavePhoto(choice({})), true)
   assert.equal(mayHavePhoto(choice({ kind: 'studio' })), false)
   assert.equal(mayHavePhoto(choice({ place: null })), false)
-  assert.equal(mayHavePhoto(choice({ place: 'beach' })), false)
+  assert.equal(mayHavePhoto(choice({ place: 'beach' })), true)
+  assert.equal(mayHavePhoto(choice({ place: 'studio' })), false)
   assert.equal(mayHavePhoto(choice({ timeOfDay: 'blue_hour' })), true)
 })
 
@@ -152,13 +178,19 @@ test('a recorded sun height is read in radians, and a sun direction keeps its be
   assert.ok(Math.abs(level.z - 1) < 1e-9 && Math.abs(level.y) < 1e-9)
 })
 
-test('a desktop takes the 2k photo when present and a compact screen takes the 1k photo', () => {
-  const both = catalog.find((place) => place.id === 'charolettenbrunn_park')
-  const onlyOne = catalog.find((place) => place.id === 'greenwich_park_03')
-  assert.equal(placeFile(both, false).resolution, '2k')
-  assert.equal(placeFile(both, true).resolution, '1k')
-  assert.equal(placeFile(onlyOne, false).resolution, '1k')
-  assert.equal(placeFile(onlyOne, false).url, onlyOne.files['1k'])
+test('a desktop draws the 4k picture and a compact screen the 2k one, both lit by the same HDR', () => {
+  const park = catalog.find((place) => place.id === 'charolettenbrunn_park')
+  assert.equal(placeFiles(park, false).resolution, '4k')
+  assert.equal(placeFiles(park, true).picture, park.files.picture['2k'])
+  assert.equal(placeFiles(park, true).light, placeFiles(park, false).light)
+})
+
+test('every place lists its light and both pictures, and the files exist', () => {
+  for (const place of catalog) {
+    for (const url of [place.files.light, place.files.picture['4k'], place.files.picture['2k']]) {
+      assert.ok(existsSync(new URL(`../public${url}`, import.meta.url)), url)
+    }
+  }
 })
 
 test('the recorded sun of a photo sits at the column its azimuth names', () => {
@@ -286,5 +318,50 @@ test('a person stands away from a cluttered capture point, and the offset turns 
   assert.ok(Math.abs(turned.x + 4) < 1e-9 && Math.abs(turned.z) < 1e-9)
   for (const entry of catalog.filter((item) => item.stand_m !== undefined)) {
     assert.ok(entry.stand_deg !== undefined && entry.sky_radius_m === undefined, `${entry.id} stands away outdoors only`)
+  }
+})
+
+test("the director's view faces the photo's director column, with the same pull towards the sun", () => {
+  const base = { ...catalog[0], view_deg: 180, director_deg: 90, view_arc_deg: 30 }
+  const look = 1
+  const director = photoTurn(columnAngle(0.25), look)
+  assert.ok(Math.abs(placeTurn(base, null, look, true) - director) < 1e-9)
+  assert.ok(Math.abs(placeTurn(base, null, look) - photoTurn(columnAngle(0.5), look)) < 1e-9, 'the camera keeps the clearest view')
+  const far = director + (120 * Math.PI) / 180
+  assert.ok(Math.abs(placeTurn(base, far, look, true) - (director + Math.PI / 6)) < 1e-9)
+  const withoutDirector = { ...base, director_deg: undefined }
+  assert.equal(placeTurn(withoutDirector, null, look, true), placeTurn(withoutDirector, null, look))
+})
+
+test('a small roof keeps the director close, and a night photo is dimmed as seen on screen', () => {
+  const roof = { ...catalog[0], sky_radius_m: undefined, director_reach_m: 4 }
+  assert.equal(directorReach(roof), 4)
+  assert.equal(pictureGain({ ...catalog[0], picture_gain: undefined }), 1)
+  assert.ok(Math.abs(pictureGain({ ...catalog[0], picture_gain: 0.5 }) - 0.5 ** 2.2) < 1e-9)
+  for (const place of catalog.filter((entry) => entry.times.includes('night') && entry.set !== 'transport_station')) {
+    assert.ok((place.picture_gain ?? 1) < 1, `${place.id} is dimmed so it reads as night`)
+  }
+})
+
+test('a night photo whose lamps read as evening is cooled, and other photos keep their colour', () => {
+  const byId = (id) => catalog.find((entry) => entry.id === id)
+  assert.equal(pictureTint(byId('charolettenbrunn_park')), '#ffffff')
+  const night = byId('blaubeuren_night')
+  const [red, , blue] = [1, 3, 5].map((index) => Number.parseInt(pictureTint(night).slice(index, index + 2), 16))
+  assert.ok(blue > red, 'a sodium-lit night is cooled')
+  for (const entry of catalog.filter((place) => place.times.includes('night') && place.backdrop === undefined && place.sky_radius_m === undefined)) {
+    assert.ok(pictureGain(entry) < 0.6, `${entry.id} is dimmed so it reads as night`)
+  }
+})
+
+test('a low sun casts its shadow from no lower than the lowest shadow sun', () => {
+  const lowest = (LOWEST_SHADOW_SUN_DEG * Math.PI) / 180
+  assert.equal(shadowElevation(0.05), lowest)
+  assert.equal(shadowElevation(1.2), 1.2)
+})
+
+test('the crowd keeps to the open ground of a place that ends close by', () => {
+  for (const entry of catalog.filter((place) => place.crowd_reach_m !== undefined)) {
+    assert.ok(entry.crowd_reach_m >= 3 && entry.crowd_reach_m <= 8, `${entry.id} leaves the crowd room beyond the presenter's clearance`)
   }
 })
