@@ -443,9 +443,9 @@
     },
     "licence": "CC0",
     "source": "https://polyhaven.com/a/yaris_interior_garage",
-    "director_deg": 140,
+    "director_deg": 110,
     "seat_height_m": 0.48,
-    "seat_m": 0.8
+    "seat_m": 0.9
   },
   {
     "id": "cobblestone_parish_road",

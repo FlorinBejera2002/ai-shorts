@@ -1,9 +1,11 @@
 import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
 
-/** The soft shadow where a seated presenter's hips rest on the cushion, in metres. */
-const CONTACT_SIZE = { width: 0.46, depth: 0.4 }
-/** The shadow lies a little under the hips so the seated body covers its middle. */
-export const SEAT_CONTACT_DROP_M = 0.012
+/** The soft shadow where a seated presenter's hips and thighs rest on the cushion, in metres. */
+const CONTACT_SIZE = { width: 0.5, depth: 0.65 }
+/** The shadow lies under the bent thighs, which rest a little below the hips, so the seated body covers its middle. */
+export const SEAT_CONTACT_DROP_M = 0.08
+/** The thighs reach forward from the hips, so the shadow centres ahead of them. */
+export const SEAT_CONTACT_FORWARD_M = 0.18
 const CONTACT_DARKNESS = 0.6
 
 let contactTexture: CanvasTexture | undefined
@@ -28,8 +30,8 @@ function softShadowTexture(): CanvasTexture {
 }
 
 /**
- * A soft dark patch laid flat on a seat cushion, where a seated presenter's hips press into it.
- * It is placed by the renderer at the cushion's height under the hips, and hidden unless the person sits.
+ * A soft dark patch laid flat on a seat cushion, where a seated presenter's hips and thighs press into it.
+ * It is placed by the renderer at the cushion's height under the thighs, and hidden unless the person sits.
  */
 export function createSeatContact(): Mesh {
   const material = new MeshBasicMaterial({ map: softShadowTexture(), transparent: true, depthWrite: false })

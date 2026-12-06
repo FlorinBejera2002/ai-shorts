@@ -35,7 +35,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import type { SetKind } from './environments/environment-kit'
 import { type EnvironmentLighting, environmentLighting } from './environments/environment-lighting'
 import { PHOTO_GRAIN_ALPHA, drawNightGrain } from './environments/night-grain'
-import { SEAT_CONTACT_DROP_M, createSeatContact } from './seat-contact'
+import { SEAT_CONTACT_DROP_M, SEAT_CONTACT_FORWARD_M, createSeatContact } from './seat-contact'
 import { PlaceBackdrop, type PlaceView } from './place-backdrop'
 import { loadPlaceCatalog } from './place-catalog'
 import { StudioCharacter } from './studio-character'
@@ -85,10 +85,10 @@ const MARGIN = { x: 1.12, y: 1.32 }
 /** A set's view stands further back, so the place around the shot shows as a behind-the-scenes photo would. */
 const SET_MARGIN = { x: 1.4, y: 1.5 }
 const DIRECTOR = { fov: 34, elevation: 12 }
-/** The height of a presenter's chest in metres, where a seated view looks. */
-const CHEST_HEIGHT_M = 1.3
+/** Where a seated view looks, in metres: between the lap and the chest, so the lap on the cushion stays clear of the controls. */
+const SEATED_LOOK_HEIGHT_M = 1.22
 /** A seated view frames the seat cushion this far below the hips, so the seat shows under the presenter. */
-const SEATED_FRAME_BELOW_HIPS_M = 0.3
+const SEATED_FRAME_BELOW_HIPS_M = 0.4
 /** The photos are graded with AgX, which keeps daylight and interiors natural; the studio keeps Neutral. */
 const PHOTO_TONE_MAPPING = AgXToneMapping
 /** The softbox stands closer than the light it gives, so the set stays compact. */
@@ -102,6 +102,11 @@ const AREA_SHARE = 0.6
 const SOFTBOX_FACE = 0.745
 /** Sides the studio is seen from, best first. */
 const DIRECTOR_AZIMUTHS = [42, 72, -42, -72]
+/**
+ * A seated photo's capture point lies at the presenter's right, between the front seats, so the
+ * presenter faces the car's front with the seat back behind them.
+ */
+const SEATED_DIRECTOR_AZIMUTH = -72
 /** Closer than this, the camera or the softbox would stand in front of the person. */
 const DIRECTOR_CLEARANCE = { camera: 30, softbox: 50, setCamera: 55 }
 /** Inside a photographed room, the director's view stands no higher than this and widens no further. */
@@ -283,7 +288,7 @@ export class StudioRenderer {
     character?.seatOn(seated)
     character?.place(person, stepLiftAt(seconds, plan.walkingSubject))
     this.seatContact.visible = seated
-    this.seatContact.position.set(person.x, SEATED_HIP_HEIGHT_M - SEAT_CONTACT_DROP_M, person.z)
+    this.seatContact.position.set(person.x, SEATED_HIP_HEIGHT_M - SEAT_CONTACT_DROP_M, person.z + SEAT_CONTACT_FORWARD_M)
     character?.pose(scene.pose, seconds)
     this.table.position.copy(person)
     this.table.visible = scene.pose === 'table'
@@ -576,7 +581,7 @@ export class StudioRenderer {
     if (photo && seatDistance !== null) {
       // A seated photo is seen from its capture point, so the seat it shows lies where the person sits.
       const seat = person.clone().setY(0).setZ(person.z - scene.subjectAdvance)
-      viewer = seatedDirector(seat, azimuth, seatDistance, seatedViewHeight(photo), points, aspect, far)
+      viewer = seatedDirector(seat, SEATED_DIRECTOR_AZIMUTH, seatDistance, seatedViewHeight(photo), points, aspect, far)
     } else {
       viewer = fitDirector(points, aspect, azimuth, far, this.inSet ? SET_MARGIN : MARGIN)
       // In a photographed room or on a small roof, the view stays within reach of the person.
@@ -761,7 +766,7 @@ function seatedDirector(seat: Vector3, azimuth: number, distance: number, height
   // The seat hides the legs, so the frame keeps to the seat cushion and up: whatever lies lower counts at the cushion.
   const framed = points.map((point) => new Vector3(point.x, Math.max(point.y, SEATED_HIP_HEIGHT_M - SEATED_FRAME_BELOW_HIPS_M), point.z))
   // Looking at the person keeps the seat the photo shows on the line of sight from the capture point.
-  fitFieldOfView(viewer, framed, aspect, seat.clone().setY(CHEST_HEIGHT_M))
+  fitFieldOfView(viewer, framed, aspect, seat.clone().setY(SEATED_LOOK_HEIGHT_M))
   return viewer
 }
 
