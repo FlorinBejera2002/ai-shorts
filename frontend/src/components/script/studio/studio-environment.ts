@@ -1,4 +1,4 @@
-import { Group, type Vector3 } from 'three'
+import { Group, Vector3 } from 'three'
 import type { CoachEnvironmentKind } from '@/lib/coach-environment'
 import {
   type EnvironmentKit,
@@ -13,6 +13,9 @@ import type { EnvironmentLighting } from './environments/environment-lighting'
  * without it: the renderer shows the set's root only for the views that need it.
  * Requests run one after another, so the last one requested is the one shown.
  */
+/** Corners of the footprint's circle that the director's view must keep in shot. */
+const FRAME_SIDES = 8
+
 export class StudioEnvironment {
   readonly root = new Group()
   /** The set on the scene, once it has loaded. */
@@ -40,14 +43,21 @@ export class StudioEnvironment {
     if (this.kit) this.kit.root.visible = visible
   }
 
-  /** Leaves only the cabin round the person, for a photo drawn behind them; the set's own lights go with the rest. */
-  showCabinOnly(cabinOnly: boolean) {
-    this.kit?.showCabinOnly?.(cabinOnly)
-  }
-
-  /** Leaves only the vehicle, without the set's sky, ground and lights, standing in a photo of its street. */
-  showVehicleOnly(vehicleOnly: boolean) {
-    this.kit?.showVehicleOnly?.(vehicleOnly)
+  /**
+   * Points on the set's footprint round the person, which the director's view keeps in shot. The footprint is a
+   * cylinder, so it holds whichever way a vehicle is turned. Empty for sets without one.
+   */
+  framePoints(person: Vector3): Vector3[] {
+    const framing = this.kit?.framing
+    if (!framing) return []
+    const points: Vector3[] = []
+    for (let side = 0; side < FRAME_SIDES; side++) {
+      const angle = (side / FRAME_SIDES) * Math.PI * 2
+      const x = person.x + Math.cos(angle) * framing.radius
+      const z = person.z + Math.sin(angle) * framing.radius
+      points.push(new Vector3(x, 0, z), new Vector3(x, framing.height, z))
+    }
+    return points
   }
 
   update(lighting: EnvironmentLighting) {

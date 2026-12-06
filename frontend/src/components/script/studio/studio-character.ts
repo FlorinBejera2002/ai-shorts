@@ -6,11 +6,13 @@ import {
   Mesh,
   MeshStandardMaterial,
   type Object3D,
+  Plane,
   PropertyBinding,
   Quaternion,
   Vector3
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { SEATED_HIP_HEIGHT_M } from '@/lib/coach-place'
 import { createProduct } from './studio-props'
 
 const MODELS: Record<Presenter, string> = { ana: anaModel, radu: raduModel }
@@ -24,11 +26,35 @@ export class StudioCharacter {
   readonly root: Object3D
   private readonly poses = new Map<string, PoseValue[]>()
   private readonly product: Object3D
+  /** Whether the presenter sits on a seat, whose cushion lies at the hips. */
+  private seated = false
 
   private constructor(root: Object3D) {
     this.root = root
     this.product = createProduct()
     this.node('Product').add(this.product)
+  }
+
+  /**
+   * Seats the presenter on a photographed seat, with the hips on its cushion, and hides the body below
+   * the cushion, as the seat and the car's body hide the legs. Off the seat the body stands on the floor.
+   */
+  seatOn(seated: boolean) {
+    if (seated === this.seated) return
+    this.seated = seated
+    const clipping = seated ? [new Plane(UP.clone(), -SEATED_HIP_HEIGHT_M)] : []
+    this.root.traverse((object) => {
+      if (!(object instanceof Mesh)) return
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        material.clippingPlanes = clipping
+        material.needsUpdate = true
+      }
+    })
+  }
+
+  /** Stands the presenter at the position, lifted by `lift` metres. */
+  place(position: Vector3, lift: number) {
+    this.root.position.copy(position).setY(lift)
   }
 
   static async load(presenter: Presenter) {

@@ -9,6 +9,7 @@ import {
 } from '@/lib/crowd-layout'
 import { BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import type { SetKind } from './environments/environment-kit'
+import { loadCrowdLooks } from './studio-crowd-model'
 import { StudioCrowd } from './studio-crowd'
 import { PERSON_PARTS, type PersonPart, createFigureGeometry, createPersonGeometries, figureScale } from './studio-figure'
 
@@ -65,9 +66,12 @@ export class StudioPeople {
   private readonly silhouettes: Mesh[]
   /** The scene the figures were laid out for; the layout is redone only when it changes. */
   private laidOut: PeopleScene | undefined
+  /** Set once the photographed-style bodies are requested, the first time a scene shows a crowd. */
+  private looksRequested = false
+  private disposed = false
 
   constructor(readonly kind: SetKind) {
-    this.crowd = new StudioCrowd()
+    this.crowd = new StudioCrowd(kind)
     this.silhouettes = Array.from({ length: MAX_FEATURED_PEOPLE }, () => {
       const mesh = new Mesh(this.silhouetteGeometry, this.silhouetteMaterial)
       mesh.scale.setScalar(figureScale(SILHOUETTE_HEIGHT_M))
@@ -100,10 +104,20 @@ export class StudioPeople {
 
   private setLayout(layout: CrowdLayout) {
     this.crowd.setFigures(layout.figures)
+    if (layout.figures.length > 0) this.requestCrowdLooks()
     this.silhouettes.forEach((mesh, index) => {
       const person = layout.featured[index]
       mesh.visible = person !== undefined
       if (person) mesh.position.set(person.x, 0, person.z)
+    })
+  }
+
+  /** Loads the crowd bodies once; until they arrive, and if they fail, the procedural figures stay. */
+  private requestCrowdLooks() {
+    if (this.looksRequested) return
+    this.looksRequested = true
+    void loadCrowdLooks().then((looks) => {
+      if (looks && !this.disposed) this.crowd.setLooks(looks)
     })
   }
 
@@ -115,6 +129,7 @@ export class StudioPeople {
   }
 
   dispose() {
+    this.disposed = true
     this.root.removeFromParent()
     this.crowd.dispose()
     this.silhouetteGeometry.dispose()

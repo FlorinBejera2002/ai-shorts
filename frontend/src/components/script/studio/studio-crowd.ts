@@ -1,5 +1,14 @@
 import { type CrowdFigure, MAX_CROWD_FIGURES } from '@/lib/crowd-layout'
 import {
+  type CrowdLook,
+  type CrowdPiece,
+  type CrowdRole,
+  dealShade,
+  dealTone,
+  floorIndex,
+  floorShare
+} from '@/lib/crowd-look'
+import {
   BufferGeometry,
   CanvasTexture,
   Color,
@@ -14,54 +23,53 @@ import {
   Quaternion,
   Vector3
 } from 'three'
-import {
-  HAIR_STYLES,
-  type HairStyle,
-  PERSON_PARTS,
-  PERSON_POSES,
-  type PersonPart,
-  type PersonPose,
-  createPersonGeometries,
-  figureScale
-} from './studio-figure'
+import type { SetKind } from './environments/environment-kit'
+import { HAIR_STYLES, PERSON_PARTS, PERSON_POSES, createPersonGeometries, figureScale } from './studio-figure'
 
-/**
- * The colours of each part of a crowd member. Clothes are matte everyday tones, never
- * white, so the crowd stays a calm background to the presenter; skin and hair vary.
- */
-const PART_TONES: Record<PersonPart, readonly string[]> = {
-  skin: ['#e7c2a4', '#d6a482', '#bf8a64', '#9b6b4a', '#6f4a33', '#efd0b8', '#c99773'],
-  hair: ['#1f1b18', '#3b2a1f', '#5b3f2a', '#2a2623', '#7a6550', '#a3855c', '#4a4440'],
-  top: ['#33363b', '#262d39', '#6a3434', '#45473a', '#8a7f6c', '#36424f', '#4b5a6b', '#6b4f3a', '#2f4a43', '#8d949b', '#5e6b4a', '#7a5a6a'],
-  bottom: ['#1f2530', '#2c3440', '#3b3d42', '#4a4036', '#24282e', '#55606e', '#6b6458', '#3a4a5e']
-}
-/** Strides through each part's tones, so neighbours rarely share a whole outfit. */
-const PART_STRIDE: Record<PersonPart, number> = { skin: 3, hair: 2, top: 5, bottom: 3 }
 /** Figures are a little wider or narrower than the reference build. */
 const BUILD_RANGE = { min: 0.9, max: 1.12 }
-/** The soft contact shadow under each figure, in metres across at reference height. */
-const CONTACT_SHADOW_SIZE_M = 0.95
-const CONTACT_SHADOW_OPACITY = 0.42
+/** The soft contact shadow under each figure, in metres across at reference height: about the footprint of a body. */
+const CONTACT_SHADOW_SIZE_M = 0.6
+const CONTACT_SHADOW_OPACITY = 0.7
+/**
+ * The darkest the feet of a figure get from ground shade, as a share of its lit colour. Light from
+ * above reaches the lower body less, so the figure sits in its own shade instead of lighting flat.
+ */
+const GROUND_SHADE_FLOOR = 0.5
+/** Height of the ground shade's full blend, in metres; above it the figure takes the light in full. */
+const GROUND_SHADE_HEIGHT_M = 0.9
+/** The brightness of the crowd per set: at night the crowd stands in the dark, not under the set's light. */
+const BRIGHTNESS_BY_SET: Partial<Record<SetKind, number>> = { night_street: 0.72 }
 /** The contact shadows lie just above the floor, under the sun's shadow catcher. */
 const CONTACT_SHADOW_LIFT_M = 0.001
 const CONTACT_SHADOW_TEXTURE_PX = 64
+/** Salts that give the build and the hair their own shares, apart from the turn and the body. */
+const BUILD_SALT = 1
+const HAIR_SALT = 2
 
 const FLAT = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0))
 
-/** One look of the crowd, a pose and a hair style: an instanced mesh per part of the person; the parts of a figure share its matrix. */
-type PoseMeshes = { pose: PersonPose; hair: HairStyle; parts: InstancedMesh[]; geometries: Record<PersonPart, BufferGeometry> }
+/** One drawn part: an instanced mesh and how many of its slots this layout has filled. */
+type DrawnPiece = { role: CrowdRole; mesh: InstancedMesh; used: number }
+/** A body as drawn: its parts, and the hair it may wear. */
+type DrawnLook = { pieces: DrawnPiece[]; hairs: DrawnPiece[] }
 
 /**
- * The crowd of a set: at most MAX_CROWD_FIGURES dressed people, standing, on their phone or
- * mid-stride, each part of each pose drawn as one instanced mesh, and a soft contact shadow
- * under each drawn as another. The figures are written once per layout; the crowd does not
- * move, so it costs nothing to draw again.
+ * The crowd of a set: at most MAX_CROWD_FIGURES dressed people, each body part drawn as one
+ * instanced mesh and a soft contact shadow under each drawn as another. The crowd starts with
+ * procedural figures and swaps to the photographed-style bodies once they load. The figures are
+ * written once per layout; the crowd does not move, so it costs nothing to draw again.
  */
 export class StudioCrowd {
   readonly root = new Group()
-  private readonly poses: PoseMeshes[]
+  private looks: DrawnLook[] = []
+  /** Geometries this crowd made itself (the procedural figures); a loaded model is shared and kept. */
+  private ownedGeometries: BufferGeometry[] = []
+  private figures: readonly CrowdFigure[] = []
   private readonly shadows: InstancedMesh
-  private readonly material = new MeshStandardMaterial({ roughness: 0.92, metalness: 0 })
+  private readonly material = createCrowdMaterial()
+  /** Parts with their own colours from their geometry, such as a model's face or belt. */
+  private readonly fixedMaterial = createCrowdMaterial({ vertexColors: true })
   private readonly shadowGeometry = new PlaneGeometry(1, 1)
   private readonly shadowTexture = createContactShadowTexture()
   private readonly shadowMaterial = new MeshBasicMaterial({
@@ -78,59 +86,72 @@ export class StudioCrowd {
   private readonly up = new Vector3(0, 1, 0)
   private readonly tone = new Color()
 
-  constructor() {
-    this.poses = PERSON_POSES.flatMap((pose) =>
-      HAIR_STYLES.map((hair) => {
-        const geometries = createPersonGeometries(pose, { hair })
-        return { pose, hair, geometries, parts: PERSON_PARTS.map((part) => this.instancedMesh(geometries[part])) }
-      })
-    )
+  constructor(kind: SetKind) {
+    const brightness = BRIGHTNESS_BY_SET[kind] ?? 1
+    this.material.color.setScalar(brightness)
+    this.fixedMaterial.color.setScalar(brightness)
     this.shadows = new InstancedMesh(this.shadowGeometry, this.shadowMaterial, MAX_CROWD_FIGURES)
     this.shadows.count = 0
     this.shadows.frustumCulled = false
     this.shadows.renderOrder = -1
-    this.root.add(this.shadows, ...this.allParts())
+    this.root.add(this.shadows)
+    const procedural = proceduralLooks()
+    this.setLooks(procedural.looks, procedural.geometries)
   }
 
-  private allParts(): InstancedMesh[] {
-    return this.poses.flatMap(({ parts }) => parts)
+  /**
+   * Draws the crowd with these looks, in place of the ones it has. The geometries given are
+   * owned by this crowd and freed with it; a loaded model's geometries are shared and kept.
+   */
+  setLooks(looks: readonly CrowdLook[], ownedGeometries: BufferGeometry[] = []) {
+    this.releaseDrawn()
+    this.ownedGeometries = ownedGeometries
+    this.looks = looks.map((look) => ({
+      pieces: look.pieces.map((piece) => this.drawPiece(piece)),
+      hairs: look.hairs.map((piece) => this.drawPiece(piece))
+    }))
+    this.writeFigures()
   }
 
   /** Places the figures of a layout on the floor of the set. */
   setFigures(figures: readonly CrowdFigure[]) {
-    const counts = this.poses.map(() => 0)
-    figures.forEach((figure, index) => {
-      const pose = poseIndex(figure, this.poses.length)
-      this.writeFigure(figure, index, this.poses[pose]!.parts, counts[pose]!)
-      counts[pose]! += 1
+    this.figures = figures
+    this.writeFigures()
+  }
+
+  /** Writes every figure into the parts of the look it wears; a figure keeps its look wherever the crowd is laid out. */
+  private writeFigures() {
+    for (const piece of this.allPieces()) piece.used = 0
+    this.figures.forEach((figure, index) => {
+      if (this.looks.length === 0) return
+      const look = this.looks[floorIndex(figure.x, figure.z, this.looks.length)]!
+      const hair = look.hairs[floorIndex(figure.x, figure.z, look.hairs.length, HAIR_SALT)]
+      this.writeFigure(figure, index, [...look.pieces, ...(hair ? [hair] : [])])
     })
-    this.poses.forEach(({ parts }, pose) => {
-      for (const mesh of parts) {
-        mesh.count = counts[pose]!
-        mesh.instanceMatrix.needsUpdate = true
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-      }
-    })
-    this.shadows.count = figures.length
+    for (const piece of this.allPieces()) {
+      piece.mesh.count = piece.used
+      piece.mesh.instanceMatrix.needsUpdate = true
+      if (piece.mesh.instanceColor) piece.mesh.instanceColor.needsUpdate = true
+    }
+    this.shadows.count = this.figures.length
     this.shadows.instanceMatrix.needsUpdate = true
   }
 
-  /** Writes a figure as the slot-th person of its pose; its clothes are dealt by its place in the whole crowd. */
-  private writeFigure(figure: CrowdFigure, index: number, parts: InstancedMesh[], slot: number) {
+  /** Writes one figure into each of its drawn parts, and its contact shadow. */
+  private writeFigure(figure: CrowdFigure, index: number, parts: DrawnPiece[]) {
     const height = figureScale(figure.heightM)
-    const variation = figureVariation(figure)
-    const build = BUILD_RANGE.min + (BUILD_RANGE.max - BUILD_RANGE.min) * variation
+    const variation = floorShare(figure.x, figure.z)
+    const shade = dealShade(index)
+    const build = BUILD_RANGE.min + (BUILD_RANGE.max - BUILD_RANGE.min) * floorShare(figure.x, figure.z, BUILD_SALT)
     this.position.set(figure.x, 0, figure.z)
     this.scale.set(height * build, height, height * build)
     this.turn.setFromAxisAngle(this.up, variation * Math.PI * 2)
     this.matrix.compose(this.position, this.turn, this.scale)
-    parts.forEach((mesh, part) => {
-      mesh.setMatrixAt(slot, this.matrix)
-      // Tones are dealt in a stride that does not repeat a neighbour's colour.
-      const name = PERSON_PARTS[part]!
-      const tones = PART_TONES[name]
-      mesh.setColorAt(slot, this.tone.set(tones[(index * PART_STRIDE[name]) % tones.length]!))
-    })
+    for (const part of parts) {
+      part.mesh.setMatrixAt(part.used, this.matrix)
+      if (part.role !== 'fixed') part.mesh.setColorAt(part.used, this.tone.set(dealTone(part.role, index)).multiplyScalar(shade))
+      part.used += 1
+    }
     this.position.y = CONTACT_SHADOW_LIFT_M
     this.scale.set(CONTACT_SHADOW_SIZE_M * height * build, CONTACT_SHADOW_SIZE_M * height, 1)
     this.shadows.setMatrixAt(index, this.matrix.compose(this.position, FLAT, this.scale))
@@ -141,48 +162,93 @@ export class StudioCrowd {
   }
 
   setCastsShadows(casts: boolean) {
-    for (const mesh of this.allParts()) mesh.castShadow = casts
+    for (const piece of this.allPieces()) piece.mesh.castShadow = casts
   }
 
-  /** Removes the crowd from its parent and frees its geometries, materials and texture. */
+  /** Removes the crowd from its parent and frees what it owns: its meshes, its own geometries and textures. */
   dispose() {
     this.root.removeFromParent()
-    for (const mesh of this.allParts()) mesh.dispose()
+    this.releaseDrawn()
     this.shadows.dispose()
-    for (const { geometries } of this.poses) for (const geometry of Object.values(geometries)) geometry.dispose()
     this.material.dispose()
+    this.fixedMaterial.dispose()
     this.shadowGeometry.dispose()
     this.shadowMaterial.dispose()
     this.shadowTexture.dispose()
   }
 
-  private instancedMesh(geometry: BufferGeometry): InstancedMesh {
-    const mesh = new InstancedMesh(geometry, this.material, MAX_CROWD_FIGURES)
+  private allPieces(): DrawnPiece[] {
+    return this.looks.flatMap((look) => [...look.pieces, ...look.hairs])
+  }
+
+  /** Removes the drawn parts of the current looks and frees the geometries this crowd owns. */
+  private releaseDrawn() {
+    for (const piece of this.allPieces()) {
+      this.root.remove(piece.mesh)
+      piece.mesh.dispose()
+    }
+    for (const geometry of this.ownedGeometries) geometry.dispose()
+    this.ownedGeometries = []
+    this.looks = []
+  }
+
+  private drawPiece({ role, geometry }: CrowdPiece): DrawnPiece {
+    const mesh = new InstancedMesh(geometry, role === 'fixed' ? this.fixedMaterial : this.material, MAX_CROWD_FIGURES)
     mesh.instanceMatrix.setUsage(DynamicDrawUsage)
     mesh.count = 0
     // The instances spread over the set, which the mesh's own bounds do not cover.
     mesh.frustumCulled = false
     mesh.castShadow = true
     mesh.receiveShadow = true
-    // Colours are written with each figure; this allocates the colour of every slot.
-    for (let index = 0; index < MAX_CROWD_FIGURES; index += 1) mesh.setColorAt(index, this.tone.set('#808080'))
-    return mesh
+    // Tinted parts need an instance colour for every slot; fixed parts keep their geometry's colours.
+    if (role !== 'fixed') {
+      for (let index = 0; index < MAX_CROWD_FIGURES; index += 1) mesh.setColorAt(index, this.tone.set('#808080'))
+    }
+    this.root.add(mesh)
+    return { role, mesh, used: 0 }
   }
 }
 
-/** A stable share in [0, 1) from where a figure stands, for its build and the way it faces. */
-function figureVariation({ x, z }: CrowdFigure): number {
-  const value = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453
-  return value - Math.floor(value)
+/** A matte material for the crowd, darkened towards the feet by ground shade. */
+function createCrowdMaterial({ vertexColors = false }: { vertexColors?: boolean } = {}): MeshStandardMaterial {
+  const material = new MeshStandardMaterial({ roughness: 0.92, metalness: 0, vertexColors })
+  addGroundShade(material)
+  return material
 }
 
-/** The look of a figure, a pose and a hair style, stable for where it stands. */
-function poseIndex({ x, z }: CrowdFigure, poses: number): number {
-  const value = Math.sin(x * 39.346 + z * 11.135) * 24634.6345
-  return Math.floor((value - Math.floor(value)) * poses)
+/**
+ * Darkens each figure towards its feet, where the light from above reaches less. The shade follows the
+ * figure's own height, so it reads the same on the procedural figures and on the photographed bodies.
+ */
+function addGroundShade(material: MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vBodyHeight;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvBodyHeight = position.y;`)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying float vBodyHeight;`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>\ndiffuseColor.rgb *= mix(${GROUND_SHADE_FLOOR.toFixed(3)}, 1.0, smoothstep(0.0, ${GROUND_SHADE_HEIGHT_M.toFixed(3)}, vBodyHeight));`
+      )
+  }
+  material.customProgramCacheKey = () => 'crowd-ground-shade'
 }
 
-/** A round, soft-edged shadow: dark in the middle, fading to nothing at the edge. */
+/** The procedural figures: every pose and hair style, drawn from the figure code when no model is loaded. */
+function proceduralLooks(): { looks: CrowdLook[]; geometries: BufferGeometry[] } {
+  const geometries: BufferGeometry[] = []
+  const looks = PERSON_POSES.flatMap((pose) =>
+    HAIR_STYLES.map((hair) => {
+      const parts = createPersonGeometries(pose, { hair })
+      geometries.push(...PERSON_PARTS.map((part) => parts[part]))
+      return { pieces: PERSON_PARTS.map((part) => ({ role: part, geometry: parts[part] })), hairs: [] }
+    })
+  )
+  return { looks, geometries }
+}
+
+/** Creates a round, soft-edged shadow: dark in the middle, fading to nothing at the edge. */
 function createContactShadowTexture(): CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = CONTACT_SHADOW_TEXTURE_PX

@@ -88,11 +88,15 @@ export type CoachPlace = {
    */
   director_reach_m?: number
   /**
-   * 'behind' shows the photo only far behind the person in the recording camera's view,
-   * around the set's own cabin, as a car's interior is: the person keeps their drawn seat
-   * and the other views keep the drawn set. Absent: the photo is the ground and sky of every view.
+   * Height of the seat cushion the person sits on in the photo, above its floor, in metres. The
+   * presenter's hips rest there and the body below is hidden. Absent stands the person on the floor.
    */
-  backdrop?: 'behind'
+  seat_height_m?: number
+  /**
+   * Distance from the capture point to the seat the person sits on, in metres, along the photo's
+   * director column. The director's view stands at the capture point, so the seat lies at the person.
+   */
+  seat_m?: number
   /**
    * The photo's files: `light`, a small HDR the people are lit by, and `picture`, the
    * tone-mapped photo drawn as the place, sharper than the HDR at a fraction of its size.
@@ -133,7 +137,7 @@ export type PlaceChoice = Pick<CoachEnvironment, 'kind' | 'indoor' | 'timeOfDay'
 
 /**
  * The photographed sets that fit each shoot place. Places without one keep the procedural
- * set. A parked car's photo only shows behind the seated person, in the camera's view.
+ * set. A parked car's photo is its interior, from inside the car, where the person sits.
  * A rooftop has its own photos and otherwise takes the street's, as it is filmed against the city.
  * Public transport is shown at its station.
  */
@@ -214,11 +218,6 @@ export function choosePlace(catalog: readonly CoachPlace[], choice: PlaceChoice)
 
 function isGolden(time: TimeOfDay): boolean {
   return time === 'golden_morning' || time === 'golden_evening'
-}
-
-/** Whether a view shows the photo: a photo kept behind the person shows in the recording camera's view only. */
-export function photoInView(place: CoachPlace, cameraView: boolean): boolean {
-  return place.backdrop !== 'behind' || cameraView
 }
 
 /** Whether a photo shows a sun to light the scene from: daylight skies only, never night or the interiors. */
@@ -340,6 +339,33 @@ export function brightestColumnShare(pixels: Uint16Array, width: number, height:
 export const OUTDOOR_SKY_RADIUS_M = 80
 /** The director's view stays this share of the projection radius from the capture point, inside the photo's walls. */
 const DIRECTOR_REACH_SHARE = 0.8
+
+/** The height of the presenter's hips when seated, in metres above their feet, as the presenter model stands. */
+export const SEATED_HIP_HEIGHT_M = 0.952
+
+/**
+ * The height of the photo's floor above the studio floor, in metres: zero, unless the photo shows a seat the
+ * person sits on. The floor rises so the seat cushion lies at the hips of a seated presenter.
+ */
+export function photoFloorHeight(place: CoachPlace): number {
+  return place.seat_height_m === undefined ? 0 : SEATED_HIP_HEIGHT_M - place.seat_height_m
+}
+
+/**
+ * How far the director's view stands from a seated person, in metres: the photo's capture point, so
+ * the seat in the photo lies where the person sits. Null when the photo shows no seat.
+ */
+export function seatedViewDistance(place: CoachPlace): number | null {
+  return place.seat_m ?? null
+}
+
+/**
+ * The height of the director's eye in a seated photo, in metres above the studio floor: the camera
+ * height the photo was taken from, above its own floor.
+ */
+export function seatedViewHeight(place: CoachPlace): number {
+  return photoFloorHeight(place) + place.ground_height_m
+}
 
 /** The sphere a photo is projected on: its radius and the height it was taken from, in metres. */
 export function placeProjection(place: CoachPlace): { radius: number; groundHeight: number } {

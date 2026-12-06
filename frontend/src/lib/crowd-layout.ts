@@ -54,6 +54,8 @@ const BEHIND_SUBJECT_M = 2.5
 const BEHIND_HEAD_M = 1.1
 /** Half the width of a figure, so a figure at the edge of the field still blocks no part of the view. */
 const FIGURE_RADIUS_M = 0.3
+/** Crowd figures keep this far apart, about a shoulder and a half, so no two stand inside one another. */
+const FIGURE_SPACING_M = 0.8
 /** Used when the field of view is not known: about a 60 degree frame. */
 const DEFAULT_FRAME_SLOPE = 0.58
 const PATH_CLEARANCE_M = 1.2
@@ -178,12 +180,20 @@ function crowdCandidates(input: CrowdLayoutInput, random: () => number, target: 
   }))
 }
 
+/**
+ * Keeps the first candidates that stand clear of the zones and of every figure already kept,
+ * so no two figures stand inside each other.
+ */
 function crowdFigures(input: CrowdLayoutInput, featured: readonly FeaturedFigure[], random: () => number): CrowdFigure[] {
   const target = Math.min(MAX_CROWD_FIGURES, CROWD_FIGURE_COUNT[input.crowd])
-  return crowdCandidates(input, random, target)
-    .filter(({ point }) => isOutsideClearZones(input, featured, point))
-    .slice(0, target)
-    .map(({ point, heightM }) => ({ ...point, heightM }))
+  const figures: CrowdFigure[] = []
+  for (const { point, heightM } of crowdCandidates(input, random, target)) {
+    if (figures.length === target) break
+    if (!isOutsideClearZones(input, featured, point)) continue
+    if (figures.some((figure) => distance(figure, point) < FIGURE_SPACING_M)) continue
+    figures.push({ ...point, heightM })
+  }
+  return figures
 }
 
 /**

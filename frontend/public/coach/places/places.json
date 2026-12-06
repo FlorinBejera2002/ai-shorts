@@ -425,11 +425,10 @@
     ],
     "weather": null,
     "ground_height_m": 1,
-    "view_deg": 30,
+    "view_deg": 120,
     "exposure": 0.8,
     "environment_intensity": 0.6,
     "fill_intensity": 0.2,
-    "backdrop": "behind",
     "files": {
       "light": "/coach/places/yaris_interior_garage/yaris_interior_garage_1k.hdr",
       "picture": {
@@ -443,7 +442,10 @@
       "2k": 266454
     },
     "licence": "CC0",
-    "source": "https://polyhaven.com/a/yaris_interior_garage"
+    "source": "https://polyhaven.com/a/yaris_interior_garage",
+    "director_deg": 140,
+    "seat_height_m": 0.48,
+    "seat_m": 0.8
   },
   {
     "id": "cobblestone_parish_road",

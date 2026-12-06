@@ -35,6 +35,7 @@ import {
   pictureTint,
   shadowElevation,
   photoTurn,
+  photoFloorHeight,
   placeFiles,
   recordedSunAngle,
   recordedSunElevation,
@@ -78,8 +79,8 @@ type LoadedPhoto = {
   /** The tone-mapped photo drawn as the place. */
   picture: Texture
   environment: WebGLRenderTarget
-  /** The photo as the ground and sky; null for a photo shown only behind the person. */
-  sky: GroundedSkybox | null
+  /** The photo as the ground and sky. */
+  sky: GroundedSkybox
   /** Equirect angle of the photo's sun, from its record or its brightest region. */
   sunAngle: number
   /** Equirect angle of the photo's brightest region: its sun, lamp or window. */
@@ -228,11 +229,6 @@ export class PlaceBackdrop {
     const mood = placeMood(place, view.timeOfDay)
     this.mood = mood
     this.environment = photo.environment.texture
-    if (!photo.sky) {
-      this.arrangeBehind(photo, origin, view)
-      return
-    }
-    this.ground.visible = true
     const sunlit = mood.sunlit && photoHasSun(place) && lighting.sunVisible && lighting.sunIntensity > 0
     const key = place.key_light
     const keyAngle = keyLightAngle(place, photo.brightestAngle)
@@ -240,13 +236,14 @@ export class PlaceBackdrop {
     this.turn = placeTurn(place, sunTurn, Math.atan2(view.look.z, view.look.x), view.director)
     const capture = captureOffset(place, this.turn)
     const center = view.center ?? origin
-    photo.sky.position.set(center.x + capture.x, place.ground_height_m, center.z + capture.z)
+    const floor = photoFloorHeight(place)
+    photo.sky.position.set(center.x + capture.x, floor + place.ground_height_m, center.z + capture.z)
     photo.sky.rotation.y = this.turn
     ;(photo.sky.material as MeshBasicMaterial).color
       .set(mood.tint)
       .multiply(this.tint.set(pictureTint(place)))
       .multiplyScalar(pictureGain(place))
-    this.ground.position.set(origin.x, GROUND_LIFT, origin.z)
+    this.ground.position.set(origin.x, floor + GROUND_LIFT, origin.z)
     this.sun.target.position.set(origin.x, CHEST_HEIGHT, origin.z)
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.keyDirection(photo, lighting, sunlit, mood), SUN_DISTANCE)
     if (sunlit) {
@@ -270,23 +267,6 @@ export class PlaceBackdrop {
     this.sun.shadow.radius = room ? ROOM_SHADOW_RADIUS : sunlit ? HARD_SHADOW_RADIUS : SOFT_SHADOW_RADIUS
     this.placeFill(origin, view.lens, (place.fill_intensity ?? 0) + mood.extraFill)
     this.placeRim(origin, view.lens, mood)
-  }
-
-  /**
-   * A photo shown only behind the person: its clearest view faces the lens from behind
-   * them, its soft light and the fill light them, and the drawn set casts its own shadows.
-   */
-  private arrangeBehind(photo: LoadedPhoto, origin: Vector3, view: PlaceView) {
-    this.turn = placeTurn(photo.place, null, Math.atan2(view.look.z, view.look.x))
-    this.ground.visible = false
-    this.sun.intensity = 0
-    this.rim.intensity = 0
-    this.placeFill(origin, view.lens, photo.place.fill_intensity ?? 0)
-  }
-
-  /** The photo drawn behind everything, for a photo shown only behind the person; null otherwise. */
-  background(): Texture | null {
-    return this.shown && !this.shown.sky ? this.shown.picture : null
   }
 
   /** The fill shines from the lens towards the person's chest, slightly from above. */
@@ -363,7 +343,7 @@ export class PlaceBackdrop {
       light,
       picture,
       environment: this.generator.fromEquirectangular(light),
-      sky: place.backdrop === 'behind' ? null : photographedSky(picture, groundHeight, radius),
+      sky: photographedSky(picture, groundHeight, radius),
       sunAngle: recordedSunAngle(place) ?? brightestAngle,
       brightestAngle
     }
@@ -394,19 +374,17 @@ export class PlaceBackdrop {
 
   private use(photo: LoadedPhoto) {
     if (this.shown === photo) return
-    if (this.shown?.sky) this.root.remove(this.shown.sky)
+    if (this.shown) this.root.remove(this.shown.sky)
     this.shown = photo
-    if (photo.sky) this.root.add(photo.sky)
+    this.root.add(photo.sky)
   }
 
   private free(photo: LoadedPhoto) {
     photo.light.dispose()
     photo.picture.dispose()
     photo.environment.dispose()
-    if (photo.sky) {
-      photo.sky.geometry.dispose()
-      ;(photo.sky.material as MeshBasicMaterial).dispose()
-    }
+    photo.sky.geometry.dispose()
+    ;(photo.sky.material as MeshBasicMaterial).dispose()
   }
 }
 

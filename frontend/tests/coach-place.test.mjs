@@ -27,7 +27,10 @@ const {
   shadowElevation,
   LOWEST_SHADOW_SUN_DEG,
   captureOffset,
-  photoInView,
+  photoFloorHeight,
+  seatedViewDistance,
+  seatedViewHeight,
+  SEATED_HIP_HEIGHT_M,
   mayHavePhoto,
   photoHasSun,
   photoTurn,
@@ -75,15 +78,17 @@ test('interiors take their room photo at any indoor or daytime setting', () => {
   assert.equal(pick({ place: 'home', kind: 'room', indoor: true, timeOfDay: 'night', sky: null }), null)
 })
 
-test('a parked car shows its interior photo behind the seated person, in the camera view only', () => {
+test('a parked car shows its interior photo from inside, with the seat it was taken from under the presenter', () => {
   const car = choosePlace(catalog, choice({ place: 'car_parked', kind: 'car_parked', sky: 'rain' }))
   assert.equal(car?.id, 'yaris_interior_garage')
-  assert.equal(car.backdrop, 'behind')
-  assert.equal(photoInView(car, true), true)
-  assert.equal(photoInView(car, false), false, 'the director sees the drawn car from outside')
+  assert.equal(car.seat_height_m !== undefined, true, 'the photo shows the seat the person sits on')
+  assert.equal(photoFloorHeight(car), SEATED_HIP_HEIGHT_M - car.seat_height_m, 'the hips meet the cushion')
   assert.equal(pick({ place: 'car_parked', kind: 'car_parked', timeOfDay: 'night' }), null)
   const park = catalog.find((place) => place.id === 'charolettenbrunn_park')
-  assert.equal(photoInView(park, false), true)
+  assert.equal(photoFloorHeight(park), 0, 'a photo without a seat stands on the studio floor')
+  assert.equal(seatedViewDistance(car), car.seat_m, 'the director stands at the capture point, the seat in front of it')
+  assert.equal(seatedViewHeight(car), photoFloorHeight(car) + car.ground_height_m, 'the eye is at the height the photo was taken from')
+  assert.equal(seatedViewDistance(park), null, 'a photo without a seat keeps the director free')
 })
 
 test('a mountain has its daylight photo, warmed at a golden time; a snowy park shows only under snow', () => {

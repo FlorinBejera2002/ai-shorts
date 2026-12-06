@@ -70,6 +70,18 @@ test('figures stay inside the set bounds', () => {
   }
 })
 
+test('no two crowd figures stand closer than a body width apart', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const figures = layout({ seed, crowd: 'busy' }).figures
+    for (let index = 0; index < figures.length; index++) {
+      for (let other = index + 1; other < figures.length; other++) {
+        const gap = Math.hypot(figures[index].x - figures[other].x, figures[index].z - figures[other].z)
+        assert.ok(gap >= 0.8, `figures ${index} and ${other} stand ${gap.toFixed(2)} m apart`)
+      }
+    }
+  }
+})
+
 test('a floor with no room outside the clear zones gets no figures, and the search still ends', () => {
   const blocked = { minX: -1, maxX: 1, minZ: -1, maxZ: 1 }
   assert.equal(layout({ bounds: blocked, crowd: 'busy' }).figures.length, 0)

@@ -1,7 +1,7 @@
 import type { CameraVisualization, CameraViewMode } from '@/lib/camera-visualization'
 import type { FrameQuality } from '@/lib/frame-budget'
 import type { CoachEnvironment, CoachPeople } from '@/lib/coach-environment'
-import { type CoachPlace, choosePlace, mayHavePhoto, photoInView } from '@/lib/coach-place'
+import { type CoachPlace, SEATED_HIP_HEIGHT_M, choosePlace, mayHavePhoto, seatedViewDistance, seatedViewHeight } from '@/lib/coach-place'
 import { stepLiftAt } from '@/lib/crowd-motion'
 import type { FloorPoint } from '@/lib/crowd-layout'
 import type { Presenter } from '@/lib/filming-setup'
@@ -35,6 +35,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import type { SetKind } from './environments/environment-kit'
 import { type EnvironmentLighting, environmentLighting } from './environments/environment-lighting'
 import { PHOTO_GRAIN_ALPHA, drawNightGrain } from './environments/night-grain'
+import { SEAT_CONTACT_DROP_M, createSeatContact } from './seat-contact'
 import { PlaceBackdrop, type PlaceView } from './place-backdrop'
 import { loadPlaceCatalog } from './place-catalog'
 import { StudioCharacter } from './studio-character'
@@ -84,6 +85,10 @@ const MARGIN = { x: 1.12, y: 1.32 }
 /** A set's view stands further back, so the place around the shot shows as a behind-the-scenes photo would. */
 const SET_MARGIN = { x: 1.4, y: 1.5 }
 const DIRECTOR = { fov: 34, elevation: 12 }
+/** The height of a presenter's chest in metres, where a seated view looks. */
+const CHEST_HEIGHT_M = 1.3
+/** A seated view frames the seat cushion this far below the hips, so the seat shows under the presenter. */
+const SEATED_FRAME_BELOW_HIPS_M = 0.3
 /** The photos are graded with AgX, which keeps daylight and interiors natural; the studio keeps Neutral. */
 const PHOTO_TONE_MAPPING = AgXToneMapping
 /** The softbox stands closer than the light it gives, so the set stays compact. */
@@ -141,6 +146,8 @@ export class StudioRenderer {
   private readonly operator = new StudioOperator()
   /** The second presenter, a neutral capsule beside the first; shown only for two presenters. */
   private readonly secondPresenter = createSecondPresenter()
+  /** The soft shadow under a seated presenter's hips, shown only in a seated photo. */
+  private readonly seatContact = createSeatContact()
   /** The crowd and featured people of the set on screen, rebuilt when the set changes. */
   private people: StudioPeople | undefined
   /** The view being drawn shows a set rather than the studio. */
@@ -148,15 +155,6 @@ export class StudioRenderer {
   private readonly roomLight: Texture
   /** The photographed places that load for the sets on screen, and the one of the shown view. */
   private readonly placePhotos: PlaceBackdrop
-  /**
-   * The street a parked car stands in, seen around the car from outside it; the car's own
-   * photo is taken from its seat, so it shows only behind the person in the camera's view.
-   */
-  private readonly surroundings: PlaceBackdrop
-  /** The photo drawn in the view on screen: the place's own, or the street round a parked car. */
-  private shownBackdrop: PlaceBackdrop
-  /** The street round each scene's parked car, looked up once the catalogue is loaded. */
-  private readonly streets = new WeakMap<CoachEnvironment, CoachPlace | null>()
   private catalog: readonly CoachPlace[] = []
   /** The photographed place of each scene, looked up once the catalogue is loaded. */
   private readonly places = new WeakMap<CoachEnvironment, CoachPlace | null>()
@@ -167,11 +165,11 @@ export class StudioRenderer {
   constructor(onContextLost: () => void) {
     RectAreaLightUniformsLib.init()
     this.renderer = new WebGLRenderer({ antialias: true })
+    // A seated presenter hides the body below the seat with a clipping plane.
+    this.renderer.localClippingEnabled = true
     this.renderer.domElement.addEventListener('webglcontextlost', onContextLost, { once: true })
     this.renderer.toneMapping = NeutralToneMapping
     this.placePhotos = new PlaceBackdrop(this.renderer)
-    this.surroundings = new PlaceBackdrop(this.renderer)
-    this.shownBackdrop = this.placePhotos
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = VSMShadowMap
     this.scene.background = this.sky
@@ -194,8 +192,8 @@ export class StudioRenderer {
       this.measures.group,
       this.environment.root,
       this.placePhotos.root,
-      this.surroundings.root,
-      this.secondPresenter
+      this.secondPresenter,
+      this.seatContact
     )
   }
 
@@ -214,26 +212,7 @@ export class StudioRenderer {
     this.catalog = await loadPlaceCatalog()
     const place = this.placeOf(environment)
     if (place === null) return false
-    const street = this.streetOf(environment)
-    const [shown] = await Promise.all([
-      this.placePhotos.load(place, hasLittleMemory()),
-      street ? this.surroundings.load(street, hasLittleMemory()) : Promise.resolve(false)
-    ])
-    return shown
-  }
-
-  /**
-   * The street round a parked car: the street photo of the scene's time and sky. Null for
-   * places whose photo is the whole place, and until the catalogue is loaded.
-   */
-  private streetOf(environment: CoachEnvironment): CoachPlace | null {
-    if (this.catalog.length === 0 || this.placeOf(environment)?.backdrop !== 'behind') return null
-    let street = this.streets.get(environment)
-    if (street === undefined) {
-      street = choosePlace(this.catalog, { ...environment, place: 'street', indoor: false })
-      this.streets.set(environment, street)
-    }
-    return street
+    return this.placePhotos.load(place, hasLittleMemory())
   }
 
   /** The photographed place of a scene; null until the catalogue is loaded, so that is not remembered. */
@@ -265,8 +244,8 @@ export class StudioRenderer {
     // The set is loaded before its view is drawn; until then the view keeps its last frame.
     if (set && !this.environment.holds(set.kind)) return
     this.inSet = set !== undefined
-    this.photo = set ? this.shownPhoto(set, shot.view === 'camera') : undefined
-    this.showPhoto(this.photo, shot.view === 'camera')
+    this.photo = set ? this.shownPhoto(set) : undefined
+    this.showPhoto(this.photo)
     this.environment.show(this.inSet)
     const camera = this.createViewer(shot, width / height)
     this.arrange(shot, camera)
@@ -300,7 +279,11 @@ export class StudioRenderer {
     for (const [presenter, { root }] of this.characters) root.visible = presenter === scene.presenter
     const character = this.characters.get(scene.presenter)
     // A walking subject lifts a little with each step; a playhead that stands still keeps it on the floor.
-    character?.root.position.copy(person).setY(stepLiftAt(seconds, plan.walkingSubject))
+    const seated = this.photo?.seat_height_m !== undefined
+    character?.seatOn(seated)
+    character?.place(person, stepLiftAt(seconds, plan.walkingSubject))
+    this.seatContact.visible = seated
+    this.seatContact.position.set(person.x, SEATED_HIP_HEIGHT_M - SEAT_CONTACT_DROP_M, person.z)
     character?.pose(scene.pose, seconds)
     this.table.position.copy(person)
     this.table.visible = scene.pose === 'table'
@@ -346,7 +329,7 @@ export class StudioRenderer {
     const person = toStudio(visualization.scene.subjectPosition).setY(0)
     person.z -= visualization.scene.subjectAdvance
     // A room's open floor lies near its capture point: the director's view sees it from part of the way to the person.
-    const share = this.shownBackdrop.isInterior() ? ROOM_CENTER_SHARE : 1
+    const share = this.placePhotos.isInterior() ? ROOM_CENTER_SHARE : 1
     const center = director
       ? person.clone().lerp(viewer.position.clone().setY(0), share)
       : view === 'camera' && !motion
@@ -366,38 +349,22 @@ export class StudioRenderer {
     this.renderer.shadowMap.enabled = full
     this.key.castShadow = full
     this.placePhotos.setShadows(full)
-    this.surroundings.setShadows(full)
     setSecondPresenterShadow(this.secondPresenter, full)
   }
 
   /**
-   * The photographed place shown for a set in this view, once its photo is loaded and fits
-   * the scene: the place's own, or outside a parked car the street it stands in.
+   * The photographed place shown for a set in this view, once its photo is loaded and fits the scene.
    */
-  private shownPhoto(set: CoachEnvironment, cameraView: boolean): CoachPlace | undefined {
+  private shownPhoto(set: CoachEnvironment): CoachPlace | undefined {
     const place = this.placeOf(set)
-    this.shownBackdrop = this.placePhotos
-    if (!place) return undefined
-    if (photoInView(place, cameraView)) return this.placePhotos.holds(place.id) ? place : undefined
-    const street = this.streetOf(set)
-    if (!street || !this.surroundings.holds(street.id)) return undefined
-    this.shownBackdrop = this.surroundings
-    return street
+    return place && this.placePhotos.holds(place.id) ? place : undefined
   }
 
-  /**
-   * A photo replaces the drawn set; a photo kept behind the person leaves the set's cabin
-   * around them, and the street round a parked car leaves the car standing in it.
-   */
-  private showPhoto(photo: CoachPlace | undefined, cameraView: boolean) {
+  /** A photo replaces the drawn set, which stays hidden while the photo shows. */
+  private showPhoto(photo: CoachPlace | undefined) {
     const visible = photo !== undefined
-    const behind = photo?.backdrop === 'behind'
-    const street = visible && this.shownBackdrop === this.surroundings
-    this.placePhotos.show(visible && !street)
-    this.surroundings.show(street)
-    this.environment.showKit(!visible || behind || street)
-    this.environment.showCabinOnly(behind && cameraView)
-    this.environment.showVehicleOnly(street)
+    this.placePhotos.show(visible)
+    this.environment.showKit(!visible)
     this.scene.background = this.sky
     this.scene.backgroundRotation.y = 0
     this.renderer.toneMapping = visible ? PHOTO_TONE_MAPPING : NeutralToneMapping
@@ -405,22 +372,14 @@ export class StudioRenderer {
     this.renderer.toneMappingExposure = 1
   }
 
-  /**
-   * The photo lights the person from its sky and casts the sun's shadow onto its ground;
-   * a photo kept behind the person is drawn behind everything instead.
-   */
+  /** The photo lights the person from its sky and casts the sun's shadow onto its ground. */
   private arrangePhoto(lighting: EnvironmentLighting, origin: Vector3, view: PlaceView) {
-    this.shownBackdrop.arrange(lighting, origin, view)
-    const background = this.shownBackdrop.background()
-    if (background) {
-      this.scene.background = background
-      this.scene.backgroundRotation.y = this.shownBackdrop.turn
-    }
-    this.renderer.toneMappingExposure = this.shownBackdrop.exposure()
-    this.scene.environment = this.shownBackdrop.environment
-    this.scene.environmentRotation.y = this.shownBackdrop.turn
+    this.placePhotos.arrange(lighting, origin, view)
+    this.renderer.toneMappingExposure = this.placePhotos.exposure()
+    this.scene.environment = this.placePhotos.environment
+    this.scene.environmentRotation.y = this.placePhotos.turn
     // The photo's own sky lights the person, as strongly as the photo is bright.
-    this.scene.environmentIntensity = this.shownBackdrop.environmentIntensity()
+    this.scene.environmentIntensity = this.placePhotos.environmentIntensity()
   }
 
   /**
@@ -442,7 +401,7 @@ export class StudioRenderer {
     const people = this.peopleOf(kind)
     people.setQuality(shot.quality !== 'reduced')
     // A photographed room's furniture is only a picture, so no crowd stands in it.
-    const crowd = this.photo && this.shownBackdrop.isInterior() ? 'none' : plan.crowd
+    const crowd = this.photo && this.placePhotos.isInterior() ? 'none' : plan.crowd
     people.arrange(this.peopleScene(shot, kind, { ...plan, crowd }))
   }
 
@@ -470,7 +429,7 @@ export class StudioRenderer {
       path: (shot.motion?.path.ticks ?? []).map((tick) =>
         floorOf(root.worldToLocal(toStudio({ x: tick.x, y: 0, z: tick.z })))
       ),
-      reach: this.photo ? this.shownBackdrop.crowdReach() : undefined
+      reach: this.photo ? this.placePhotos.crowdReach() : undefined
     }
   }
 
@@ -509,7 +468,8 @@ export class StudioRenderer {
       scene.subjectPosition,
       scene.subjectAdvance,
       locale,
-      rig
+      rig,
+      this.photo?.seat_height_m !== undefined
     ])
     if (placement === this.equipmentPlacement) return
     this.equipmentPlacement = placement
@@ -527,7 +487,8 @@ export class StudioRenderer {
         rig
       }),
       ...softbox,
-      createFieldOfView(visualization)
+      // A seated photo draws no field-of-view guides: they would lie over the real interior.
+      ...(this.photo?.seat_height_m === undefined ? [createFieldOfView(visualization)] : [])
     )
     this.placeMeasures(visualization, chest, locale)
   }
@@ -584,6 +545,8 @@ export class StudioRenderer {
         points.push(new Vector3(person.x + x, TABLE.top, person.z + edge))
       }
     }
+    // A set's vehicle stays whole in the director's view, whichever way it faces.
+    points.push(...this.environment.framePoints(person))
     // Close to a person in a photographed room or on a small roof, the shot is kept whole; whoever holds the camera may leave its edge.
     const closePoints = [...points, lens.clone().setY(OPERATOR_TOP)]
     // Whoever holds a moving camera stands just behind the lens, as tall as a person; the view keeps them whole.
@@ -606,15 +569,19 @@ export class StudioRenderer {
       this.placeBackdrop(person, person.clone().setZ(person.z + 1), 40, scene.subjectAdvance, lens)
       return fitPlan(points, aspect)
     }
-    const viewer = fitDirector(
-      points,
-      aspect,
-      directorAzimuth(azimuthFrom(person, lens), this.inSet ? null : azimuthFrom(person, softbox)),
-      far,
-      this.inSet ? SET_MARGIN : MARGIN
-    )
-    // In a photographed room or on a small roof, the view stays within reach of the person.
-    if (this.photo) keepWithinReach(viewer, closePoints, person.clone().setZ(person.z - scene.subjectAdvance), this.shownBackdrop.reach(), aspect)
+    const azimuth = directorAzimuth(azimuthFrom(person, lens), this.inSet ? null : azimuthFrom(person, softbox))
+    const photo = this.photo
+    const seatDistance = photo ? seatedViewDistance(photo) : null
+    let viewer: PerspectiveCamera
+    if (photo && seatDistance !== null) {
+      // A seated photo is seen from its capture point, so the seat it shows lies where the person sits.
+      const seat = person.clone().setY(0).setZ(person.z - scene.subjectAdvance)
+      viewer = seatedDirector(seat, azimuth, seatDistance, seatedViewHeight(photo), points, aspect, far)
+    } else {
+      viewer = fitDirector(points, aspect, azimuth, far, this.inSet ? SET_MARGIN : MARGIN)
+      // In a photographed room or on a small roof, the view stays within reach of the person.
+      if (photo) keepWithinReach(viewer, closePoints, person.clone().setZ(person.z - scene.subjectAdvance), this.placePhotos.reach(), aspect)
+    }
     const behind = Math.max(
       ...points.map((point) => point.clone().sub(person).setY(0).length())
     )
@@ -779,7 +746,31 @@ function keepWithinReach(viewer: PerspectiveCamera, points: Vector3[], centre: V
   const distance = offset.length()
   if (distance <= reach) return
   viewer.position.set(centre.x, Math.min(viewer.position.y, REACH_VIEW_TOP), centre.z).addScaledVector(offset, reach / distance)
-  const middle = points.reduce((sum, point) => sum.add(point), new Vector3()).divideScalar(points.length)
+  fitFieldOfView(viewer, points, aspect)
+}
+
+/**
+ * The director's view of a seated presenter in a seated photo: it stands at the photo's capture
+ * point, `distance` metres from the person on the side of `azimuth`, at the photo's camera height.
+ * Its field widens or narrows to frame the points.
+ */
+function seatedDirector(seat: Vector3, azimuth: number, distance: number, height: number, points: Vector3[], aspect: number, far: number) {
+  const viewer = new PerspectiveCamera(DIRECTOR.fov, aspect, 0.1, far)
+  const side = new Vector3().setFromSphericalCoords(1, Math.PI / 2, MathUtils.degToRad(azimuth))
+  viewer.position.copy(seat).addScaledVector(side, distance).setY(height)
+  // The seat hides the legs, so the frame keeps to the seat cushion and up: whatever lies lower counts at the cushion.
+  const framed = points.map((point) => new Vector3(point.x, Math.max(point.y, SEATED_HIP_HEIGHT_M - SEATED_FRAME_BELOW_HIPS_M), point.z))
+  // Looking at the person keeps the seat the photo shows on the line of sight from the capture point.
+  fitFieldOfView(viewer, framed, aspect, seat.clone().setY(CHEST_HEIGHT_M))
+  return viewer
+}
+
+/**
+ * Points the view at `target`, or at the middle of the points, then narrows or widens its field until
+ * the points fit the frame.
+ */
+function fitFieldOfView(viewer: PerspectiveCamera, points: Vector3[], aspect: number, target?: Vector3) {
+  const middle = target ?? points.reduce((sum, point) => sum.add(point), new Vector3()).divideScalar(points.length)
   viewer.lookAt(middle)
   viewer.updateMatrixWorld()
   const inverse = viewer.matrixWorldInverse

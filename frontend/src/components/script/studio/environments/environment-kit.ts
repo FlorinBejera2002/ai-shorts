@@ -18,10 +18,8 @@ export type EnvironmentKit = {
    * every view, as a car's dashboard faces its passenger. Other sets turn their open side to the viewer.
    */
   facesLens?: boolean
-  /** Hides all but the cabin round the person, when a photo of the place is drawn behind them. Absent for sets without one. */
-  showCabinOnly?(cabinOnly: boolean): void
-  /** Hides the set's sky, ground and lights, leaving a vehicle standing in a photo of its street. Absent for sets without one. */
-  showVehicleOnly?(vehicleOnly: boolean): void
+  /** The footprint of the set round the person, a cylinder the director's view keeps in shot. Absent for sets that frame the person alone. */
+  framing?: { radius: number; height: number }
   update(lighting: EnvironmentLighting): void
 }
 
