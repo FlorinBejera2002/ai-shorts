@@ -38,15 +38,20 @@ export type CrowdLayout = {
 }
 
 /** Figures per crowd level. MAX_CROWD_FIGURES caps every count. */
-export const CROWD_FIGURE_COUNT: Record<Crowd, number> = { none: 0, few: 12, busy: 35 }
+export const CROWD_FIGURE_COUNT: Record<Crowd, number> = { none: 0, few: 12, busy: 24 }
 export const MAX_CROWD_FIGURES = 60
 export const MAX_FEATURED_PEOPLE = 3
 
-const SUBJECT_CLEARANCE_M = 1.5
+/** Nobody stands within this of the subject, so no head or shoulder shows beside theirs from any side. */
+const SUBJECT_CLEARANCE_M = 2.5
 /** No figure stands this close to the lens, whichever way it faces. */
 const CAMERA_CLEARANCE_M = 2
 /** Inside the camera's field, nothing stands nearer than this, even past the subject's distance. */
 const NEAR_FIELD_M = 3
+/** Inside the camera's field, the ground this far past the subject stays clear, so nobody stands at their shoulder. */
+const BEHIND_SUBJECT_M = 2.5
+/** Further back, this far either side of the line of sight stays clear, so nobody stands behind the head. */
+const BEHIND_HEAD_M = 1.1
 /** Half the width of a figure, so a figure at the edge of the field still blocks no part of the view. */
 const FIGURE_RADIUS_M = 0.3
 /** Used when the field of view is not known: about a 60 degree frame. */
@@ -110,8 +115,9 @@ function distanceToPath(point: FloorPoint, path: readonly FloorPoint[]): number 
 }
 
 /**
- * Whether a point stands in the camera's view between the lens and the subject, or in
- * its near field, where it would block the shot.
+ * Whether a point stands in the camera's view between the lens and the subject, in its
+ * near field, just past the subject or behind their head, where it would block or
+ * clutter the shot.
  */
 function blocksView(input: CrowdLayoutInput, point: FloorPoint): boolean {
   const { subject, camera, frameSlope = DEFAULT_FRAME_SLOPE } = input
@@ -119,8 +125,10 @@ function blocksView(input: CrowdLayoutInput, point: FloorPoint): boolean {
   const offset = { x: point.x - camera.x, z: point.z - camera.z }
   const along = offset.x * forward.x + offset.z * forward.z
   const across = Math.abs(offset.x * -forward.z + offset.z * forward.x)
-  const reach = Math.max(distance(subject, camera), NEAR_FIELD_M)
-  return along > 0 && along < reach && across <= along * frameSlope + FIGURE_RADIUS_M
+  const toSubject = distance(subject, camera)
+  const inFrame = along > 0 && across <= along * frameSlope + FIGURE_RADIUS_M
+  if (!inFrame) return false
+  return along < Math.max(toSubject, NEAR_FIELD_M) || along - toSubject < BEHIND_SUBJECT_M || across < BEHIND_HEAD_M
 }
 
 /**

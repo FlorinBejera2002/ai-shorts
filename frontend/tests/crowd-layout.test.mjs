@@ -36,10 +36,10 @@ function distanceToPolyline(point, path) {
 }
 
 test('a crowd level sets the number of figures, and none is empty', () => {
-  assert.deepEqual(CROWD_FIGURE_COUNT, { none: 0, few: 12, busy: 35 })
+  assert.deepEqual(CROWD_FIGURE_COUNT, { none: 0, few: 12, busy: 24 })
   assert.equal(layout({ crowd: 'none' }).figures.length, 0)
   assert.equal(layout({ crowd: 'few' }).figures.length, 12)
-  assert.equal(layout({ crowd: 'busy' }).figures.length, 35)
+  assert.equal(layout({ crowd: 'busy' }).figures.length, 24)
   assert.ok(MAX_CROWD_FIGURES === 60 && CROWD_FIGURE_COUNT.busy <= MAX_CROWD_FIGURES)
 })
 
@@ -55,7 +55,7 @@ test('figures keep clear of the subject, the camera and the operator path', () =
   ]
   for (const seed of [1, 2, 3]) {
     for (const figure of layout({ seed, path }).figures) {
-      assert.ok(Math.hypot(figure.x - SUBJECT.x, figure.z - SUBJECT.z) >= 1.5, 'too close to the subject')
+      assert.ok(Math.hypot(figure.x - SUBJECT.x, figure.z - SUBJECT.z) >= 2.5, 'too close to the subject')
       assert.ok(Math.hypot(figure.x - CAMERA.x, figure.z - CAMERA.z) >= 1.5, 'too close to the camera')
       assert.ok(distanceToPolyline(figure, path) >= 1.2, 'on the operator path')
     }
@@ -158,6 +158,23 @@ test('no figure stands in the view between the lens and the subject, or in the n
       const across = Math.abs(offset.x * -forward.z + offset.z * forward.x) / length
       const inView = along > 0 && along < Math.max(length, 3) && across <= along * slope + 0.3
       assert.ok(!inView, `a figure blocks the lens at ${along.toFixed(2)} m`)
+    }
+  }
+})
+
+test('nobody stands just past the subject in the frame or behind their head', () => {
+  const slope = Math.tan((30 * Math.PI) / 180)
+  const forward = { x: SUBJECT.x - CAMERA.x, z: SUBJECT.z - CAMERA.z }
+  const length = Math.hypot(forward.x, forward.z)
+  for (const seed of [1, 2, 3, 4]) {
+    for (const figure of layout({ seed, frameSlope: slope, crowd: 'busy' }).figures) {
+      const offset = { x: figure.x - CAMERA.x, z: figure.z - CAMERA.z }
+      const along = (offset.x * forward.x + offset.z * forward.z) / length
+      const across = Math.abs(offset.x * -forward.z + offset.z * forward.x) / length
+      const inFrame = along > 0 && across <= along * slope + 0.3
+      if (!inFrame) continue
+      assert.ok(along - length >= 2.5, `a figure stands ${(along - length).toFixed(2)} m past the subject`)
+      assert.ok(across >= 1.1, `a figure stands ${across.toFixed(2)} m from the line behind the head`)
     }
   }
 })

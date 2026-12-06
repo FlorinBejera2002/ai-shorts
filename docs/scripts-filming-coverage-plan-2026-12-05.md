@@ -448,3 +448,7 @@ Etapa 4 este livrată cu următoarele abateri față de secțiunile 4 și 7. Fie
 - Rigul decide suportul desenat: trepiedul apare doar pentru `tripod` și `fixed_stand` (sau pentru scene fără plan de filmare). Rigul vine de la filmare (`scene.shoot.motion.rig`), nu de la mișcarea scenei, deci și scenele fără mișcare (`static_tripod`, `car_parked_passenger`) îl primesc. Regula este în `frontend/src/lib/camera-rig.ts`.
 - Operatorul apare doar cu `helper` sau `two_helpers` și cu rigul ținut de o persoană (`handheld`, `gimbal`). Pentru `selfie_stick`, `chest_mount`, `car_mount`, trepied și operator `self` sau `none`, nu se desenează.
 - Glisiera (`slider`) are o bază plană pe podea, o șină și un cărucior sub dispozitiv. Nu mai cade în mâna care ține telefonul.
+
+## 17. Etapa 8-places (locații fotografiate în coach)
+
+Coach-ul de pe Scenarii folosește fotografii 360 reale (HDRI CC0 Poly Haven) în locul seturilor procedurale, când un loc fotografiat se potrivește cu locul de filmare, ora și cerul. Stadiul, deciziile și limitele sunt în [scripts-coach-realism-plan-2026-12-06.md](scripts-coach-realism-plan-2026-12-06.md), secțiunea 9. Nu se schimbă planul de filmare: scenele fără fotografie păstrează setul procedural.

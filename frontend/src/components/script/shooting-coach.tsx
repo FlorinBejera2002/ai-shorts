@@ -29,7 +29,7 @@ import { ShootingCoachLight } from './shooting-coach-light'
 import { ShootingCoachMotion } from './shooting-coach-motion'
 import { ShootingCoachPlayback } from './shooting-coach-playback'
 import { ShootingCoachReadouts } from './shooting-coach-readouts'
-import { ShootingCoachSafeZone, ShootingCoachStageSteps } from './shooting-coach-stage-overlays'
+import { ShootingCoachStageSteps } from './shooting-coach-stage-overlays'
 import { ShootingCoachStage } from './shooting-coach-stage'
 import { ShootingCoachTimeline } from './shooting-coach-timeline'
 import { formatLabel, sceneDuration } from './shooting-coach-utils'
@@ -260,7 +260,6 @@ export function ShootingCoach({
           rig={scene.shoot?.motion.rig}
           sceneMotion={sceneMotion}
         />
-        <ShootingCoachSafeZone visible={sceneMotion?.moves === true && view === 'camera'} />
         <ShootingCoachStageSteps sceneMotion={sceneMotion} visible={view !== 'camera'} seconds={elapsed - (sceneStarts[activeIndex] ?? 0)} />
         <div className={styles.views} role="group" aria-label={copy.viewControls}>
           {views.map(([mode, label]) => (

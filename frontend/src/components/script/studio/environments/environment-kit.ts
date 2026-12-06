@@ -13,6 +13,13 @@ import type { EnvironmentLighting } from './environment-lighting'
 /** A procedural set for one kind of place. The person stands at the origin, the lens looks along +z. */
 export type EnvironmentKit = {
   root: Object3D
+  /**
+   * The set is built around the shot rather than the viewer: its -z faces the lens in
+   * every view, as a car's dashboard faces its passenger. Other sets turn their open side to the viewer.
+   */
+  facesLens?: boolean
+  /** Hides all but the cabin round the person, when a photo of the place is drawn behind them. Absent for sets without one. */
+  showCabinOnly?(cabinOnly: boolean): void
   update(lighting: EnvironmentLighting): void
 }
 

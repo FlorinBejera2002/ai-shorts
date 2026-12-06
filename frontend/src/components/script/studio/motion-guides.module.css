@@ -23,11 +23,12 @@
 }
 
 .warnings li {
-  padding: 4px 8px;
+  padding: 3px 7px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--background) 88%, transparent);
   color: var(--foreground);
-  font-size: 12px;
+  /* A narrow frame on a phone keeps each warning on one or two short lines. */
+  font-size: min(12px, 6cqw);
   line-height: 1.3;
 }

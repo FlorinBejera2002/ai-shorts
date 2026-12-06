@@ -10,7 +10,7 @@ import {
 import { BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import type { SetKind } from './environments/environment-kit'
 import { StudioCrowd } from './studio-crowd'
-import { createFigureGeometry, figureScale } from './studio-figure'
+import { PERSON_PARTS, type PersonPart, createFigureGeometry, createPersonGeometries, figureScale } from './studio-figure'
 
 /** What one scene puts in the set, measured in the set's frame: the person stands at the origin. */
 export type PeopleScene = {
@@ -39,8 +39,13 @@ export const SET_CROWD_BOUNDS: Record<SetKind, SetBounds> = {
 /** A featured person is a dark silhouette of the neutral figure, as tall as an adult. */
 const SILHOUETTE_COLOUR = '#1c2029'
 const SILHOUETTE_HEIGHT_M = 1.75
-/** The second presenter is a neutral figure of a presenter's height, beside the first. */
-const PRESENTER_COLOUR = '#8f98a6'
+/** The second presenter is a dressed person of a presenter's height, beside the first, in plain colours. */
+const PRESENTER_COLOURS: Record<PersonPart, string> = {
+  skin: '#c99773',
+  hair: '#2f2621',
+  top: '#4b6a8a',
+  bottom: '#2c3440'
+}
 const PRESENTER_HEIGHT_M = 1.58
 /** Metres to the camera's right, between the two presenters' centres. */
 const SECOND_PRESENTER_SIDE_M = 0.8
@@ -115,20 +120,30 @@ export class StudioPeople {
   }
 }
 
-/** The second presenter: a neutral figure, not a likeness of anyone. */
-export function createSecondPresenter(): Mesh {
-  const mesh = new Mesh(createFigureGeometry(), new MeshStandardMaterial({ color: PRESENTER_COLOUR, roughness: 0.75 }))
-  mesh.scale.setScalar(figureScale(PRESENTER_HEIGHT_M))
-  mesh.castShadow = true
-  mesh.visible = false
-  return mesh
+/** The second presenter: a plainly dressed person, not a likeness of anyone. */
+export function createSecondPresenter(): Group {
+  const presenter = new Group()
+  const geometries = createPersonGeometries()
+  for (const part of PERSON_PARTS) {
+    const mesh = new Mesh(geometries[part], new MeshStandardMaterial({ color: PRESENTER_COLOURS[part], roughness: 0.8 }))
+    mesh.castShadow = true
+    presenter.add(mesh)
+  }
+  presenter.scale.setScalar(figureScale(PRESENTER_HEIGHT_M))
+  presenter.visible = false
+  return presenter
+}
+
+/** Whether the second presenter casts its shadow: reduced quality turns it off. */
+export function setSecondPresenterShadow(presenter: Group, casts: boolean) {
+  for (const part of presenter.children) part.castShadow = casts
 }
 
 /**
  * Puts the second presenter beside the first, on the camera's right, at the
  * height of a standing person.
  */
-export function placeSecondPresenter(presenter: Mesh, person: Vector3, cameraRight: Vector3) {
+export function placeSecondPresenter(presenter: Group, person: Vector3, cameraRight: Vector3) {
   const side = new Vector3(cameraRight.x, 0, cameraRight.z)
   if (side.lengthSq() > 0) side.normalize()
   presenter.position.copy(person).addScaledVector(side, SECOND_PRESENTER_SIDE_M)

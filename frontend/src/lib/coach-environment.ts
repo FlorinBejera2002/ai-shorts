@@ -65,6 +65,8 @@ export type CoachPeople = {
 
 export type CoachEnvironment = {
   kind: CoachEnvironmentKind
+  /** The shoot place of the scene's location; null for scenes without a shoot plan. */
+  place: ShootPlace | null
   /** Filmed indoors, where the camera's ceiling limit applies. */
   indoor: boolean
   sky: Sky | null
@@ -113,6 +115,14 @@ const PUBLIC_INTERIOR_PLACES: readonly ShootPlace[] = ['shop_interior', 'public_
 /** Places with a sky in view: outdoors, and a parked car's windows. */
 const SKY_KINDS: readonly CoachEnvironmentKind[] = ['outdoor', 'night_street', 'car_parked']
 const INDOOR_KINDS: readonly CoachEnvironmentKind[] = ['studio', 'room', 'public_interior']
+
+function placeOf(
+  shoot: CoachEnvironmentInput['shoot'],
+  production: CoachEnvironmentInput['production']
+): ShootPlace | null {
+  if (!shoot) return null
+  return production?.locations.find((location) => location.id === shoot.location_id)?.place ?? null
+}
 
 function environmentKind(
   shoot: CoachEnvironmentInput['shoot'],
@@ -286,6 +296,7 @@ export function coachEnvironment(input: CoachEnvironmentInput): CoachEnvironment
   const sky = SKY_KINDS.includes(kind) ? (input.production?.sky ?? null) : null
   return {
     kind,
+    place: placeOf(input.shoot, input.production),
     indoor: INDOOR_KINDS.includes(kind),
     sky,
     timeOfDay,

@@ -40,20 +40,23 @@
   pointer-events: none;
 }
 
-/* Sized by the frame, as text burned into the video. */
+/*
+ * Sized by the frame, as text burned into the video. It sits above the head band, so it
+ * covers neither the person nor the warnings at the bottom of the frame.
+ */
 .frameText {
   position: absolute;
-  top: 60%;
+  top: 4%;
   left: 50%;
   width: max-content;
   max-width: 84%;
   margin: 0;
-  padding: 1.4cqmax 2.5cqmax;
-  border-radius: 1.9cqmax;
+  padding: 1cqmax 2cqmax;
+  border-radius: 1.6cqmax;
   transform: translateX(-50%);
   background: #fff;
   color: #152035;
-  font-size: 4.4cqmax;
+  font-size: 3.2cqmax;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -652,12 +655,13 @@
   list-style: none;
 }
 
-/* The 9:16 safe zone of the recorded frame, drawn over the camera view of a moving scene. */
+/* The 9:16 safe zone of the recorded frame, drawn inside the camera view of a moving scene. */
 .safeZone {
   position: absolute;
-  top: 62px;
+  top: 0;
   left: 50%;
-  height: calc(100% - 146px);
+  height: 100%;
+  max-width: 100%;
   aspect-ratio: 9 / 16;
   transform: translateX(-50%);
   border: 1px dashed rgb(255 255 255 / 60%);

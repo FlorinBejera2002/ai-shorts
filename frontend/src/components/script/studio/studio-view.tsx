@@ -51,9 +51,18 @@ export function StudioView({
   children
 }: StudioViewProps) {
   const kind = environment?.kind ?? 'studio'
-  const { status, renderer, unsupported } = useStudio(visualization.scene.presenter, kind)
+  const { status, renderer, unsupported, photoReady } = useStudio(visualization.scene.presenter, environment)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  useStudioDraw(canvasRef, renderer, kind === 'studio', { visualization, view, seconds, measures, environment, motion, rig })
+  useStudioDraw(canvasRef, renderer, kind === 'studio', {
+    visualization,
+    view,
+    seconds,
+    measures,
+    environment,
+    motion,
+    rig,
+    photoReady
+  })
   const aspect = view === 'camera' ? visualization.scene.frameAspect : undefined
   const showPlan = status === 'failed' && unsupported
 
@@ -102,6 +111,8 @@ type StudioRenderer = NonNullable<ReturnType<typeof useStudio>['renderer']>
 type DrawInput = Pick<StudioViewProps, 'visualization' | 'view' | 'environment' | 'motion' | 'rig'> & {
   seconds: number
   measures: boolean
+  /** The place's photo is ready to replace its procedural set, so the view is drawn again. */
+  photoReady: boolean
 }
 
 /** Draws the shot into the canvas whenever it or the canvas size changes, at the current frame quality. */
@@ -109,7 +120,7 @@ function useStudioDraw(
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
   renderer: StudioRenderer | null | undefined,
   isStudio: boolean,
-  { visualization, view, seconds, measures, environment, motion, rig }: DrawInput
+  { visualization, view, seconds, measures, environment, motion, rig, photoReady }: DrawInput
 ) {
   const locale = useLocale()
   const { width, height } = useCanvasSize(canvasRef, isStudio)
@@ -129,7 +140,23 @@ function useStudioDraw(
       quality
     })
     reportDraw(started)
-  }, [canvasRef, renderer, width, height, visualization, view, seconds, measures, locale, environment, motion, rig, quality, reportDraw])
+  }, [
+    canvasRef,
+    renderer,
+    width,
+    height,
+    visualization,
+    view,
+    seconds,
+    measures,
+    locale,
+    environment,
+    motion,
+    rig,
+    quality,
+    photoReady,
+    reportDraw
+  ])
 }
 
 /**

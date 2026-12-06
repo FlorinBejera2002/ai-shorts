@@ -35,14 +35,30 @@ export class StudioEnvironment {
     this.root.visible = visible
   }
 
+  /** Hides the set's own meshes and lights while a photo of the place is shown; the crowd stays on the ground. */
+  showKit(visible: boolean) {
+    if (this.kit) this.kit.root.visible = visible
+  }
+
+  /** Leaves only the cabin round the person, for a photo drawn behind them; the set's own lights go with the rest. */
+  showCabinOnly(cabinOnly: boolean) {
+    this.kit?.showCabinOnly?.(cabinOnly)
+  }
+
   update(lighting: EnvironmentLighting) {
     this.kit?.update(lighting)
   }
 
-  /** Puts the set around the person, with its open side turned towards the viewer. */
-  place(person: Vector3, viewer: Vector3) {
+  /**
+   * Puts the set around the person, with its open side turned towards the viewer. A set
+   * that faces the lens turns its -z to the lens instead, whichever view draws it.
+   */
+  place(person: Vector3, viewer: Vector3, lens: Vector3) {
     this.root.position.set(person.x, 0, person.z)
     this.root.rotation.y = Math.atan2(viewer.x - person.x, viewer.z - person.z)
+    if (this.kit?.facesLens) {
+      this.kit.root.rotation.y = Math.atan2(lens.x - person.x, lens.z - person.z) + Math.PI - this.root.rotation.y
+    }
   }
 
   private async swap(kind: SetKind) {

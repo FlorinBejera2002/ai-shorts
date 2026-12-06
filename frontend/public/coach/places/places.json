@@ -1,0 +1,319 @@
+[
+  {
+    "id": "charolettenbrunn_park",
+    "title": "Charlottenbrunn Park, sunny lawn",
+    "set": "park_day_clear",
+    "times": [
+      "day"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "exposure": 0.95,
+    "environment_intensity": 0.75,
+    "key_light": {
+      "color": "#fff3e3",
+      "intensity": 2,
+      "elevation_deg": 74
+    },
+    "sun_azimuth_deg": 215.7,
+    "sun_elevation_deg": 74.4,
+    "view_deg": 345,
+    "view_arc_deg": 15,
+    "files": {
+      "2k": "/coach/places/charolettenbrunn_park/charolettenbrunn_park_2k.hdr",
+      "1k": "/coach/places/charolettenbrunn_park/charolettenbrunn_park_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": 6725762,
+      "1k": 1679616
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/charolettenbrunn_park"
+  },
+  {
+    "id": "sunny_vondelpark",
+    "title": "Vondelpark, Amsterdam sunny park",
+    "set": "park_golden_evening",
+    "times": [
+      "golden_evening"
+    ],
+    "weather": "clear",
+    "ground_height_m": 1.6,
+    "exposure": 0.95,
+    "environment_intensity": 0.55,
+    "key_light": {
+      "color": "#ffc98a",
+      "intensity": 1.6,
+      "elevation_deg": 14
+    },
+    "fill_intensity": 0.35,
+    "view_deg": 330,
+    "view_arc_deg": 20,
+    "files": {
+      "2k": "/coach/places/sunny_vondelpark/sunny_vondelpark_2k.hdr",
+      "1k": "/coach/places/sunny_vondelpark/sunny_vondelpark_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": 7594760,
+      "1k": 1945475
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/sunny_vondelpark"
+  },
+  {
+    "id": "greenwich_park_03",
+    "title": "Greenwich Park, overcast field",
+    "set": "park_overcast",
+    "times": [
+      "day"
+    ],
+    "weather": "overcast",
+    "ground_height_m": 1.6,
+    "exposure": 1.1,
+    "environment_intensity": 0.9,
+    "view_deg": 200,
+    "view_arc_deg": 40,
+    "files": {
+      "2k": null,
+      "1k": "/coach/places/greenwich_park_03/greenwich_park_03_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": null,
+      "1k": 1679158
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/greenwich_park_03"
+  },
+  {
+    "id": "buikslotermeerplein",
+    "title": "Buikslotermeerplein, Amsterdam plaza",
+    "set": "street_day",
+    "times": [
+      "day"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "exposure": 0.95,
+    "environment_intensity": 0.7,
+    "key_light": {
+      "color": "#fff2e2",
+      "intensity": 1.8,
+      "elevation_deg": 45
+    },
+    "view_deg": 75,
+    "view_arc_deg": 10,
+    "stand_m": 4,
+    "stand_deg": 105,
+    "files": {
+      "2k": "/coach/places/buikslotermeerplein/buikslotermeerplein_2k.hdr",
+      "1k": "/coach/places/buikslotermeerplein/buikslotermeerplein_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": 6460786,
+      "1k": 1624392
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/buikslotermeerplein"
+  },
+  {
+    "id": "hansaplatz",
+    "title": "Hansaplatz, Hamburg street at night",
+    "set": "street_night",
+    "times": [
+      "night"
+    ],
+    "weather": "clear",
+    "ground_height_m": 1.6,
+    "exposure": 1.1,
+    "environment_intensity": 0.06,
+    "key_light": {
+      "color": "#ffb36b",
+      "intensity": 0.6,
+      "elevation_deg": 35
+    },
+    "fill_intensity": 0.5,
+    "view_deg": 180,
+    "view_arc_deg": 40,
+    "files": {
+      "2k": "/coach/places/hansaplatz/hansaplatz_2k.hdr",
+      "1k": "/coach/places/hansaplatz/hansaplatz_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": 6850384,
+      "1k": 1728448
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/hansaplatz"
+  },
+  {
+    "id": "lythwood_room",
+    "title": "Lythwood living room with window",
+    "set": "home_room",
+    "times": [
+      "day"
+    ],
+    "weather": "overcast",
+    "ground_height_m": 1.6,
+    "sky_radius_m": 4.3,
+    "exposure": 0.95,
+    "environment_intensity": 0.7,
+    "key_light": {
+      "color": "#f2f5ff",
+      "intensity": 0.8,
+      "elevation_deg": 20,
+      "azimuth_deg": 215
+    },
+    "view_deg": 165,
+    "files": {
+      "2k": "/coach/places/lythwood_room/lythwood_room_2k.hdr",
+      "1k": "/coach/places/lythwood_room/lythwood_room_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": 5817367,
+      "1k": 1487973
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/lythwood_room"
+  },
+  {
+    "id": "poly_haven_studio",
+    "title": "Poly Haven studio, home office with desks",
+    "set": "office",
+    "times": [
+      "indoor"
+    ],
+    "weather": null,
+    "ground_height_m": 1.6,
+    "sky_radius_m": 5,
+    "exposure": 0.95,
+    "environment_intensity": 0.75,
+    "key_light": {
+      "color": "#f4f6ff",
+      "intensity": 1,
+      "elevation_deg": 25
+    },
+    "view_deg": 200,
+    "files": {
+      "2k": null,
+      "1k": "/coach/places/poly_haven_studio/poly_haven_studio_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": null,
+      "1k": 1682195
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/poly_haven_studio"
+  },
+  {
+    "id": "comfy_cafe",
+    "title": "Comfy café interior",
+    "set": "shop_cafe_interior",
+    "times": [
+      "indoor"
+    ],
+    "weather": null,
+    "ground_height_m": 1.6,
+    "sky_radius_m": 5.5,
+    "exposure": 1,
+    "environment_intensity": 0.7,
+    "key_light": {
+      "color": "#ffd9aa",
+      "intensity": 0.8,
+      "elevation_deg": 50
+    },
+    "view_deg": 270,
+    "files": {
+      "2k": "/coach/places/comfy_cafe/comfy_cafe_2k.hdr",
+      "1k": "/coach/places/comfy_cafe/comfy_cafe_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": 6260522,
+      "1k": 1609391
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/comfy_cafe"
+  },
+  {
+    "id": "ballroom",
+    "title": "Ballroom with chandelier",
+    "set": "event_venue",
+    "times": [
+      "indoor"
+    ],
+    "weather": null,
+    "ground_height_m": 1.6,
+    "sky_radius_m": 12,
+    "exposure": 1,
+    "environment_intensity": 1,
+    "key_light": {
+      "color": "#ffe0b3",
+      "intensity": 0.8,
+      "elevation_deg": 55
+    },
+    "files": {
+      "2k": null,
+      "1k": "/coach/places/ballroom/ballroom_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": null,
+      "1k": 1670493
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/ballroom"
+  },
+  {
+    "id": "immenstadter_horn",
+    "title": "Immenstädter Horn, alpine meadow",
+    "set": "mountain",
+    "times": [
+      "day"
+    ],
+    "weather": "partly_cloudy",
+    "ground_height_m": 1.6,
+    "exposure": 0.95,
+    "environment_intensity": 0.75,
+    "key_light": {
+      "color": "#fff4e6",
+      "intensity": 2,
+      "elevation_deg": 63
+    },
+    "sun_azimuth_deg": 216,
+    "sun_elevation_deg": 62.8,
+    "files": {
+      "2k": null,
+      "1k": "/coach/places/immenstadter_horn/immenstadter_horn_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": null,
+      "1k": 1720005
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/immenstadter_horn"
+  },
+  {
+    "id": "yaris_interior_garage",
+    "title": "Toyota Yaris interior, parked in a garage",
+    "set": "car_parked",
+    "times": [
+      "day",
+      "indoor"
+    ],
+    "weather": null,
+    "ground_height_m": 1,
+    "exposure": 1,
+    "environment_intensity": 0.9,
+    "fill_intensity": 0.35,
+    "view_deg": 30,
+    "backdrop": "behind",
+    "files": {
+      "2k": null,
+      "1k": "/coach/places/yaris_interior_garage/yaris_interior_garage_1k.hdr"
+    },
+    "sizes_bytes": {
+      "2k": null,
+      "1k": 1678019
+    },
+    "licence": "CC0",
+    "source": "https://polyhaven.com/a/yaris_interior_garage"
+  }
+]

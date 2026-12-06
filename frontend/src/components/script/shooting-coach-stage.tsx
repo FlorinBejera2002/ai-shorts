@@ -8,6 +8,7 @@ import type { Rig } from '@/lib/shoot'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
+import { ShootingCoachSafeZone } from './shooting-coach-stage-overlays'
 import { FrameGuides } from './studio/frame-guides'
 import { posedVisualization, placePath } from './studio/studio-motion-pose'
 import type { OperatorMotion } from './studio/studio-operator'
@@ -91,6 +92,7 @@ export function ShootingCoachStage({
         {view === 'camera' ? (
           <>
             <span className={styles.thirds} aria-hidden="true" />
+            <ShootingCoachSafeZone visible={moving !== null} />
             {moving ? <FrameGuides warnings={moving.warnings} /> : null}
             {overlay ? (
               <p className={styles.frameText} aria-hidden="true">

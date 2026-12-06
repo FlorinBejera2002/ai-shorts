@@ -20,7 +20,7 @@ import {
   SpriteMaterial,
   Vector3
 } from 'three'
-import { createFigureGeometry, figureScale } from './studio-figure'
+import { PERSON_PARTS, type PersonPart, createPersonGeometries, figureScale } from './studio-figure'
 import { dark } from './studio-props'
 import { toStudio } from './studio-space'
 
@@ -32,17 +32,30 @@ export type OperatorMotion = {
 }
 
 /** Metres the operator stands behind the camera, on the line it looks along. */
-const BEHIND_METRES = 0.55
-/** The operator is a neutral figure of this height. Its arm leaves the shoulder of the figure. */
+export const BEHIND_METRES = 0.55
+/** The operator is a dressed person of this height. Its arm leaves the shoulder of the figure. */
 const OPERATOR_HEIGHT_M = 1.72
-const OPERATOR_COLOUR = '#7a8290'
+/** The helper wears plain dark clothes, as a crew member does, so the presenter stays the subject. */
+const OPERATOR_COLOURS: Record<PersonPart, string> = {
+  skin: '#d2a07c',
+  hair: '#2a2420',
+  top: '#3a4250',
+  bottom: '#262b33'
+}
 const SHOULDER_Y = 1.4 * figureScale(OPERATOR_HEIGHT_M)
 const ARM_RADIUS = 0.035
 const BOB_METRES = 0.03
 const BOB_HERTZ = 2
-/** The label floats this far above the operator's head, and is this wide in metres. */
-const LABEL_RISE_M = 0.2
-const LABEL_WIDTH_M = 0.7
+/**
+ * The label hangs at the operator's chest, as a name tag: above the head it would run
+ * into the step list and the chips over the top of the stage.
+ */
+const LABEL_HEIGHT_M = 1.05
+/**
+ * The label keeps one size on screen however near the operator stands: this high at a
+ * unit distance, about a twentieth of the director's view.
+ */
+const LABEL_SCREEN_HEIGHT = 0.032
 /** The route and the marks lie just above the floor, so they do not flicker into it. */
 const ROUTE_HEIGHT = 0.02
 const TICK_SIZE = 0.05
@@ -70,21 +83,20 @@ const UP = new Vector3(0, 1, 0)
 export class StudioOperator {
   readonly root = new Group()
   private readonly route = new Group()
-  private readonly figureGeometry: BufferGeometry = createFigureGeometry()
-  private readonly figure = new Mesh(
-    this.figureGeometry,
-    new MeshStandardMaterial({ color: OPERATOR_COLOUR, roughness: 0.75 })
-  )
+  private readonly figure = createOperatorFigure()
   private readonly arm = new Mesh(new CylinderGeometry(ARM_RADIUS, ARM_RADIUS, 1, 8), dark)
-  private readonly label = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false }))
+  private readonly label = new Sprite(
+    new SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false })
+  )
   private labelled: string | undefined
   private routed: MotionPath | undefined
 
   constructor() {
     this.figure.scale.setScalar(figureScale(OPERATOR_HEIGHT_M))
-    this.figure.castShadow = true
     this.arm.castShadow = true
-    this.label.scale.set(LABEL_WIDTH_M, (LABEL_WIDTH_M * LABEL_PIXELS.height) / LABEL_PIXELS.width, 1)
+    // Drawn over the operator it tags, whatever stands nearer.
+    this.label.renderOrder = 10
+    this.label.scale.set((LABEL_SCREEN_HEIGHT * LABEL_PIXELS.width) / LABEL_PIXELS.height, LABEL_SCREEN_HEIGHT, 1)
     this.root.add(this.route, this.figure, this.arm, this.label)
   }
 
@@ -126,19 +138,34 @@ export class StudioOperator {
     this.figure.rotation.y = Math.atan2(heading.x, -heading.z)
     const shoulder = toStudio({ ...footprint, y: SHOULDER_Y + bob })
     placeBetween(this.arm, shoulder, toStudio(camera.position))
-    this.label.position.copy(toStudio({ ...footprint, y: OPERATOR_HEIGHT_M + bob + LABEL_RISE_M }))
+    this.label.position.copy(toStudio({ ...footprint, y: LABEL_HEIGHT_M + bob }))
   }
 
   /** Frees what the operator owns: its route, figure, arm and label. The shared arm material and the route material stay. */
   dispose() {
     disposeTree(this.route)
-    this.figure.geometry.dispose()
-    ;(this.figure.material as Material).dispose()
+    for (const part of this.figure.children) {
+      if (!(part instanceof Mesh)) continue
+      part.geometry.dispose()
+      ;(part.material as Material).dispose()
+    }
     this.arm.geometry.dispose()
     const labelMaterial = this.label.material as SpriteMaterial
     labelMaterial.map?.dispose()
     labelMaterial.dispose()
   }
+}
+
+/** The operator's body: one mesh per part of a dressed person, each casting its shadow. */
+function createOperatorFigure(): Group {
+  const figure = new Group()
+  const geometries = createPersonGeometries()
+  for (const part of PERSON_PARTS) {
+    const mesh = new Mesh(geometries[part], new MeshStandardMaterial({ color: OPERATOR_COLOURS[part], roughness: 0.85 }))
+    mesh.castShadow = true
+    figure.add(mesh)
+  }
+  return figure
 }
 
 function horizontalHeading({ x, z }: Vec3): Pick<Vec3, 'x' | 'z'> {

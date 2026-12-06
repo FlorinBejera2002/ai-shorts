@@ -29,7 +29,7 @@ export function ShootingCoachStageSteps({
   )
 }
 
-/** The 9:16 frame a moving camera is checked against, drawn over the camera view. */
+/** The 9:16 frame a moving camera is checked against, drawn inside the camera view and clipped to it. */
 export function ShootingCoachSafeZone({ visible }: { visible: boolean }) {
   if (!visible) return null
   return <span className={styles.safeZone} data-coach-safe-zone="" aria-hidden="true" />
