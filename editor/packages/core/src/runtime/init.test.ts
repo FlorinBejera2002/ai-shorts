@@ -675,6 +675,20 @@ describe("initSandboxRuntimeModular", () => {
     expect(Number(second.getAttribute("data-duration"))).toBeCloseTo(1);
   });
 
+  it("holds a trimmed child at source time between forward and reverse render seeks", () => {
+    document.body.innerHTML = `<div data-composition-id="main" data-root="true" data-duration="3.2">
+      <div data-composition-id="captions" data-source-window data-start=".5"
+        data-duration="1.7" data-playback-start="1"></div></div>`;
+    const child = createMockTimeline(3.2);
+    window.__timelines = { main: createMockTimeline(3.2), captions: child };
+    initSandboxRuntimeModular();
+    for (const time of [0.75, 0, 0.75, 1.5, 0.75]) {
+      window.__player?.renderSeek(time, { suppressEvents: true });
+      expect(child.paused?.()).toBe(true);
+      expect(child.time?.()).toBeCloseTo(1 + Math.max(0, Math.floor(time * 30 + 1e-6) / 30 - 0.5));
+    }
+  });
+
   it("keeps WebGPU presentation active after renderSeek pauses the frame", async () => {
     vi.useFakeTimers();
 
@@ -2158,6 +2172,8 @@ describe("initSandboxRuntimeModular", () => {
     // children are added to a paused root timeline in GSAP)
     hookTimeline.paused!(true);
     tweetTimeline.paused!(true);
+    const activateHook = vi.spyOn(hookTimeline, "play");
+    const activateTweet = vi.spyOn(tweetTimeline, "play");
 
     // Seek to 0.5s — well within the hook's window [0.001, 2.001]
     player?.renderSeek(0.5);
@@ -2166,8 +2182,12 @@ describe("initSandboxRuntimeModular", () => {
     // seeking the root. Without the fix, children stay paused and GSAP's
     // totalTime() propagation skips them, leaving elements at initial CSS
     // state (opacity: 0).
-    expect(hookTimeline.paused!()).toBe(false);
-    expect(tweetTimeline.paused!()).toBe(false);
+    expect(activateHook).toHaveBeenCalled();
+    expect(activateTweet).toHaveBeenCalled();
+    // Explicit child seeks then hold the requested frame until the next seek.
+    expect(hookTimeline.paused!()).toBe(true);
+    expect(tweetTimeline.paused!()).toBe(true);
+    expect(hookTimeline.time()).toBeCloseTo(0.499);
 
     // The hook host should be visible at t=0.5
     expect(hookHost.style.visibility).toBe("visible");
@@ -2752,6 +2772,31 @@ describe("initSandboxRuntimeModular", () => {
     expect(window.__playerReady).toBe(true);
     expect(window.__renderReady).toBe(true);
     expect(window.__player).toBeDefined();
+  });
+
+  it("waits for saved caption settings before declaring a caption render ready", async () => {
+    document.body.innerHTML =
+      '<div data-composition-id="main" data-root="true" data-duration="2"><div class="caption-group"></div></div>';
+    window.__timelines = { main: createMockTimeline(2) };
+    Object.assign(window, { gsap: { set: vi.fn(), timeline: () => createMockTimeline(2) } });
+    let complete: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            complete = resolve;
+          }),
+      ),
+    );
+    try {
+      initSandboxRuntimeModular();
+      expect(window.__renderReady).toBe(false);
+      complete(Response.json([]));
+      await vi.waitFor(() => expect(window.__renderReady).toBe(true));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("waits for GSAP batching to finish before publishing render readiness", () => {

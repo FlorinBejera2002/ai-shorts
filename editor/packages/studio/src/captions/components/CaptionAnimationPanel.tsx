@@ -1,4 +1,5 @@
-import { memo, useCallback } from "react";
+import { CAPTION_MOTION_PRESETS } from "@hyperframes/core/caption-motion";
+import { memo, useCallback, useMemo } from "react";
 import { useCaptionStore } from "../store";
 import type { CaptionAnimation, CaptionAnimationSet, CaptionModel } from "../types";
 import { Section, SelectField, SliderField, type SelectChoice } from "./shared";
@@ -10,45 +11,9 @@ import { getStudioLocale, t, useLocale, usesDecimalComma } from "../../i18n/tran
 // Constants
 // ---------------------------------------------------------------------------
 
-const ENTRANCE_PRESETS = [
-  "none",
-  "fade",
-  "slide-up",
-  "slide-down",
-  "slide-left",
-  "slide-right",
-  "pop",
-  "slam",
-  "bounce",
-  "typewriter",
-  "blur-in",
-  "flip",
-  "drop",
-];
-
-const HIGHLIGHT_PRESETS = [
-  "none",
-  "color-change",
-  "scale-pop",
-  "glow-pulse",
-  "underline-sweep",
-  "background-fill",
-  "bounce",
-];
-
-const EXIT_PRESETS = [
-  "none",
-  "fade",
-  "slide-up",
-  "slide-down",
-  "slide-left",
-  "slide-right",
-  "scatter",
-  "drop",
-  "collapse",
-  "blur-out",
-  "shrink",
-];
+const ENTRANCE_PRESETS = CAPTION_MOTION_PRESETS.entrance;
+const HIGHLIGHT_PRESETS = CAPTION_MOTION_PRESETS.highlight;
+const EXIT_PRESETS = CAPTION_MOTION_PRESETS.exit;
 
 const EASE_PRESETS = [
   "power1.out",
@@ -64,12 +29,6 @@ const EASE_PRESETS = [
   "elastic.out(1,0.3)",
   "bounce.out",
 ];
-
-// Animation edits currently mutate only the in-memory model: they are not
-// applied to the preview and not serialized by buildOverrides, so tuning them
-// would be editing blind. Controls stay visible (so the capability is
-// discoverable) but disabled until the apply/persist pipeline exists.
-const ANIMATION_PIPELINE_WIRED = false;
 
 // ---------------------------------------------------------------------------
 // Animation phase controls
@@ -127,6 +86,9 @@ function AnimationPhase({
     value,
     label: presetLabel(value, offLabel),
   }));
+  if (!presets.includes(preset))
+    presetChoices.push({ value: preset, label: `${preset} (${t("cap.unavailable")})` });
+  const tuningDisabled = disabled || preset === "none";
   const easeChoices: SelectChoice[] = EASE_PRESETS.map((value) => ({
     value,
     label: easeLabel(value),
@@ -149,7 +111,7 @@ function AnimationPhase({
           max={2}
           step={0.05}
           mixedLabel={mixed}
-          disabled={disabled}
+          disabled={tuningDisabled}
           format={seconds}
           onChange={(v) => onChange({ duration: v })}
         />
@@ -160,7 +122,7 @@ function AnimationPhase({
           max={0.5}
           step={0.01}
           mixedLabel={mixed}
-          disabled={disabled}
+          disabled={tuningDisabled}
           format={seconds}
           onChange={(v) => onChange({ stagger: v })}
         />
@@ -170,7 +132,7 @@ function AnimationPhase({
             label={`${label} ${t("cap.ease")}`}
             value={ease}
             options={easeChoices}
-            disabled={disabled}
+            disabled={tuningDisabled}
             onChange={(next) => onChange({ ease: next })}
           />
         </div>
@@ -182,11 +144,24 @@ function AnimationPhase({
             max={1}
             step={0.01}
             mixedLabel={mixed}
-            disabled={disabled}
+            disabled={tuningDisabled || preset === "fade" || preset === "color-change"}
             format={(v) => `${Math.round(v * 100)}%`}
             onChange={(v) => onChange({ intensity: v })}
           />
         )}
+        <SelectField
+          label={`${label} ${t("cap.direction")}`}
+          value={animation?.staggerDirection ?? "start"}
+          options={(["start", "end", "center"] as const).map((value) => ({
+            value,
+            label: t(`cap.direction.${value}`),
+          }))}
+          disabled={tuningDisabled}
+          onChange={(value) => {
+            if (value === "start" || value === "end" || value === "center")
+              onChange({ staggerDirection: value });
+          }}
+        />
       </div>
     </Section>
   );
@@ -225,14 +200,23 @@ export const CaptionAnimationPanel = memo(function CaptionAnimationPanel() {
 
   const resolvedGroupId = resolveAnimationGroupId(model, selectedGroupId, selectedSegmentIds);
   const group = resolvedGroupId ? model?.groups.get(resolvedGroupId) : undefined;
-  const animation = group?.animation;
+  const firstWord = model?.segments.get([...selectedSegmentIds][0]);
+  const animation = useMemo(
+    () =>
+      group ? { ...group.animation, ...(!selectedGroupId ? firstWord?.animation : {}) } : undefined,
+    [group, selectedGroupId, firstWord],
+  );
+  const ready = useCaptionStore((state) => state.animationReady);
+  const animationError = useCaptionStore((state) => state.animationError);
+  const updateSelectedAnimation = useCaptionStore((state) => state.updateSelectedAnimation);
 
   // All hooks must be called before any early return
   const handlePhaseChange = useCallback(
     (phase: keyof CaptionAnimationSet, update: Partial<CaptionAnimation>) => {
-      if (resolvedGroupId) updateGroupAnimation(resolvedGroupId, phase, update);
+      if (selectedGroupId) updateGroupAnimation(selectedGroupId, phase, update);
+      else updateSelectedAnimation(phase, update);
     },
-    [resolvedGroupId, updateGroupAnimation],
+    [selectedGroupId, updateGroupAnimation, updateSelectedAnimation],
   );
 
   const handleApplyToAll = useCallback(() => {
@@ -248,16 +232,16 @@ export const CaptionAnimationPanel = memo(function CaptionAnimationPanel() {
     );
   }
 
-  const gated = !ANIMATION_PIPELINE_WIRED;
+  const gated = !ready;
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {gated && (
+      {(gated || animationError) && (
         <p
           role="status"
           className="mx-4 mb-3 flex-shrink-0 rounded-sm bg-[var(--st-warn-bg)] px-3 py-2 text-xs font-medium text-[var(--st-warn-text)]"
         >
-          {t("cap.gated")}
+          {t(animationError ? "cap.animationUnsupported" : "cap.gated")}
         </p>
       )}
 
@@ -265,6 +249,7 @@ export const CaptionAnimationPanel = memo(function CaptionAnimationPanel() {
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
         <AnimationPhase
           label={t("cap.entrance")}
+          showIntensity
           presets={ENTRANCE_PRESETS}
           offLabel="cap.p.none"
           animation={animation.entrance}
@@ -284,6 +269,7 @@ export const CaptionAnimationPanel = memo(function CaptionAnimationPanel() {
 
         <AnimationPhase
           label={t("cap.exit")}
+          showIntensity
           presets={EXIT_PRESETS}
           offLabel="cap.p.none"
           animation={animation.exit}

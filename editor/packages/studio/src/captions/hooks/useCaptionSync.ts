@@ -65,6 +65,7 @@ export function useCaptionSync(projectId: string | null) {
       .then(() => target.file.write(content))
       .then(() => {
         if (!isCurrent(target)) return;
+        useCaptionStore.getState().setAnimationActive(true);
         if (editSeqRef.current === seqAtSave) pendingRef.current = false;
         useCaptionStore.getState().setSyncError(null);
       })
@@ -133,6 +134,7 @@ export function useCaptionSync(projectId: string | null) {
     const target = session();
     if (!model || !target) return;
     const seq = editSeqRef.current;
+    useCaptionStore.getState().setOverridesLoaded(false);
     try {
       const content = await target.file.read();
       if (!isCurrent(target)) return;
@@ -142,6 +144,7 @@ export function useCaptionSync(projectId: string | null) {
           throw new Error("Caption edits changed while loading");
         }
         const restored = applyCaptionOverrides(model, target.source, JSON.parse(content));
+        useCaptionStore.getState().setAnimationActive(!Array.isArray(JSON.parse(content)));
         suppressSaveRef.current = true;
         useCaptionStore.getState().setModel(restored);
         pendingRef.current = false;
@@ -151,6 +154,8 @@ export function useCaptionSync(projectId: string | null) {
         }
       }
       target.file.acceptRead();
+      if (model.animationEmbedded) useCaptionStore.getState().setAnimationActive(true);
+      useCaptionStore.getState().setOverridesLoaded(true);
       useCaptionStore.getState().setSyncError(null);
     } catch (error) {
       trackEvent("studio_caption_load_failed", { error: String(error) });

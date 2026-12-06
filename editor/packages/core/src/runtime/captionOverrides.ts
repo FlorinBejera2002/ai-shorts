@@ -12,10 +12,17 @@
 
 import { isHtmlElement } from "./domRealm";
 import { parseCaptionOverrideDocument, type CaptionWordOverride } from "../captionOverrideDocument";
+import { applyCaptionMotion, type CaptionMotionWindow } from "../captionMotionRuntime";
 
 function parseCaptionOverridePayload(value: unknown): CaptionWordOverride[] {
   const parsed = parseCaptionOverrideDocument(value);
   return Array.isArray(parsed) ? parsed : parsed.words;
+}
+
+function applySavedMotion(value: unknown): void {
+  const parsed = parseCaptionOverrideDocument(value);
+  if (!Array.isArray(parsed))
+    applyCaptionMotion(document, window as unknown as CaptionMotionWindow, parsed);
 }
 
 interface GsapTween {
@@ -88,14 +95,14 @@ function getOrCreateCaptionWrapper(el: HTMLElement): HTMLElement {
   return wrapper;
 }
 
-export function applyCaptionOverrides(): void {
+export function applyCaptionOverrides(): Promise<void> {
   const gsap = (window as unknown as { gsap?: GsapStatic }).gsap;
-  if (!gsap) return;
+  if (!gsap) return Promise.resolve();
 
   // Only fetch overrides if the composition has caption groups
-  if (document.querySelectorAll(".caption-group").length === 0) return;
+  if (document.querySelectorAll(".caption-group").length === 0) return Promise.resolve();
 
-  fetch("caption-overrides.json")
+  return fetch("caption-overrides.json", { signal: AbortSignal.timeout(10_000) })
     .then((r) => {
       if (!r.ok) return null;
       return r.json();
@@ -103,7 +110,6 @@ export function applyCaptionOverrides(): void {
     .then((data: unknown) => {
       if (data === null) return;
       const overrides = parseCaptionOverridePayload(data);
-      if (overrides.length === 0) return;
 
       // Build word element index for wordIndex fallback
       const wordEls = getCaptionWordElements();
@@ -183,6 +189,7 @@ export function applyCaptionOverrides(): void {
           gsap.set(wrapper, transformProps);
         }
       }
+      applySavedMotion(data);
     })
     .catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);

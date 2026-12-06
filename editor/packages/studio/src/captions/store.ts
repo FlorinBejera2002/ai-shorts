@@ -23,6 +23,17 @@ interface CaptionState {
   sourceFilePath: string | null;
   /** Load/save failure surfaced to the user (null = healthy). */
   syncError: string | null;
+  overridesLoaded: boolean;
+  animationReady: boolean;
+  animationActive: boolean;
+  animationError: boolean;
+  setAnimationPreview: (ready: boolean, error: boolean) => void;
+  setOverridesLoaded: (loaded: boolean) => void;
+  setAnimationActive: (active: boolean) => void;
+  updateSelectedAnimation: (
+    phase: keyof CaptionAnimationSet,
+    update: Partial<CaptionAnimation>,
+  ) => void;
   /** Registered by useCaptionSync so error banners can retry the save. */
   retrySave: (() => void) | null;
 
@@ -78,6 +89,10 @@ const initialState = {
   selectedGroupId: null,
   sourceFilePath: null,
   syncError: null,
+  overridesLoaded: false,
+  animationReady: false,
+  animationActive: false,
+  animationError: false,
   retrySave: null,
   past: [] as CaptionModel[],
   future: [] as CaptionModel[],
@@ -117,6 +132,37 @@ export const useCaptionStore = create<CaptionState>((set, get) => ({
   setModel: (model) => set({ model }),
   setSourceFilePath: (path) => set({ sourceFilePath: path }),
   setSyncError: (error) => set({ syncError: error }),
+  setOverridesLoaded: (overridesLoaded) => set({ overridesLoaded }),
+  setAnimationActive: (animationActive) => set({ animationActive }),
+  setAnimationPreview: (animationReady, animationError) => set({ animationReady, animationError }),
+  updateSelectedAnimation: (phase, update) =>
+    set((state) => {
+      if (!state.model || state.selectedSegmentIds.size === 0) return {};
+      const segments = new Map(state.model.segments);
+      for (const group of state.model.groups.values()) {
+        for (const id of group.segmentIds) {
+          if (!state.selectedSegmentIds.has(id)) continue;
+          const segment = segments.get(id);
+          if (!segment) continue;
+          const current =
+            segment.animation[phase] ??
+            group.animation[phase] ??
+            state.model.defaultAnimation.entrance;
+          segments.set(id, {
+            ...segment,
+            animation: { ...segment.animation, [phase]: { ...current, ...update } },
+          });
+        }
+      }
+      return {
+        ...pushHistory(
+          state,
+          `selected-animation:${phase}:${[...state.selectedSegmentIds].join(",")}`,
+        ),
+        animationActive: true,
+        model: { ...state.model, segments },
+      };
+    }),
   setRetrySave: (fn) => set({ retrySave: fn }),
 
   // Undo/redo
@@ -260,6 +306,7 @@ export const useCaptionStore = create<CaptionState>((set, get) => ({
       });
       return {
         ...pushHistory(state, `group-anim:${groupId}:${phase}`),
+        animationActive: true,
         model: { ...state.model, groups },
       };
     }),
@@ -358,9 +405,13 @@ export const useCaptionStore = create<CaptionState>((set, get) => ({
       for (const [id, group] of groups) {
         groups.set(id, { ...group, animation });
       }
+      const segments = new Map(
+        [...state.model.segments].map(([id, segment]) => [id, { ...segment, animation: {} }]),
+      );
       return {
         ...pushHistory(state, "apply-anim-all"),
-        model: { ...state.model, groups },
+        animationActive: true,
+        model: { ...state.model, groups, segments, defaultAnimation: animation },
       };
     }),
 

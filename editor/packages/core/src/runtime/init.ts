@@ -755,6 +755,12 @@ export function initSandboxRuntimeModular(): void {
   });
 
   const isTimedElementVisibleAt = (rawNode: HTMLElement, currentTime: number): boolean => {
+    // Managed captions use the phrase window; word timing drives highlights, not layout removal.
+    const captionGroup =
+      rawNode.matches(".word") && rawNode.querySelector(":scope > [data-caption-motion]")
+        ? rawNode.closest<HTMLElement>(".caption-group")
+        : null;
+    if (captionGroup) return isTimedElementVisibleAt(captionGroup, currentTime);
     const tag = rawNode.tagName.toLowerCase();
     if (tag === "script" || tag === "style" || tag === "link" || tag === "meta") {
       return false;
@@ -820,6 +826,7 @@ export function initSandboxRuntimeModular(): void {
     }
   }
   let externalCompositionsReady = !hasExternalCompositions && !hasInlineTemplateCompositions;
+  let captionOverridesReady = !document.querySelector(".caption-group");
 
   const getTimelineDurationSeconds = (timeline: RuntimeTimelineLike | null): number | null => {
     if (!timeline || typeof timeline.duration !== "function") return null;
@@ -2836,11 +2843,13 @@ export function initSandboxRuntimeModular(): void {
     };
     void loadExternalCompositions(compositionLoaderParams)
       .then(() => loadInlineTemplateCompositions(compositionLoaderParams))
-      .finally(() => {
+      .finally(async () => {
+        captionOverridesReady = false;
         externalCompositionsReady = true;
         bindMediaMetadataListeners();
         installAssetFailureDiagnostics();
-        applyCaptionOverrides();
+        await applyCaptionOverrides();
+        captionOverridesReady = true;
         // Runtime-loaded sub-compositions (and their per-instance scoped
         // values) don't exist at the init-time binding pass — re-apply so
         // data-var-* / --{id} bindings inside them resolve. Idempotent.
@@ -2849,7 +2858,13 @@ export function initSandboxRuntimeModular(): void {
       });
   } else {
     // No external/inline compositions to load — apply caption overrides immediately
-    applyCaptionOverrides();
+    const pendingCaptions = applyCaptionOverrides();
+    if (!captionOverridesReady) {
+      void pendingCaptions.finally(() => {
+        captionOverridesReady = true;
+        maybePublishRenderReady();
+      });
+    }
   }
 
   const picker = createPickerModule({
@@ -3167,7 +3182,7 @@ export function initSandboxRuntimeModular(): void {
   });
 
   maybePublishRenderReady = () => {
-    if (!externalCompositionsReady) {
+    if (!externalCompositionsReady || !captionOverridesReady) {
       window.__renderReady = false;
       return;
     }
@@ -3269,10 +3284,8 @@ export function initSandboxRuntimeModular(): void {
   // in the registry, not GSAP child tweens). Matches the naming convention in
   // player.ts:32 (forEachSiblingTimeline) and player.ts:89 (activateSiblingTimelines).
   //
-  // Unlike the player's seek path which re-pauses siblings after seeking,
-  // render-seek is one-frame-at-a-time with no transport tick between frames,
-  // so the residual unpaused state is harmless — the next call re-activates
-  // idempotently.
+  // Activate before root propagation; explicit source-clock seeks below pause
+  // each child again so a later browser tick cannot advance the captured frame.
   const activateSiblingTimelines = (masterTimeline: RuntimeTimelineLike) => {
     const timelines = (window.__timelines ?? {}) as Record<string, RuntimeTimelineLike | undefined>;
     for (const tl of Object.values(timelines)) {
@@ -3407,9 +3420,8 @@ export function initSandboxRuntimeModular(): void {
       // explicit source-time contract.
     }
     seekStandaloneRegisteredTimelines(t, opts);
-    if (tl && opts?.activateChildren) {
-      activateSiblingTimelines(tl);
-    }
+    // Keep children paused at their explicit source time. Replaying them here
+    // lets the next browser tick overwrite the selected frame with parent time.
     for (const adapter of state.deterministicAdapters) {
       if (adapter.name === "gsap" && tl) continue;
       try {

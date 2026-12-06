@@ -88,6 +88,12 @@
       "import": "./src/captionOverrideDocument.ts",
       "types": "./src/captionOverrideDocument.ts"
     },
+    "./caption-motion": {
+      "bun": "./src/captionMotionRuntime.ts",
+      "node": "./dist/captionMotionRuntime.js",
+      "import": "./src/captionMotionRuntime.ts",
+      "types": "./src/captionMotionRuntime.ts"
+    },
     "./compiler/composition-scoping": {
       "bun": "./src/compiler/compositionScoping.ts",
       "node": "./dist/compiler/compositionScoping.js",
@@ -469,6 +475,10 @@
       "./caption-overrides": {
         "import": "./dist/captionOverrideDocument.js",
         "types": "./dist/captionOverrideDocument.d.ts"
+      },
+      "./caption-motion": {
+        "import": "./dist/captionMotionRuntime.js",
+        "types": "./dist/captionMotionRuntime.d.ts"
       },
       "./compiler/composition-scoping": {
         "import": "./dist/compiler/compositionScoping.js",

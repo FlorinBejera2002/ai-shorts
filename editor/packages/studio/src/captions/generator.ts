@@ -1,5 +1,6 @@
 // Caption HTML Generator
 // Serializes a CaptionModel into a complete captions.html HyperFrames composition.
+import { captionMotionSource } from "./generatorMotion";
 
 import type {
   CaptionModel,
@@ -305,9 +306,7 @@ function generateJs(model: CaptionModel): string {
     const wordLines: string[] = groupSegments.map((seg) => {
       const escaped = JSON.stringify(seg.text).replace(/</g, "\\u003c");
       const segVar = `w_${seg.id.replace(/[^a-zA-Z0-9_]/g, "_")}`;
-      const idLine = seg.wordId
-        ? `\n  ${segVar}.id = ${JSON.stringify(seg.wordId).replace(/</g, "\\u003c")};`
-        : "";
+      const idLine = `\n  ${segVar}.id = ${JSON.stringify(seg.wordId ?? seg.id).replace(/</g, "\\u003c")};`;
       return (
         `  const ${segVar} = document.createElement('span');` +
         `\n  ${segVar}.className = 'word clip';` +
@@ -315,6 +314,8 @@ function generateJs(model: CaptionModel): string {
         `\n  ${segVar}.textContent = ${escaped};` +
         `\n  ${segVar}.dataset.start = '${seg.start}';` +
         `\n  ${segVar}.dataset.end = '${seg.end}';` +
+        `\n  ${segVar}.dataset.captionActiveColor = ${JSON.stringify(seg.style.activeColor ?? group.style.activeColor).replace(/</g, "\\u003c")};` +
+        `\n  ${segVar}.dataset.captionDimColor = ${JSON.stringify(seg.style.dimColor ?? group.style.dimColor).replace(/</g, "\\u003c")};` +
         `\n  groupEl_${groupVar}.appendChild(${segVar});`
       );
     });
@@ -342,16 +343,13 @@ function generateJs(model: CaptionModel): string {
     const block = [
       `// Group: ${groupId}`,
       `const ${groupVarName} = document.createElement('div');`,
+      `${groupVarName}.id = ${JSON.stringify(groupId).replace(/</g, "\\u003c")};`,
       `${groupVarName}.className = 'caption-group clip ${className}';`,
       `${groupVarName}.dataset.start = '${groupStart}';`,
       `${groupVarName}.dataset.end = '${groupEnd}';`,
       `container.appendChild(${groupVarName});`,
       wordLines.join("\n"),
       positionLines,
-      `// Entrance: fade in at group start`,
-      `tl.to(${groupVarName}, { opacity: 1, duration: 0.2, ease: 'power2.out' }, ${groupStart});`,
-      `// Exit: fade out at group end`,
-      `tl.to(${groupVarName}, { opacity: 0, duration: 0.2, ease: 'power2.in' }, ${groupEnd} - 0.2);`,
     ].join("\n");
 
     groupBlocks.push(block);
@@ -366,6 +364,7 @@ function generateJs(model: CaptionModel): string {
   const tl = gsap.timeline({ paused: true });
 
   ${groupBlocks.join("\n\n  ")}
+  ${captionMotionSource(model)}
 
   if (!window.__timelines) window.__timelines = {};
   window.__timelines["captions"] = tl;

@@ -136,6 +136,7 @@ export interface CaptionModel {
   groups: Map<string, CaptionGroup>;
   groupOrder: string[]; // ordered group ids
   defaultAnimation: CaptionAnimationSet;
+  animationEmbedded?: boolean;
 }
 
 // ---------------------------------------------------------------------------

@@ -18,6 +18,12 @@ const SAMPLE_TRANSCRIPT: TranscriptWord[] = [
   { text: "percent", start: 2.4, end: 2.7 },
 ];
 
+function readMotionPlan(html: string): unknown {
+  const serialized = html.match(/const motionSteps = (.*);/);
+  if (!serialized) throw new Error("Missing shared motion plan");
+  return JSON.parse(serialized[1]);
+}
+
 function buildTestModel(wordsPerGroup = 5) {
   return buildCaptionModel(SAMPLE_TRANSCRIPT, {
     width: 1920,
@@ -55,7 +61,7 @@ describe("generateCaptionHtml", () => {
     expect(transcript).not.toBeNull();
     expect(JSON.parse(transcript![1])).toEqual([{ text, id, start: 0, end: 1 }]);
     const wordText = script.match(/\.textContent = (.*);/);
-    const wordId = script.match(/\.id = (.*);/);
+    const wordId = script.match(/w_[^\s]+\.id = (.*);/);
     expect(JSON.parse(wordText![1])).toBe(text);
     expect(JSON.parse(wordId![1])).toBe(id);
     window.close();
@@ -215,20 +221,35 @@ describe("generateCaptionHtml", () => {
     it("includes entrance tween with opacity: 1 for each group", () => {
       const model = buildTestModel();
       const html = generateCaptionHtml(model);
-      expect(html).toContain("opacity: 1");
+      expect(readMotionPlan(html)).toContainEqual({
+        id: "group-0",
+        layer: "group",
+        at: 0.1,
+        to: { opacity: 1 },
+      });
     });
 
     it("includes exit tween with opacity: 0 for each group", () => {
       const model = buildTestModel();
       const html = generateCaptionHtml(model);
-      expect(html).toContain("opacity: 0");
+      expect(readMotionPlan(html)).toContainEqual({
+        id: "group-0",
+        layer: "group",
+        at: 1.8,
+        to: { opacity: 0 },
+      });
     });
 
     it("uses group start time as position for entrance tween", () => {
       const model = buildTestModel();
       const html = generateCaptionHtml(model);
       // First group starts at 0.1 (first word start)
-      expect(html).toContain(", 0.1)");
+      expect(readMotionPlan(html)).toContainEqual({
+        id: "group-0",
+        layer: "group",
+        at: 0.1,
+        to: { opacity: 1 },
+      });
     });
 
     it("creates caption-group div elements with class='clip'", () => {

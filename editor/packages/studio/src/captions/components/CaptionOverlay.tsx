@@ -2,6 +2,7 @@ import { memo, useState, useCallback, useRef } from "react";
 import { useCaptionStore } from "../store";
 import { usePlayerStore } from "../../player";
 import { useMountEffect } from "../../hooks/useMountEffect";
+import { useCaptionMotionPreview } from "../hooks/useCaptionMotionPreview";
 import { shouldHandleCaptionNudgeKey, isEditableEventTarget } from "../keyboard";
 import {
   readWordBoxes,
@@ -31,6 +32,7 @@ function syncToStore(segmentId: string, el: HTMLElement, iframeWin: Window) {
 }
 
 export const CaptionOverlay = memo(function CaptionOverlay({ iframeRef }: CaptionOverlayProps) {
+  useCaptionMotionPreview(iframeRef);
   const isEditMode = useCaptionStore((s) => s.isEditMode);
   const model = useCaptionStore((s) => s.model);
   const selectedSegmentIds = useCaptionStore((s) => s.selectedSegmentIds);

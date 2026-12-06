@@ -106,6 +106,12 @@ export function projectSourceCompositionWindows(doc: Document): void {
         authored.set(child, timing);
       }
       timing = consumeAuthoredTimingUpdate(child, timing);
+      // Motion timelines keep source time while visibility uses the projected window.
+      // DOM metadata also survives calls from Studio's separate runtime bundle.
+      if (child.matches(".caption-group, .word") && child.closest(".caption-group")) {
+        setAttribute(child, "data-caption-source-start", String(timing.start));
+        setAttribute(child, "data-caption-source-end", String(timing.start + timing.duration));
+      }
       const window = child.hasAttribute("data-cut-boundary")
         ? {
             start: 0,

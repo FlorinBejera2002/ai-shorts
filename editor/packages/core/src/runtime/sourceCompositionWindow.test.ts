@@ -8,6 +8,29 @@ import { parseAutomation, sampleAutomationLane } from "../audioAutomation";
 import { SOURCE_WINDOW_TIMING_UPDATE_ATTR } from "../mediaTiming";
 
 describe("source composition windows", () => {
+  it("preserves caption source times through repeated trims while clipping visibility", () => {
+    const doc = new DOMParser().parseFromString(
+      `<div id="host" data-source-window data-start="0" data-duration="1.7" data-playback-start="1">
+        <div id="group" class="caption-group" data-start=".3" data-end="1.8">
+          <span id="before" class="word" data-start=".3" data-end=".7">Before</span>
+          <span id="inside" class="word" data-start="1" data-end="1.2">Inside</span>
+        </div></div>`,
+      "text/html",
+    );
+    projectSourceCompositionWindows(doc);
+    projectSourceCompositionWindows(doc);
+    const group = doc.getElementById("group")!;
+    expect(group.getAttribute("data-start")).toBe("0");
+    expect(group.getAttribute("data-caption-source-start")).toBe("0.3");
+    expect(group.getAttribute("data-caption-source-end")).toBe("1.8");
+    expect(doc.getElementById("before")!.hasAttribute("data-hidden")).toBe(true);
+    expect(doc.getElementById("inside")!.getAttribute("data-caption-source-start")).toBe("1");
+    doc.getElementById("host")!.setAttribute("data-playback-start", "0");
+    projectSourceCompositionWindows(doc);
+    expect(group.getAttribute("data-start")).toBe("0.3");
+    expect(group.getAttribute("data-caption-source-end")).toBe("1.8");
+    expect(doc.getElementById("before")!.hasAttribute("data-hidden")).toBe(false);
+  });
   it("marks projector timing locks separately from authored locks", () => {
     const doc = new DOMParser().parseFromString(
       '<div data-source-window data-start="0" data-duration="2"><video id="normal" data-start="0" data-duration="8"></video><video id="locked" data-start="0" data-duration="8" data-timeline-locked></video></div>',

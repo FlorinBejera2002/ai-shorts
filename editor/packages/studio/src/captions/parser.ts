@@ -1,6 +1,7 @@
 // Caption Parser — Extract Transcript & Build Caption Model
 // Parses a caption composition's JavaScript source to extract the transcript word array,
 // and builds a CaptionModel from a TranscriptWord array.
+import { applyCaptionOverrides } from "./overrides";
 
 import {
   CaptionModel,
@@ -301,6 +302,16 @@ export function parseCaptionComposition(
     }
   }
 
+  const embedded = source.match(/const CAPTION_ANIMATION = (.+);/);
+  if (embedded) {
+    const restored = applyCaptionOverrides(model, "embedded", {
+      version: 1,
+      source: "embedded",
+      words: [],
+      animation: JSON.parse(embedded[1]),
+    });
+    return { ...restored, animationEmbedded: true };
+  }
   return model;
 }
 
