@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/audiocleanup"
 	"sneepcut/backend-go/internal/processing"
 	"sneepcut/backend-go/internal/studiocomposition"
@@ -18,6 +19,7 @@ type orderedSegment struct {
 }
 
 func (w *Worker) edit(parent context.Context, e *Edit) (err error) {
+	parent = aicost.WithAttribution(parent, aicost.Attribution{UserID: e.UserID, JobID: e.JobID, ClipID: e.ClipID, OperationID: e.ID, Workflow: "clip_edit"})
 	ctx, cancel := context.WithTimeout(parent, 55*time.Minute)
 	defer cancel()
 	done := make(chan struct{})

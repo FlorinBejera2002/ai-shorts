@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/story"
 	"sneepcut/backend-go/internal/studiocomposition"
 	"time"
@@ -62,6 +63,7 @@ func (r *Runner) execute(ctx context.Context, e *execution) (runErr, finishErr e
 	}
 	work, cancel := context.WithTimeout(ctx, r.Repo.limits.Timeout)
 	defer cancel()
+	work = aicost.WithAttribution(work, aicost.Attribution{UserID: e.UserID, JobID: e.ID, OperationID: e.RequestID, Workflow: "story"})
 	work = story.WithAIBudget(work, e.reserveAI)
 	done := make(chan struct{})
 	defer close(done)

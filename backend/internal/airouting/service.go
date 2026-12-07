@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/aiprovider"
 	"sneepcut/backend-go/internal/gemini"
 	"sneepcut/backend-go/internal/openrouter"
@@ -20,6 +21,12 @@ type Service struct {
 	catalog  Catalog
 	defaults map[aiprovider.Task]Route
 	native   NativeOptions
+	ledger   *aicost.Ledger
+}
+
+func (s *Service) WithCostLedger(ledger *aicost.Ledger) *Service {
+	s.ledger = ledger
+	return s
 }
 
 func NewService(store Store, options Options, catalog Catalog) *Service {
@@ -70,11 +77,16 @@ func (s *Service) ForTask(ctx context.Context, task aiprovider.Task) (aiprovider
 	if err != nil {
 		return nil, err
 	}
+	target := aicost.Target{Provider: route.Provider, Model: route.Model, Task: string(task)}
 	switch route.Provider {
 	case "openrouter":
-		return openrouter.New(s.options.OpenRouterKey, route.Model, s.options.AppURL), nil
+		client := openrouter.New(s.options.OpenRouterKey, route.Model, s.options.AppURL)
+		client.HTTP = s.ledger.Wrap(client.HTTP, target)
+		return client, nil
 	case "gemini":
-		return gemini.New(s.options.GeminiKey, route.Model), nil
+		client := gemini.New(s.options.GeminiKey, route.Model)
+		client.HTTP = s.ledger.Wrap(client.HTTP, target)
+		return client, nil
 	default:
 		return nil, ErrInvalidConfiguration
 	}

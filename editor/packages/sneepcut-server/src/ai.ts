@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { beginStudioCost } from "./ai-cost";
 import { AiUnavailable, readCentralAiRoute } from "./ai-routing";
 
 const MAX_HTML = 500_000;
@@ -137,7 +138,7 @@ function parseProviderContent(content: string): unknown {
   return JSON.parse(fenced?.[1] ?? text);
 }
 
-async function generateWithConfiguredProvider(input: AiInput): Promise<unknown> {
+async function generateWithConfiguredProvider(input: AiInput, userId: string, projectId: string): Promise<unknown> {
   const provider = await resolveProvider(input.signal);
   let endpoint: URL;
   try {
@@ -155,23 +156,31 @@ async function generateWithConfiguredProvider(input: AiInput): Promise<unknown> 
     const referer = process.env.SNEEPCUT_APP_ORIGIN;
     if (referer) headers["HTTP-Referer"] = referer;
   }
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers,
-    redirect: "error",
-    signal: input.signal,
-    body: JSON.stringify({
-      model: provider.model,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: JSON.stringify({ message: input.message, document: input.html }) },
-      ],
-      // Existing compatible endpoints use JSON mode; OpenRouter supports models without it.
-      response_format: provider.openRouter ? undefined : { type: "json_object" },
-    }),
-  });
-  if (!response.ok) throw new Error("Provider request failed");
-  const data: unknown = await response.json();
+  const finishCost = await beginStudioCost(provider.openRouter ? "openrouter" : "gemini", provider.model, userId, projectId, input.signal);
+  let response: Response | undefined;
+  let data: unknown;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      redirect: "error",
+      signal: input.signal,
+      body: JSON.stringify({
+        model: provider.model,
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          { role: "user", content: JSON.stringify({ message: input.message, document: input.html }) },
+        ],
+        // Existing compatible endpoints use JSON mode; OpenRouter supports models without it.
+        response_format: provider.openRouter ? undefined : { type: "json_object" },
+        usage: provider.openRouter ? { include: true } : undefined,
+      }),
+    });
+    if (!response.ok) throw new Error("Provider request failed");
+    data = await response.json();
+  } finally {
+    await finishCost?.(response, data);
+  }
   if (!isRecord(data) || !Array.isArray(data.choices)) throw new Error("Invalid provider response");
   const choice: unknown = data.choices[0];
   if (
@@ -216,7 +225,7 @@ export function createAiRoutes(options: AiRoutesOptions): Hono {
     if (!validInput(input)) return c.json({ error: "Invalid assistant request" }, 400);
     try {
       const result = await propose(
-        options.generate ?? generateWithConfiguredProvider,
+        options.generate ?? ((input) => generateWithConfiguredProvider(input, options.userId, c.req.param("id"))),
         input.message,
         input.html,
       );

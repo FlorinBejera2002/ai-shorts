@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/airouting"
 	"sneepcut/backend-go/internal/config"
 	"sneepcut/backend-go/internal/data"
@@ -68,7 +69,7 @@ func run(logger *slog.Logger, capture *errorlog.Capture) error {
 	if err != nil {
 		return err
 	}
-	ai := airouting.NewService(airouting.NewStore(db), airouting.Options{Provider: app.AIProvider, GeminiKey: app.GeminiKey, OpenRouterKey: app.OpenRouterKey, AppURL: app.AppURL, StudioConfigured: len(app.StudioAgentSecret) >= 32}, nil)
+	ai := airouting.NewService(airouting.NewStore(db), airouting.Options{Provider: app.AIProvider, GeminiKey: app.GeminiKey, OpenRouterKey: app.OpenRouterKey, AppURL: app.AppURL, StudioConfigured: len(app.StudioAgentSecret) >= 32}, nil).WithCostLedger(aicost.New(db))
 	cfg, err := processing.ConfigFromEnv(os.Getenv)
 	if err != nil {
 		return err

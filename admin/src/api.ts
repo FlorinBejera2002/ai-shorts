@@ -28,6 +28,12 @@ class ApiError extends Error {
   }
 }
 
+export class AdminAccessError extends ApiError {
+  constructor() {
+    super(403, 'Contul nu are acces la consola administrativă')
+  }
+}
+
 class AdminApi {
   private token: string | null = null
 
@@ -80,7 +86,7 @@ class AdminApi {
   private assertAdmin(user: SessionUser) {
     if (user.access_role !== 'admin') {
       void this.publicRequest('/v1/auth/logout', { method: 'POST' })
-      throw new ApiError(403, 'Contul nu are acces la consola administrativă')
+      throw new AdminAccessError()
     }
   }
 

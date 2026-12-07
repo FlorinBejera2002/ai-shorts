@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/story"
 )
 
@@ -49,6 +50,7 @@ type prewarmRun struct {
 
 type prewarmSource struct {
 	project string
+	userID  string
 	options story.Options
 	asset   story.Asset
 }
@@ -107,6 +109,7 @@ func (p *Prewarmer) Yield(project string) {
 }
 
 func (p *Prewarmer) prewarm(parent context.Context, source prewarmSource, key string) error {
+	parent = aicost.WithAttribution(parent, aicost.Attribution{UserID: source.userID, JobID: source.project, OperationID: source.asset.ID, Workflow: "story"})
 	ctx, cancel := context.WithCancel(parent)
 	run := &prewarmRun{project: source.project, cancel: cancel, done: make(chan struct{})}
 	p.mu.Lock()
@@ -213,7 +216,7 @@ var errProjectGone = errors.New("story project no longer exists")
 // prewarmCandidates lists the video sources of recently edited drafts, newest
 // project first, excluding accounts that are being deleted.
 func (r *Repository) prewarmCandidates(ctx context.Context) ([]prewarmSource, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT p.id,p.options,a.asset FROM story_projects p JOIN story_assets a ON a.project_id=p.id
+	rows, err := r.db.QueryContext(ctx, `SELECT p.id,p.user_id,p.options,a.asset FROM story_projects p JOIN story_assets a ON a.project_id=p.id
 		WHERE p.status='draft' AND p.lease_token IS NULL AND p.updated_at>now()-interval '12 hours'
 		AND coalesce(a.asset->>'kind','') IN ('','video')
 		AND NOT EXISTS(SELECT 1 FROM account_deletion_requests d WHERE d.user_id=p.user_id)
@@ -226,7 +229,7 @@ func (r *Repository) prewarmCandidates(ctx context.Context) ([]prewarmSource, er
 	for rows.Next() {
 		var source prewarmSource
 		var options, asset []byte
-		if err = rows.Scan(&source.project, &options, &asset); err != nil {
+		if err = rows.Scan(&source.project, &source.userID, &options, &asset); err != nil {
 			return nil, err
 		}
 		if json.Unmarshal(options, &source.options) != nil || json.Unmarshal(asset, &source.asset) != nil {

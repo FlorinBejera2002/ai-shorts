@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/entitlements"
 )
 
@@ -52,7 +53,8 @@ func (h *Handler) require(next http.HandlerFunc, member, recent, allowDeletion b
 			h.write(w, http.StatusForbidden, map[string]any{"error": "reauthentication_required", "message": "Sign in again to continue"})
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, principal)))
+		ctx := aicost.WithAttribution(r.Context(), aicost.Attribution{UserID: principal.User.ID})
+		next.ServeHTTP(w, r.WithContext(context.WithValue(ctx, principalKey{}, principal)))
 	}))
 }
 

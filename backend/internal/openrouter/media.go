@@ -45,6 +45,7 @@ func (c *Client) ReviewMedia(ctx context.Context, prompt string, media []aiprovi
 	body := map[string]any{
 		"model": c.Model, "max_tokens": maxMediaOutputTokens, "temperature": 0, "messages": []any{map[string]any{"role": "user", "content": parts}},
 		"provider": map[string]any{"data_collection": "deny"},
+		"usage":    map[string]bool{"include": true},
 	}
 	if aiprovider.BriefThinking(ctx) {
 		body["reasoning"] = map[string]any{"effort": "low"}

@@ -13,6 +13,7 @@ import (
 
 	"sneepcut/backend-go/internal/account"
 	"sneepcut/backend-go/internal/admin"
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/airouting"
 	"sneepcut/backend-go/internal/assistant"
 	"sneepcut/backend-go/internal/audiocleanup"
@@ -147,7 +148,8 @@ func buildApplication(db *sql.DB, cfg config.Config, a config.Application, logge
 	if a.StripeExpectedAccountID != "" {
 		billingConfiguration.ExpectedAccountID = &a.StripeExpectedAccountID
 	}
-	generator := configuredGenerator(db, a)
+	costLedger := aicost.New(db)
+	generator := configuredGenerator(db, a).WithCostLedger(costLedger)
 	storyLimits, err := story.LimitsFromEnv(os.Getenv)
 	if err != nil {
 		cleanup()
@@ -217,6 +219,6 @@ func buildApplication(db *sql.DB, cfg config.Config, a config.Application, logge
 			httpx.JSON(w, status, map[string]any{"ready": status == 200, "database": database, "schema": schema, "redis": redisReady})
 		})
 	}
-	handler := httpapi.New(logger, cfg.Environment, version, auth.Register, audiocleanup.Registration(auth), admin.New(db, auth).WithAIRouting(generator).WithBillingConfiguration(billingConfiguration).WithFeedbackImages(mediaService).Register, media.NewHandler(mediaService, auth).Register, music.NewHandler(music.NewCatalog(), auth).Register, jobHandler.Register, storyHandler.Register, projects.New(db, auth, mediaService).Register, clipHandler.Register, brand.New(db, auth, mediaService).Register, calendarHandler.Register, billingService.Register, account.New(db, auth, mediaService, billingService, account.Config{MFA: accounts}).Register, dashboard.New(db, auth, clipHandler).Register, scripts.NewWithDB(db, auth, generator).Register, assistant.New(db, auth, generator).Register, agentHandler.Register, publishingHandler.Register, importHandler.Register, youtubeChannelHandler.Register, feedback.New(db, auth, mediaService).Register, generator.StudioRegistration(a.StudioAgentSecret), readiness, clientErrors)
+	handler := httpapi.New(logger, cfg.Environment, version, auth.Register, audiocleanup.Registration(auth), admin.New(db, auth).WithAIRouting(generator).WithAICost(costLedger, a.OpenRouterKey).WithBillingConfiguration(billingConfiguration).WithFeedbackImages(mediaService).Register, media.NewHandler(mediaService, auth).Register, music.NewHandler(music.NewCatalog(), auth).Register, jobHandler.Register, storyHandler.Register, projects.New(db, auth, mediaService).Register, clipHandler.Register, brand.New(db, auth, mediaService).Register, calendarHandler.Register, billingService.Register, account.New(db, auth, mediaService, billingService, account.Config{MFA: accounts}).Register, dashboard.New(db, auth, clipHandler).Register, scripts.NewWithDB(db, auth, generator).Register, assistant.New(db, auth, generator).Register, agentHandler.Register, publishingHandler.Register, importHandler.Register, youtubeChannelHandler.Register, feedback.New(db, auth, mediaService).Register, generator.StudioRegistration(a.StudioAgentSecret), costLedger.StudioRegistration(a.StudioAgentSecret), readiness, clientErrors)
 	return httpapi.Policy(auth.Policy(recorder.Middleware(handler)), httpapi.PolicyConfig{AllowedHosts: a.AllowedHosts}), cleanup, nil
 }

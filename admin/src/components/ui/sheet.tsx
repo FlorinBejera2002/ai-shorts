@@ -4,12 +4,12 @@ import type * as React from 'react'
 import { cn } from '../../lib/utils'
 
 export function Sheet(props: React.ComponentProps<typeof Primitive.Root>) { return <Primitive.Root {...props} /> }
-export function SheetContent({ className, children, ...props }: React.ComponentProps<typeof Primitive.Content>) {
+export function SheetContent({ className, children, closeDisabled, ...props }: React.ComponentProps<typeof Primitive.Content> & { closeDisabled?: boolean }) {
   return <Primitive.Portal>
     <Primitive.Overlay data-slot="sheet-overlay" className="fixed inset-0 z-50 bg-[var(--overlay)]" />
     <Primitive.Content data-slot="sheet-content" className={cn('fixed inset-y-0 right-0 z-50 w-full max-w-[480px] overflow-y-auto rounded-l-[var(--dialog-radius)] bg-card p-8 text-foreground shadow-[var(--dialog-shadow)] outline-none max-sm:rounded-none max-sm:p-5', className)} {...props}>
       {children}
-      <Primitive.Close data-slot="sheet-close" className="absolute right-6 top-6 inline-flex size-10 items-center justify-center rounded-full text-[var(--secondary-text)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label="Închide"><X className="size-4" /></Primitive.Close>
+      <Primitive.Close data-slot="sheet-close" disabled={closeDisabled} className="absolute right-6 top-6 inline-flex size-10 items-center justify-center rounded-full text-[var(--secondary-text)] shadow-[inset_0_0_0_1px_var(--border-strong)] enabled:hover:bg-muted enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50" aria-label="Închide"><X className="size-4" /></Primitive.Close>
     </Primitive.Content>
   </Primitive.Portal>
 }

@@ -368,6 +368,16 @@ function providerProposal() {
   return Response.json({ choices: [{ message: { content: JSON.stringify(proposal) } }] });
 }
 
+const costAttempt = "10000000-0000-0000-0000-000000000001";
+
+function costStarted() {
+  return Response.json({ id: costAttempt }, { status: 201 });
+}
+
+function costFinished() {
+  return new Response(null, { status: 204 });
+}
+
 it("fetches the current central route for every proposal and ignores standalone overrides", async () => {
   configureCentralRouting();
   process.env.SNEEPCUT_AI_BASE_URL = "https://standalone.invalid/v1";
@@ -375,17 +385,25 @@ it("fetches the current central route for every proposal and ignores standalone 
   process.env.SNEEPCUT_AI_API_KEY = "standalone-private-key";
   const provider = spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ provider: "openrouter", model: "anthropic/first" }))
-    .mockResolvedValueOnce(providerProposal())
+    .mockResolvedValueOnce(costStarted())
+    .mockResolvedValueOnce(Response.json({
+      id: "gen-example",
+      usage: { cost: 0.008, prompt_tokens: 300, completion_tokens: 100 },
+      choices: [{ message: { content: JSON.stringify(proposal) } }],
+    }))
+    .mockResolvedValueOnce(costFinished())
     .mockResolvedValueOnce(Response.json({ provider: "openrouter", model: "openai/next" }))
-    .mockResolvedValueOnce(providerProposal());
+    .mockResolvedValueOnce(costStarted())
+    .mockResolvedValueOnce(providerProposal())
+    .mockResolvedValueOnce(costFinished());
   try {
     const app = createAiRoutes({ userId: "u", resolveProject: async () => ({}) });
     expect((await app.request(request())).status).toBe(200);
     const second = await app.request(request());
     expect(second.status).toBe(200);
     expect(await second.json()).toEqual(proposal);
-    expect(provider).toHaveBeenCalledTimes(4);
-    for (const index of [0, 2]) {
+    expect(provider).toHaveBeenCalledTimes(8);
+    for (const index of [0, 4]) {
       expect(String(provider.mock.calls[index]?.[0])).toBe(
         "http://backend.internal:8080/api/internal/ai-routing/studio",
       );
@@ -395,9 +413,9 @@ it("fetches the current central route for every proposal and ignores standalone 
         cache: "no-store",
       });
     }
-    expect(JSON.parse(String(provider.mock.calls[1]?.[1]?.body)).model).toBe("anthropic/first");
-    expect(JSON.parse(String(provider.mock.calls[3]?.[1]?.body)).model).toBe("openai/next");
-    for (const index of [1, 3]) {
+    expect(JSON.parse(String(provider.mock.calls[2]?.[1]?.body)).model).toBe("anthropic/first");
+    expect(JSON.parse(String(provider.mock.calls[6]?.[1]?.body)).model).toBe("openai/next");
+    for (const index of [2, 6]) {
       expect(String(provider.mock.calls[index]?.[0])).toBe(
         "https://openrouter.ai/api/v1/chat/completions",
       );
@@ -406,6 +424,16 @@ it("fetches the current central route for every proposal and ignores standalone 
       });
       expect(provider.mock.calls[index]?.[1]?.headers).not.toHaveProperty("X-Studio-Agent-Secret");
     }
+    expect(String(provider.mock.calls[1]?.[0])).toBe("http://backend.internal:8080/api/internal/ai-cost/studio");
+    expect(JSON.parse(String(provider.mock.calls[1]?.[1]?.body))).toMatchObject({
+      provider: "openrouter", model: "anthropic/first", userId: "u",
+    });
+    expect(String(provider.mock.calls[3]?.[0])).toBe(`http://backend.internal:8080/api/internal/ai-cost/studio/${costAttempt}`);
+    const recorded = JSON.parse(String(provider.mock.calls[3]?.[1]?.body));
+    expect(recorded).toMatchObject({
+      status: 200, metadata: { requestId: "gen-example", costUsd: 0.008, usage: { inputTokens: 300, outputTokens: 100 } },
+    });
+    expect(recorded.metadata).not.toHaveProperty("choices");
   } finally {
     provider.mockRestore();
   }
@@ -416,20 +444,42 @@ it("uses the central Gemini model with only the local Gemini credentials", async
   process.env.AI_PROVIDER = "openrouter";
   const provider = spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ provider: "gemini", model: "gemini-central" }))
-    .mockResolvedValueOnce(providerProposal());
+    .mockResolvedValueOnce(costStarted())
+    .mockResolvedValueOnce(providerProposal())
+    .mockResolvedValueOnce(costFinished());
   try {
     const app = createAiRoutes({ userId: "u", resolveProject: async () => ({}) });
     expect((await app.request(request())).status).toBe(200);
-    expect(String(provider.mock.calls[1]?.[0])).toBe(
+    expect(String(provider.mock.calls[2]?.[0])).toBe(
       "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     );
-    expect(provider.mock.calls[1]?.[1]?.headers).toMatchObject({
+    expect(provider.mock.calls[2]?.[1]?.headers).toMatchObject({
       Authorization: "Bearer gemini-private-key",
     });
-    expect(JSON.parse(String(provider.mock.calls[1]?.[1]?.body))).toMatchObject({
+    expect(JSON.parse(String(provider.mock.calls[2]?.[1]?.body))).toMatchObject({
       model: "gemini-central",
       response_format: { type: "json_object" },
     });
+  } finally {
+    provider.mockRestore();
+  }
+});
+
+it("leaves a recorded attempt for a failed provider call and blocks dispatch when accounting is down", async () => {
+  configureCentralRouting();
+  const provider = spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ provider: "openrouter", model: "vendor/first" }))
+    .mockResolvedValueOnce(costStarted())
+    .mockRejectedValueOnce(new Error("synthetic transport failure"))
+    .mockResolvedValueOnce(costFinished())
+    .mockResolvedValueOnce(Response.json({ provider: "openrouter", model: "vendor/first" }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }));
+  try {
+    const app = createAiRoutes({ userId: "u", resolveProject: async () => ({}) });
+    expect((await app.request(request())).status).toBe(502);
+    expect(JSON.parse(String(provider.mock.calls[3]?.[1]?.body))).toEqual({ status: 0, metadata: {} });
+    expect((await app.request(request())).status).toBe(503);
+    expect(provider).toHaveBeenCalledTimes(6);
   } finally {
     provider.mockRestore();
   }

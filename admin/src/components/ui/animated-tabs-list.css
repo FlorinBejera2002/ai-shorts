@@ -1,0 +1,56 @@
+.animated-tabs-list {
+  --animated-tabs-radius: 999px;
+  --animated-tabs-inset: 4px;
+  --animated-tab-padding: 16px;
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+  padding: var(--animated-tabs-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--animated-tabs-radius);
+  background: var(--background);
+}
+
+.animated-tabs-item {
+  display: inline-flex;
+  flex: none;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--animated-tab-padding);
+  border-radius: var(--animated-tabs-radius);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+button.animated-tabs-item { color: var(--secondary-text); }
+button.animated-tabs-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.animated-tabs-list:not([data-highlight-ready]) button[data-state='active'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Both label colors are already in place. The clip reveals the light one. */
+.animated-tabs-highlight {
+  position: absolute;
+  inset: var(--animated-tabs-inset);
+  z-index: 1;
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.animated-tabs-list[data-highlight-ready] .animated-tabs-highlight { visibility: visible; }
+
+@media (hover: hover) and (pointer: fine) {
+  button.animated-tabs-item[data-state='inactive']:hover { color: var(--foreground); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animated-tabs-list:not(:has(button:focus-visible)) .animated-tabs-highlight {
+    transition: clip-path 220ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}

@@ -1,0 +1,47 @@
+.ai-cost-page, .ai-cost-section, .ai-cost-reconciliation { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.ai-cost-section[hidden] { display: none; }
+.ai-cost-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.ai-cost-toolbar [data-slot=tabs-list] { align-self: end; }
+.ai-cost-period { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.ai-cost-period select { width: auto; min-height: 44px; }
+.ai-cost-metrics { display: grid; gap: 8px; }
+.ai-cost-clip-table { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ai-cost-metrics .metric-card { min-width: 0; align-content: start; }
+.ai-cost-metrics .metric-card > strong { overflow-wrap: anywhere; }
+.ai-cost-provider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+.ai-cost-provider-grid > .panel { display: flex; flex-direction: column; }
+.ai-cost-provider-grid .panel-heading { flex-wrap: wrap; }
+.ai-cost-provider-grid .value-list dd { white-space: nowrap; }
+.ai-cost-reference { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 16px; overflow-wrap: anywhere; }
+.ai-cost-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 20px; }
+.ai-cost-actions [data-slot=button] { min-height: 44px; }
+.ai-cost-billing-form { display: grid; gap: 16px; margin-top: 24px; }
+.ai-cost-billing-form input, .ai-cost-billing-form button { min-height: 44px; }
+.ai-cost-billing-form button { justify-self: start; }
+.ai-cost-facts dd { overflow-wrap: anywhere; }
+.ai-cost-mobile-note { display: none; }
+
+@media (max-width: 720px) {
+  .ai-cost-toolbar { align-items: start; flex-direction: column; }
+  .ai-cost-toolbar [data-slot=tabs-list] { align-self: start; max-width: 100%; }
+  .ai-cost-tabs { --animated-tab-padding: 8px; }
+  .ai-cost-metrics .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-cost-page [data-slot=table] { min-width: 0; table-layout: fixed; }
+  .ai-cost-page th, .ai-cost-page td { padding-inline: 8px; overflow-wrap: anywhere; }
+  .ai-cost-page th:first-child, .ai-cost-page td:first-child { padding-left: 12px; }
+  .ai-cost-users-table th:nth-child(2), .ai-cost-users-table td:nth-child(2),
+  .ai-cost-users-table th:nth-child(3), .ai-cost-users-table td:nth-child(3),
+  .ai-cost-clips-table th:nth-child(2), .ai-cost-clips-table td:nth-child(2),
+  .ai-cost-clips-table th:nth-child(3), .ai-cost-clips-table td:nth-child(3),
+  .ai-cost-calls-table th:nth-child(2), .ai-cost-calls-table td:nth-child(2) { display: none; }
+  .ai-cost-page th:first-child { width: 44%; }
+  .ai-cost-clips-table th:first-child { width: 60%; }
+  .ai-cost-calls-table th:last-child { width: 52px; }
+  .ai-cost-calls-table td:last-child { padding-inline: 4px; }
+  .ai-cost-calls-table [data-slot=button] { width: 44px; height: 44px; }
+  .ai-cost-mobile-note { display: block; }
+}
+
+@media (max-width: 360px) {
+  .ai-cost-tabs { --animated-tab-padding: 5px; }
+}

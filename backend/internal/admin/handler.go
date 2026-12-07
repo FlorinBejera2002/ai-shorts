@@ -17,8 +17,10 @@ import (
 
 	"github.com/julienschmidt/httprouter"
 
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/httpx"
 	"sneepcut/backend-go/internal/identity"
+	"sneepcut/backend-go/internal/openrouter"
 )
 
 var userIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -27,6 +29,8 @@ type Handler struct {
 	db             *sql.DB
 	auth           *identity.Handler
 	aiRouting      aiRoutingService
+	aiCost         *aicost.Ledger
+	openRouter     *openrouter.Client
 	billing        BillingConfiguration
 	feedbackImages FeedbackImageSigner
 }
@@ -36,6 +40,7 @@ func New(db *sql.DB, auth *identity.Handler) *Handler { return &Handler{db: db, 
 func (h *Handler) Register(router *httprouter.Router) {
 	h.registerActivity(router)
 	h.registerAIRouting(router)
+	h.registerAICost(router)
 	h.registerBilling(router)
 	h.registerErrors(router)
 	h.registerFeedback(router)

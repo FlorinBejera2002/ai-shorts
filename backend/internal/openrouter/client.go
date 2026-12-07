@@ -50,6 +50,7 @@ func (c *Client) Generate(ctx context.Context, prompt string) (string, error) {
 	body, err := json.Marshal(map[string]any{
 		"model":      c.Model,
 		"max_tokens": maxOutputTokens,
+		"usage":      map[string]bool{"include": true},
 		"messages": []any{
 			map[string]any{"role": "user", "content": prompt},
 		},

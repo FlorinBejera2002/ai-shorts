@@ -8,7 +8,7 @@ import { Card } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 
-export function LoginPage({ onAuthenticated }: { onAuthenticated: (user: SessionUser) => void }) {
+export function LoginPage({ initialError, onAuthenticated }: { initialError: string; onAuthenticated: (user: SessionUser) => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [secondFactor, setSecondFactor] = useState('')
@@ -33,6 +33,7 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: (user: Session
         <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => api.googleSignIn()}>
           <span className="google-mark" aria-hidden="true">G</span> Continuă cu Google
         </Button>
+        {initialError && !error && !busy && <p className="form-error mt-3" role="alert">{initialError}</p>}
         <div className="login-divider"><span>sau</span></div>
         <form onSubmit={submit}>
           <Label>Email administrativ<Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required /></Label>

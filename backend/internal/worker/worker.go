@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/audiocleanup"
 	"sneepcut/backend-go/internal/media"
 	"sneepcut/backend-go/internal/processing"
@@ -75,6 +76,7 @@ func (w *Worker) Once(ctx context.Context) (bool, error) {
 	return true, w.process(ctx, j)
 }
 func (w *Worker) process(parent context.Context, j *Job) error {
+	parent = aicost.WithAttribution(parent, aicost.Attribution{UserID: j.UserID, JobID: j.ID, OperationID: j.Token, Workflow: j.SourceType})
 	ctx, cancel := context.WithTimeout(parent, 2*time.Hour)
 	defer cancel()
 	done := make(chan struct{})

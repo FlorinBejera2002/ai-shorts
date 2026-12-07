@@ -17,7 +17,8 @@ const actionLabels: Record<string, string> = {
   adjust_credits: 'Credite ajustate',
   set_role: 'Rol modificat',
   set_status: 'Status modificat',
-  set_ai_routing: 'Modele AI modificate'
+  set_ai_routing: 'Modele AI modificate',
+  ai_cost_billing: 'Total facturat AI salvat'
 }
 
 export function AuditPage() {
@@ -38,7 +39,8 @@ export function AuditPage() {
 }
 
 function AuditEntry({ item }: { item: AuditEvent }) {
-  const target = item.action === 'set_ai_routing' && item.targetEmail === null ? 'Platformă' : item.targetEmail ?? 'Cont șters'
+  const platformAction = item.action === 'set_ai_routing' || item.action === 'ai_cost_billing'
+  const target = platformAction && item.targetEmail === null ? 'Platformă' : item.targetEmail ?? 'Cont șters'
   return (
     <article className="audit-entry">
       <div className="audit-title"><strong>{actionLabels[item.action] ?? item.action}</strong><time dateTime={item.createdAt}>{dateTimeFormat.format(new Date(item.createdAt))}</time></div>

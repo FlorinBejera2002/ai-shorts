@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -13,12 +14,35 @@ import (
 )
 
 var ErrCreditUnavailable = errors.New("AI credit is unavailable")
+var errGenerationNotFound = errors.New("AI generation is not available")
 
 // Credit is what the configured key can still spend and has spent, in USD.
 type Credit struct {
 	Available  float64 `json:"available"`
 	SpentToday float64 `json:"spentToday"`
 	SpentMonth float64 `json:"spentMonth"`
+}
+
+// GenerationCost looks up the amount billed for a particular request.
+func (c *Client) GenerationCost(ctx context.Context, id string) (json.Number, error) {
+	if c.Key == "" {
+		return "", aiprovider.ErrNotConfigured
+	}
+	var generation struct {
+		ID   string      `json:"id"`
+		Cost json.Number `json:"total_cost"`
+	}
+	err := c.account(ctx, "/generation?"+url.Values{"id": {id}}.Encode(), &generation)
+	if errors.Is(err, errGenerationNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if generation.ID != id {
+		return "", ErrCreditUnavailable
+	}
+	return generation.Cost, nil
 }
 
 // Credit reads the account balance and the key's own limit; the smaller one
@@ -68,6 +92,9 @@ func (c *Client) account(ctx context.Context, path string, result any) error {
 		return ErrCreditUnavailable
 	}
 	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode == http.StatusNotFound && strings.HasPrefix(path, "/generation?") {
+		return errGenerationNotFound
+	}
 	if response.StatusCode != http.StatusOK {
 		return ErrCreditUnavailable
 	}

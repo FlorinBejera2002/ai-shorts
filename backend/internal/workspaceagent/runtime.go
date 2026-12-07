@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"sneepcut/backend-go/internal/agentaction"
+	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/aiprovider"
 	"sneepcut/backend-go/internal/gemini"
 	"sneepcut/backend-go/internal/locale"
@@ -86,6 +87,7 @@ func (h *Handler) tick(ctx context.Context, logger *slog.Logger) {
 			}()
 			operationCtx, cancel := context.WithTimeout(ctx, 100*time.Second)
 			defer cancel()
+			operationCtx = aicost.WithAttribution(operationCtx, aicost.Attribution{UserID: c.user, OperationID: c.id, Workflow: "workspace_agent"})
 			run, e := h.get(operationCtx, c.user, c.id)
 			if e != nil {
 				return
