@@ -6,6 +6,7 @@ export const addCaptions: Guide = {
   updated: CHECKED_ON,
   sources: [SOURCES.tiktokCaptions, SOURCES.youtubeCaptions],
   tools: ['auto-captions', 'ai-video-clipper'],
+  freeTools: ['romanian-diacritics'],
   related: ['romanian-captions', 'video-sizes', 'video-hooks'],
   copy: {
     en: {

@@ -6,6 +6,7 @@ export const romanianCaptions: Guide = {
   updated: PLATFORM_GUIDES_CHECKED_ON,
   sources: [SOURCES.unicodeLatinExtendedB, SOURCES.youtubeCaptions, SOURCES.tiktokCaptions],
   tools: ['auto-captions', 'ai-video-clipper'],
+  freeTools: ['romanian-diacritics'],
   related: ['add-captions', 'clips-from-live-streams', 'video-hooks'],
   copy: {
     en: {

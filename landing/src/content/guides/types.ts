@@ -1,6 +1,7 @@
 import type { Faq } from '@/content/copy/types'
 import type { FeaturePageId } from '@/content/features'
 import type { Locale } from '@/lib/i18n'
+import type { FreeToolId } from '@/content/tools/romanian-diacritics'
 
 /** Practical guides, each answering one question people search for; served under /guides/. */
 export const GUIDE_IDS = [
@@ -61,6 +62,8 @@ export type Guide = {
   sources: GuideSource[]
   /** Product pages that continue the topic. */
   tools: FeaturePageId[]
+  /** Free in-browser tools on this site that help with the topic. */
+  freeTools?: FreeToolId[]
   related: GuideId[]
   copy: Record<Locale, GuideCopy>
 }

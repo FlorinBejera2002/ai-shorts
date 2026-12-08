@@ -17,6 +17,9 @@
 - [Short video production for agencies](https://sneepcut.com/for/agencies): Produce short clips for every client from their long videos: separate brand kits, batch processing and scheduling to four networks in one place.
 - [Sermon and talk clips for social media](https://sneepcut.com/for/churches-and-speakers): Turn sermons, talks and lectures into short captioned clips for Instagram, Facebook, TikTok and YouTube Shorts, ready to share during the week.
 
+## Free tools
+- [Romanian diacritics checker](https://sneepcut.com/tools/romanian-diacritics): Paste Romanian text and fix its diacritics: cedilla ş and ţ become comma-below ș and ț, and broken È™, Äƒ and ã become ș and ă. Runs in the browser, free, no account.
+
 ## Guides
 - [All guides](https://sneepcut.com/guides): sizes, length, captions, scheduling and posting times for Reels, TikTok and YouTube Shorts, with official sources.
 - [How to add captions to a video for TikTok, Reels, Shorts](https://sneepcut.com/guides/add-captions): Add automatic captions on TikTok and YouTube step by step, learn when to burn them into the video, and check them for mistakes before posting.

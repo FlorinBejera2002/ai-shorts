@@ -8,6 +8,7 @@ import { PageShell } from '@/components/site/page-shell'
 import { getCopy } from '@/content/copy'
 import { featurePath, getFeatureCopy } from '@/content/features'
 import { getGuide, getGuidesUi, guidePath, GUIDES_PATH, type GuideId } from '@/content/guides'
+import { freeToolLabel, freeToolPath } from '@/content/tools/romanian-diacritics'
 import { appLinks } from '@/lib/app-links'
 import { languageTags, localePath, type Locale } from '@/lib/i18n'
 import { SITE_NAME } from '@/lib/site'
@@ -61,7 +62,10 @@ export function GuidePage({ locale, id }: GuidePageProps) {
       <LinkList
         id="guide-tools"
         title={ui.relatedTools}
-        links={guide.tools.map((tool) => ({ href: localePath(locale, featurePath(tool)), label: features.pages[tool].navLabel }))}
+        links={[
+          ...(guide.freeTools ?? []).map((tool) => ({ href: localePath(locale, freeToolPath(tool)), label: freeToolLabel(locale, tool) })),
+          ...guide.tools.map((tool) => ({ href: localePath(locale, featurePath(tool)), label: features.pages[tool].navLabel }))
+        ]}
       />
       <LinkList
         id="guide-related"

@@ -170,3 +170,23 @@ export function breadcrumbJsonLd(locale: Locale, homeLabel: string, ...trail: { 
     ]
   }
 }
+
+type FreeToolInput = { path: string; name: string; description: string }
+
+/** A free in-browser tool: no account, no price. */
+export function freeToolJsonLd(locale: Locale, tool: FreeToolInput): JsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: tool.name,
+    description: tool.description,
+    url: absoluteUrl(localePath(locale, tool.path)),
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    inLanguage: languageTags[locale],
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    publisher: { '@id': organizationId() }
+  }
+}

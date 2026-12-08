@@ -23,7 +23,8 @@ const GUIDES = [
   'schedule-posts', 'best-time-to-post', 'how-often-to-post', 'post-same-video', 'video-hooks',
   'best-time-to-post-instagram', 'best-time-to-post-tiktok', 'best-time-to-post-youtube', 'instagram-reels-length', 'tiktok-video-length', 'youtube-shorts-length', 'youtube-video-to-shorts', 'schedule-tiktok-videos', 'romanian-captions'
 ].map((id) => `guides/${id}`)
-const PAGES = ['/', '/pricing', '/guides', ...[...FEATURES, ...GUIDES, ...LEGAL].map((id) => `/${id}`)]
+const TOOLS = ['tools/romanian-diacritics']
+const PAGES = ['/', '/pricing', '/guides', ...[...FEATURES, ...GUIDES, ...TOOLS, ...LEGAL].map((id) => `/${id}`)]
 const localized = (locale, path) => (path === '/' ? PREFIX[locale] || '/' : `${PREFIX[locale]}${path}`)
 const fileFor = (path) => (path === '/' ? 'index.html' : `${path.slice(1)}.html`)
 const absolute = (path) => (path === '/' ? ORIGIN : `${ORIGIN}${path}`)
@@ -254,4 +255,17 @@ test('sitemap lists every page in every language with hreflang alternates and ro
   assert.match(robots, /Disallow: \/dashboard/)
   assert.match(robots, /Disallow: \/api\//)
   assert.match(robots, /Disallow: \/es\/dashboard/)
+})
+
+test('the Romanian diacritics checker is a free tool linked from the captions guides', () => {
+  for (const locale of LOCALES) {
+    const url = localized(locale, '/tools/romanian-diacritics')
+    const html = read(fileFor(url))
+    const types = jsonLd(html).map((data) => data['@type'])
+    for (const type of ['WebApplication', 'FAQPage', 'BreadcrumbList']) assert.ok(types.includes(type), `${url} ${type}`)
+    assert.match(html, /<textarea/)
+    for (const guide of ['romanian-captions', 'add-captions']) {
+      assert.ok(read(fileFor(localized(locale, `/guides/${guide}`))).includes(`href="${url}"`), `${guide} links ${url}`)
+    }
+  }
 })

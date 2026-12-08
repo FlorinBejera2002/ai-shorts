@@ -4,6 +4,7 @@ import type { LegalDocumentId } from '@/content/copy/types'
 import { featurePath, getFeatureCopy, type FeaturePageId } from '@/content/features'
 import { getGuide, getGuidesUi, guidePath, GUIDES_PATH, type GuideId } from '@/content/guides'
 import { getLegalDocument } from '@/content/legal/documents'
+import { DIACRITICS_TOOL_PATH, getDiacriticsTool } from '@/content/tools/romanian-diacritics'
 import type { Locale } from './i18n'
 import { pageMetadata } from './metadata'
 
@@ -53,4 +54,9 @@ export function notFoundMetadata(locale: Locale): Metadata {
     title: { absolute: getCopy(locale).meta.notFoundTitle },
     robots: { index: false, follow: false }
   }
+}
+
+export function diacriticsToolMetadata(locale: Locale): Metadata {
+  const { metaTitle, metaDescription } = getDiacriticsTool(locale)
+  return pageMetadata({ locale, path: DIACRITICS_TOOL_PATH, title: metaTitle, description: metaDescription })
 }

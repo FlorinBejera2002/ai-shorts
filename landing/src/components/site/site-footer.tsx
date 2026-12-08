@@ -2,6 +2,7 @@ import { getCopy } from '@/content/copy'
 import { ALTERNATIVE_PAGE_IDS, featurePath, getFeatureCopy, TOOL_PAGE_IDS, USE_CASE_PAGE_IDS, type FeaturePageId } from '@/content/features'
 import { getGuidesUi, GUIDES_PATH } from '@/content/guides'
 import { LEGAL_DOCUMENT_IDS } from '@/content/legal/documents'
+import { FREE_TOOL_IDS, freeToolLabel, freeToolPath } from '@/content/tools/romanian-diacritics'
 import { appLinks } from '@/lib/app-links'
 import { localePath, type Locale } from '@/lib/i18n'
 import { siteNavigation } from '@/lib/sections'
@@ -40,7 +41,10 @@ export function SiteFooter({ locale, path }: SiteFooterProps) {
   const app = appLinks(locale)
   const features = getFeatureCopy(locale)
   const featureLink = (id: FeaturePageId) => ({ href: localePath(locale, featurePath(id)), label: features.pages[id].navLabel })
-  const tools = TOOL_PAGE_IDS.map(featureLink)
+  const tools = [
+    ...TOOL_PAGE_IDS.map(featureLink),
+    ...FREE_TOOL_IDS.map((id) => ({ href: localePath(locale, freeToolPath(id)), label: freeToolLabel(locale, id) }))
+  ]
   const useCases = USE_CASE_PAGE_IDS.map(featureLink)
   const alternatives = ALTERNATIVE_PAGE_IDS.map(featureLink)
   const legal = LEGAL_DOCUMENT_IDS.map((id) => ({ href: localePath(locale, `/${id}`), label: footer.legalLinks[id] }))
