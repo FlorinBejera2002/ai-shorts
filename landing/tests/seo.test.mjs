@@ -21,7 +21,7 @@ const FEATURES = [
 const GUIDES = [
   'video-sizes', 'video-length', 'horizontal-to-vertical', 'add-captions', 'clips-from-live-streams',
   'schedule-posts', 'best-time-to-post', 'how-often-to-post', 'post-same-video', 'video-hooks',
-  'best-time-to-post-instagram', 'best-time-to-post-tiktok', 'best-time-to-post-youtube', 'instagram-reels-length', 'tiktok-video-length', 'youtube-shorts-length', 'youtube-video-to-shorts', 'schedule-tiktok-videos'
+  'best-time-to-post-instagram', 'best-time-to-post-tiktok', 'best-time-to-post-youtube', 'instagram-reels-length', 'tiktok-video-length', 'youtube-shorts-length', 'youtube-video-to-shorts', 'schedule-tiktok-videos', 'romanian-captions'
 ].map((id) => `guides/${id}`)
 const PAGES = ['/', '/pricing', '/guides', ...[...FEATURES, ...GUIDES, ...LEGAL].map((id) => `/${id}`)]
 const localized = (locale, path) => (path === '/' ? PREFIX[locale] || '/' : `${PREFIX[locale]}${path}`)

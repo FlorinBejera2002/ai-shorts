@@ -35,7 +35,8 @@ export const SOURCES = {
   },
   youtubeAudience: { label: 'YouTube Help: Understand your YouTube audience', url: 'https://support.google.com/youtube/answer/9314416' },
   youtubeEditIntoShort: { label: 'YouTube Help: Edit your videos into Shorts', url: 'https://support.google.com/youtube/answer/12836917' },
-  youtubeRemix: { label: 'YouTube Help: Remix content into Shorts', url: 'https://support.google.com/youtube/answer/10623810' }
+  youtubeRemix: { label: 'YouTube Help: Remix content into Shorts', url: 'https://support.google.com/youtube/answer/10623810' },
+  unicodeLatinExtendedB: { label: 'Unicode: Latin Extended-B chart (Ș, ș, Ț, ț with comma below)', url: 'https://www.unicode.org/charts/PDF/U0180.pdf' }
 } satisfies Record<string, GuideSource>
 
 export const CHECKED_ON = '2026-12-02'

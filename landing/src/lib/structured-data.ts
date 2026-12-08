@@ -8,6 +8,37 @@ type JsonLd = Record<string, unknown>
 
 const organizationId = () => absoluteUrl('/#organization')
 
+/** What the app does, in the words AI search engines quote. */
+const FEATURE_LIST: Record<Locale, string[]> = {
+  en: [
+    'AI selection of the strongest moments in a long video',
+    'Vertical 9:16 reframing',
+    'Automatic word-synced captions',
+    'Import from your YouTube channel',
+    'Publishing and scheduling to Instagram, Facebook, TikTok and YouTube Shorts',
+    'Brand kits with colours, fonts and watermark',
+    'Interface in English, Romanian and Spanish'
+  ],
+  ro: [
+    'Selectarea cu AI a celor mai bune momente dintr-un video lung',
+    'Reîncadrare verticală 9:16',
+    'Subtitrări automate sincronizate pe cuvinte, cu diacritice românești',
+    'Import de pe canalul tău de YouTube',
+    'Publicare și programare pe Instagram, Facebook, TikTok și YouTube Shorts',
+    'Kituri de brand cu culori, fonturi și watermark',
+    'Interfață în română, engleză și spaniolă'
+  ],
+  es: [
+    'Selección con IA de los mejores momentos de un video largo',
+    'Reencuadre vertical 9:16',
+    'Subtítulos automáticos sincronizados por palabra',
+    'Importación desde tu canal de YouTube',
+    'Publicación y programación en Instagram, Facebook, TikTok y YouTube Shorts',
+    'Kits de marca con colores, fuentes y marca de agua',
+    'Interfaz en español, inglés y rumano'
+  ]
+}
+
 export function organizationJsonLd(): JsonLd {
   return {
     '@context': 'https://schema.org',
@@ -79,6 +110,7 @@ export function softwareApplicationJsonLd(
     operatingSystem: 'Web',
     url: absoluteUrl(localePath(locale, '/')),
     description: copy.meta.homeDescription,
+    featureList: FEATURE_LIST[locale],
     inLanguage: languageTags[locale],
     image: absoluteUrl('/landing/brand/og.png'),
     publisher: { '@id': organizationId() },

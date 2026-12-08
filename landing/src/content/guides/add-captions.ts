@@ -6,7 +6,7 @@ export const addCaptions: Guide = {
   updated: CHECKED_ON,
   sources: [SOURCES.tiktokCaptions, SOURCES.youtubeCaptions],
   tools: ['auto-captions', 'ai-video-clipper'],
-  related: ['video-sizes', 'video-hooks', 'horizontal-to-vertical'],
+  related: ['romanian-captions', 'video-sizes', 'video-hooks'],
   copy: {
     en: {
       navLabel: 'Add captions to a video',

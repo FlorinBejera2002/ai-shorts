@@ -1,6 +1,7 @@
 import type { FeaturePageId } from '@/content/features'
 import type { Locale } from '@/lib/i18n'
 import { addCaptions } from './add-captions'
+import { romanianCaptions } from './romanian-captions'
 import { bestTimeToPostInstagram } from './best-time-to-post-instagram'
 import { bestTimeToPostTiktok } from './best-time-to-post-tiktok'
 import { bestTimeToPostYoutube } from './best-time-to-post-youtube'
@@ -41,7 +42,8 @@ const guides: Record<GuideId, Guide> = {
   'tiktok-video-length': tiktokVideoLength,
   'youtube-shorts-length': youtubeShortsLength,
   'youtube-video-to-shorts': youtubeVideoToShorts,
-  'schedule-tiktok-videos': scheduleTiktokVideos
+  'schedule-tiktok-videos': scheduleTiktokVideos,
+  'romanian-captions': romanianCaptions
 }
 
 export function isGuideId(value: string): value is GuideId {

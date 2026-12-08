@@ -89,7 +89,7 @@ export const schedulePosts: Guide = {
     },
     ro: {
       navLabel: 'Programează Reels, TikTok și Shorts',
-      metaTitle: 'Cum programezi postări: Reels, TikTok și Shorts (2026)',
+      metaTitle: 'Programare postări pe Instagram, TikTok și YouTube: pașii (2026)',
       metaDescription:
         'Programează videoclipuri direct din Instagram, TikTok și YouTube: pașii exacți, cu câte zile înainte poți programa și ce nu permite fiecare rețea.',
       title: 'Cum programezi Reels, TikTok-uri și YouTube Shorts',
