@@ -40,7 +40,12 @@ server {
         add_header Cache-Control "no-cache";
         try_files $uri $uri/ /index.html;
     }
-    location /assets/ {
+    # Missing files (/foo.txt, /.well-known/...) are real 404s, not the app shell.
+    location ~ \.[A-Za-z0-9]+$ {
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+    location ^~ /assets/ {
         try_files $uri =404;
         expires 1y;
         add_header Cache-Control "public, immutable";
