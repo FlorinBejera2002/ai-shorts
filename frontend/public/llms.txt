@@ -1,0 +1,44 @@
+# Sneep Cut
+
+> Sneep Cut turns long videos into vertical clips with captions, then publishes and schedules them to Instagram, Facebook, TikTok and YouTube Shorts. The site is available in English, Romanian (/ro) and Spanish (/es).
+
+## Product
+- [Sneep Cut — turn any video into short clips with AI](https://sneepcut.com/): Turn long videos into vertical clips with captions, then publish and schedule them to Instagram, Facebook, TikTok and YouTube Shorts.
+- [Sneep Cut pricing — Free, Creator, Pro and Agency plans](https://sneepcut.com/pricing): Start free. Compare Sneep Cut plans and move to a paid plan when you need more.
+- [AI video clipper — find the best moments](https://sneepcut.com/ai-video-clipper): Sneep Cut is an AI video clipper: it transcribes your video, picks the strongest moments and turns them into vertical clips with captions.
+- [Turn long videos into short clips](https://sneepcut.com/long-video-to-shorts): Turn one long video into several short clips for Reels, TikTok and YouTube Shorts: moments selected, cropped vertically and captioned.
+- [Automatic captions for short videos](https://sneepcut.com/auto-captions): Add automatic, word-synced captions to your short videos. Sneep Cut transcribes the speech and styles the captions for Reels, TikTok and Shorts.
+- [Turn your YouTube videos into Shorts](https://sneepcut.com/youtube-to-shorts): Pick videos from your YouTube channel and turn them into Shorts, Reels and TikToks with AI-selected moments, vertical crop and captions.
+- [Schedule Reels, TikToks and Shorts in one place](https://sneepcut.com/schedule-social-posts): Publish and schedule your clips to Instagram, Facebook, TikTok and YouTube Shorts from one calendar, right after you create them in Sneep Cut.
+
+## Use cases
+- [Podcast clips for Reels, TikTok and Shorts](https://sneepcut.com/for/podcasters): Turn each podcast episode into short vertical clips with captions. Sneep Cut finds the best answers and stories, ready for Reels, TikTok and Shorts.
+- [Short video tool for content creators](https://sneepcut.com/for/creators): Post short videos every day without editing every evening. Sneep Cut turns your long videos into captioned clips and schedules them to four networks.
+- [Short video production for agencies](https://sneepcut.com/for/agencies): Produce short clips for every client from their long videos: separate brand kits, batch processing and scheduling to four networks in one place.
+- [Sermon and talk clips for social media](https://sneepcut.com/for/churches-and-speakers): Turn sermons, talks and lectures into short captioned clips for Instagram, Facebook, TikTok and YouTube Shorts, ready to share during the week.
+
+## Guides
+- [All guides](https://sneepcut.com/guides): sizes, length, captions, scheduling and posting times for Reels, TikTok and YouTube Shorts, with official sources.
+- [How to add captions to a video for TikTok, Reels, Shorts](https://sneepcut.com/guides/add-captions): Add automatic captions on TikTok and YouTube step by step, learn when to burn them into the video, and check them for mistakes before posting.
+- [Best time to post on Instagram, for every day (2026)](https://sneepcut.com/guides/best-time-to-post-instagram): The three best hours for each day on Instagram, from 9.6 million posts. Wednesday and Thursday lead, Friday and Saturday trail. How to test your own hours.
+- [Best time to post on TikTok, for every day (2026)](https://sneepcut.com/guides/best-time-to-post-tiktok): The three best hours for each day of the week on TikTok, from 7.1 million posts, why another study disagrees and how to find the hours of your own audience.
+- [Best time to post YouTube Shorts and videos, by day (2026)](https://sneepcut.com/guides/best-time-to-post-youtube): Shorts do best in the evening, around 19:00 to 21:00, and on Fridays. Long videos peak on Sunday at 10:00. Hours for every day, from about 1.8 million videos.
+- [Best time to post on Instagram and TikTok, by day (2026)](https://sneepcut.com/guides/best-time-to-post): The hours with the best results for each day of the week, from studies of 9.6 million Instagram and 7.1 million TikTok posts, and how to find yours.
+- [How to make clips from a live stream (YouTube, Twitch)](https://sneepcut.com/guides/clips-from-live-streams): Turn a finished live stream into short vertical clips: save the recording, mark the moments, crop, caption and post them over the following days.
+- [How to convert a horizontal video to vertical (9:16)](https://sneepcut.com/guides/horizontal-to-vertical): Four ways to turn a 16:9 video into 9:16 for Reels, TikTok and Shorts, what each one loses, and the steps that keep the speaker in the frame.
+- [How many Reels and TikToks should you post a week? (Data)](https://sneepcut.com/guides/how-often-to-post): Three to five Instagram posts and two to five TikToks a week bring the clearest gain. See the data from 13 million posts and a plan you can keep.
+- [How long can an Instagram reel be? 20 minutes, but 3 matter](https://sneepcut.com/guides/instagram-reels-length): An Instagram reel can last up to 20 minutes, but reels over 3 minutes are not recommended to new audiences. How to choose the length and split long videos.
+- [Can you post the same video on Instagram, TikTok, YouTube?](https://sneepcut.com/guides/post-same-video): Yes, the same clip can go on Instagram, Facebook, TikTok and YouTube Shorts. What to keep, what to change on each network and what to check first.
+- [How to schedule Reels, TikToks and Shorts (2026 steps)](https://sneepcut.com/guides/schedule-posts): Schedule videos from Instagram, TikTok and YouTube without extra tools: exact steps, how far ahead you can go and what each network does not allow.
+- [How to schedule TikTok videos (free, from a computer)](https://sneepcut.com/guides/schedule-tiktok-videos): Schedule TikTok videos for free from the TikTok website on a computer, from 15 minutes to 10 days ahead. Who can do it, the steps and what you cannot change later.
+- [How long can a TikTok be? Limits and the length that works](https://sneepcut.com/guides/tiktok-video-length): A TikTok can be up to 10 minutes recorded in the app and up to 60 minutes uploaded. Why a chosen sound can cut it short and how to pick the right length.
+- [25 hook ideas for Reels, TikTok and YouTube Shorts](https://sneepcut.com/guides/video-hooks): Twenty-five opening lines you can adapt for Reels, TikTok and Shorts, grouped by type, plus how to find a good beginning in a long recording.
+- [How long can a Reel, TikTok or YouTube Short be? (2026)](https://sneepcut.com/guides/video-length): Instagram Reels: up to 20 minutes. TikTok: 10 minutes recorded, 60 uploaded. YouTube Shorts: 3 minutes. See the limits that affect your reach.
+- [Reels, TikTok and Shorts video sizes in pixels (2026)](https://sneepcut.com/guides/video-sizes): Use 1080 × 1920 pixels, 9:16, for Reels, TikTok and YouTube Shorts. See the minimum sizes, accepted ratios and frame rates of each network.
+- [How long can a YouTube Short be? The 3-minute rule explained](https://sneepcut.com/guides/youtube-shorts-length): A YouTube Short can be up to 3 minutes long if it is vertical or square. What changes after one minute, why music claims matter and when a video stays regular.
+- [How to turn a YouTube video into a Short (built-in and faster ways)](https://sneepcut.com/guides/youtube-video-to-shorts): Use YouTube’s Edit into a Short to cut up to 60 seconds from your own video, fix the missing button, and see when a clipping tool saves you time.
+
+## Comparisons
+- [OpusClip alternative with Romanian interface](https://sneepcut.com/alternatives/opus-clip): Looking for an OpusClip alternative? Compare Sneep Cut and OpusClip on free plans, publishing, brand kits and video sources, with facts checked in November 2026.
+- [Vizard alternative for short clips](https://sneepcut.com/alternatives/vizard): Comparing Vizard and Sneep Cut? See how the free plans, publishing, brand kits and languages differ, with competitor details checked in November 2026.
+- [Klap alternative with a free plan](https://sneepcut.com/alternatives/klap): Looking for a Klap alternative with a free plan? Compare Sneep Cut and Klap on pricing, publishing, languages and limits, checked in November 2026.
