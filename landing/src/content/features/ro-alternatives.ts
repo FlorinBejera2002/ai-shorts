@@ -8,7 +8,7 @@ const COLUMNS = (competitor: string): [string, string, string] => ['Criteriu', '
 export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
   'alternatives/opus-clip': {
     navLabel: 'Alternativă la OpusClip',
-    metaTitle: 'Alternativă la OpusClip, cu interfață în română | Sneep Cut',
+    metaTitle: 'Alternativă românească la OpusClip | Sneep Cut',
     metaDescription:
       'Cauți o alternativă la OpusClip? Compară Sneep Cut și OpusClip: plan gratuit, publicare, kit de brand și surse video, cu date verificate în noiembrie 2026.',
     eyebrow: 'Alternativă la OpusClip',
@@ -119,7 +119,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
   },
   'alternatives/vizard': {
     navLabel: 'Alternativă la Vizard',
-    metaTitle: 'Alternativă la Vizard pentru clipuri scurte | Sneep Cut',
+    metaTitle: 'Alternativă românească la Vizard pentru clipuri scurte | Sneep Cut',
     metaDescription:
       'Compari Vizard și Sneep Cut? Vezi diferențele dintre planurile gratuite, publicare, kituri de brand și limbi, cu date verificate în noiembrie 2026.',
     eyebrow: 'Alternativă la Vizard',
@@ -230,7 +230,7 @@ export const roAlternatives: Record<AlternativePageId, FeaturePageCopy> = {
   },
   'alternatives/klap': {
     navLabel: 'Alternativă la Klap',
-    metaTitle: 'Alternativă la Klap, cu plan gratuit | Sneep Cut',
+    metaTitle: 'Alternativă românească la Klap, cu plan gratuit | Sneep Cut',
     metaDescription:
       'Cauți o alternativă la Klap cu plan gratuit? Compară Sneep Cut și Klap: prețuri, publicare, limbi și limite, verificate în noiembrie 2026.',
     eyebrow: 'Alternativă la Klap',

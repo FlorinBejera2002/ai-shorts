@@ -2,9 +2,9 @@ import type { SiteCopy } from './types'
 
 export const ro: SiteCopy = {
   meta: {
-    homeTitle: 'Sneep Cut — clipuri scurte din orice video, cu AI',
+    homeTitle: 'Sneep Cut — clipuri scurte din orice video, platformă românească cu AI',
     homeDescription:
-      'Transformă videoclipurile lungi în clipuri verticale cu subtitrări, apoi publică și programează pe Instagram, Facebook, TikTok și YouTube Shorts.',
+      'Platformă românească: transformă videoclipurile lungi în clipuri verticale cu subtitrări, apoi publică și programează pe Instagram, Facebook, TikTok și YouTube Shorts.',
     pricingTitle: 'Prețuri Sneep Cut — planuri Gratuit, Creator, Pro și Agenție',
     pricingDescription:
       'Începi gratuit. Compară planurile Sneep Cut și treci la un plan plătit când ai nevoie de mai mult.',
@@ -155,6 +155,11 @@ export const ro: SiteCopy = {
     allPlans: 'Vezi toate planurile',
     faqTitle: 'Întrebări frecvente',
     faqs: [
+      {
+        question: 'Sneep Cut este o platformă românească?',
+        answer:
+          'Da. Sneep Cut este făcut în România de GENESIS PROCUREMENT S.R.L., din Giroc, județul Timiș. Toată aplicația e în română, iar fonturile subtitrărilor au diacriticele românești.'
+      },
       {
         question: 'Ce surse video pot folosi?',
         answer: 'Poți încărca fișiere MP4, MOV, WebM sau MKV, poți importa videoclipuri de pe canalul tău YouTube sau poți lipi un link de YouTube.'
