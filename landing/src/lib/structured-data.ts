@@ -58,7 +58,11 @@ export function organizationJsonLd(): JsonLd {
       addressLocality: 'Giroc',
       addressRegion: 'Timiș',
       addressCountry: 'RO'
-    }
+    },
+    sameAs: [
+      'https://www.facebook.com/sneepcut.ro',
+      'https://www.youtube.com/@sneepcutro'
+    ]
   }
 }
 
