@@ -6,7 +6,8 @@ import { AuthCanvasTabs } from '@/components/auth/auth-canvas-tabs'
 import {
   AuthAccountPrompt,
   AuthForm,
-  AuthHeading
+  AuthHeading,
+  AuthNotice
 } from '@/components/auth/auth-card-parts'
 import { CanvasButton } from '@/components/auth/canvas-button'
 import { CanvasField } from '@/components/auth/canvas-field'
@@ -22,7 +23,7 @@ import { useToast } from '@/components/ui/toast'
 import { Link, useRouter } from '@/i18n/navigation'
 import { publicApiFetch } from '@/lib/auth'
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 export default function RegisterPage() {
   const t = useTranslations('auth')
@@ -37,12 +38,19 @@ export default function RegisterPage() {
     null
   )
 
+  const [showPasswordError, setShowPasswordError] = useState(false)
+  const passwordRef = useRef<HTMLInputElement>(null)
+
   const checks = passwordRuleChecks(password, ruleLabels)
   const allPass = checks.every((check) => check.passed)
+  const passwordInvalid = showPasswordError && !allPass
 
   async function submit(formData: FormData) {
+    if (busy) return
     if (!allPass) {
-      toast.add('error', t('passwordWeak'))
+      // The submit button stays enabled so keyboard and screen reader users learn why (WCAG 3.3.1).
+      setShowPasswordError(true)
+      passwordRef.current?.focus()
       return
     }
     setBusy(true)
@@ -124,6 +132,7 @@ export default function RegisterPage() {
 
   return (
     <AuthCanvasLayout screen="register" compact={true}>
+      <h1 className="sr-only">{t('createAccount')}</h1>
       <AuthCanvasTabs active="register" />
       <AuthForm action={(formData) => void submit(formData)}>
         <CanvasField
@@ -154,9 +163,24 @@ export default function RegisterPage() {
           hideLabel={t('hidePassword')}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          ref={passwordRef}
+          aria-invalid={passwordInvalid || undefined}
+          aria-describedby={
+            passwordInvalid
+              ? 'reg-password-rules reg-password-error'
+              : 'reg-password-rules'
+          }
         />
-        <PasswordRules checks={checks} />
-        <CanvasButton type="submit" disabled={busy || !allPass}>
+        <PasswordRules
+          id="reg-password-rules"
+          checks={checks}
+          metLabel={t('passwordRules.met')}
+          unmetLabel={t('passwordRules.unmet')}
+        />
+        {passwordInvalid && (
+          <AuthNotice id="reg-password-error">{t('passwordWeak')}</AuthNotice>
+        )}
+        <CanvasButton type="submit" aria-disabled={busy || undefined}>
           {busy && <LoadingIndicator className="size-4" />}
           {busy ? t('creating') : t('createAccount')}
         </CanvasButton>

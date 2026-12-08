@@ -9,7 +9,7 @@ type ToastType = 'success' | 'error' | 'info' | 'warning'
 export type ToastAction = { label: string; onClick: () => void }
 
 export type ToastOptions = {
-  /** A button inside the toast, such as Retry or Undo. Keeps the toast up longer. */
+  /** A button inside the toast, such as Retry or Undo. The toast then stays until it is used or closed. */
   action?: ToastAction
   /**
    * An Ana/Radu illustration. Illustrated toasts sit at the bottom centre;
@@ -33,16 +33,29 @@ type ToastStore = {
   /** Shows a toast and returns its id. An identical toast already on screen is reused. */
   add: (type: ToastType, message: string, options?: ToastOptions) => string
   dismiss: (id: string) => void
+  /** Stops the auto-dismiss timer while the pointer or keyboard focus is on the toast. */
+  pause: (id: string) => void
+  resume: (id: string) => void
 }
 
 const DURATION_MS: Record<ToastType, number> = { success: 4000, info: 4000, warning: 6000, error: 6000 }
-/** Toasts with a button stay long enough to reach it. */
-const ACTION_DURATION_MS = 8000
 /** Matches the `--motion-toast-out-duration` exit in motion.css. */
 const EXIT_MS = 260
 
-function durationOf(type: ToastType, options?: ToastOptions) {
-  return options?.action ? ACTION_DURATION_MS : DURATION_MS[type]
+/**
+ * Auto-dismiss timers. A toast with an action has none: it stays until the user acts or
+ * closes it, so keyboard and screen reader users are not raced (WCAG 2.2.1).
+ */
+const timers = new Map<string, { handle?: ReturnType<typeof setTimeout>; remaining: number; startedAt: number }>()
+
+function startTimer(id: string, dismiss: (id: string) => void) {
+  const timer = timers.get(id)
+  if (!timer || timer.handle) return
+  timer.startedAt = Date.now()
+  timer.handle = setTimeout(() => {
+    timers.delete(id)
+    dismiss(id)
+  }, timer.remaining)
 }
 
 export const useToast = create<ToastStore>((set, get) => ({
@@ -60,12 +73,26 @@ export const useToast = create<ToastStore>((set, get) => ({
     const id = Math.random().toString(36).slice(2, 9)
     const toast: Toast = { id, type, message, action: options?.action, illustration: options?.illustration, leaving: false }
     set((state) => ({ toasts: [...state.toasts, toast] }))
-    setTimeout(() => get().dismiss(id), durationOf(type, options))
+    if (!options?.action) {
+      timers.set(id, { remaining: DURATION_MS[type], startedAt: 0 })
+      startTimer(id, get().dismiss)
+    }
     return id
   },
+  pause: (id) => {
+    const timer = timers.get(id)
+    if (!timer?.handle) return
+    clearTimeout(timer.handle)
+    timer.handle = undefined
+    timer.remaining = Math.max(1000, timer.remaining - (Date.now() - timer.startedAt))
+  },
+  resume: (id) => startTimer(id, get().dismiss),
   dismiss: (id) => {
     const toast = get().toasts.find((item) => item.id === id)
     if (!toast || toast.leaving) return
+    const timer = timers.get(id)
+    if (timer?.handle) clearTimeout(timer.handle)
+    timers.delete(id)
     set((state) => ({ toasts: state.toasts.map((item) => (item.id === id ? { ...item, leaving: true } : item)) }))
     setTimeout(() => set((state) => ({ toasts: state.toasts.filter((item) => item.id !== id) })), EXIT_MS)
   }
@@ -106,6 +133,25 @@ function CloseButton({ onClick }: { onClick: () => void }) {
 }
 
 /**
+ * Pauses the auto-dismiss timer while the pointer is over the toast or focus is inside it.
+ * Items carry no role of their own: the always-mounted region they sit in already
+ * announces them, and a second live role would make screen readers read them twice.
+ */
+function pauseProps(id: string) {
+  const { pause, resume } = useToast.getState()
+  return {
+    onMouseEnter: () => pause(id),
+    onMouseLeave: (event: React.MouseEvent<HTMLDivElement>) => {
+      if (!event.currentTarget.contains(document.activeElement)) resume(id)
+    },
+    onFocus: () => pause(id),
+    onBlur: (event: React.FocusEvent<HTMLDivElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) resume(id)
+    }
+  }
+}
+
+/**
  * A compact notice: a 32px tone ring with its icon, a 14px title, optional action and close.
  * Geometry follows the Creare clip toast: 380px at the top right, full width minus 12px gutters on phones.
  */
@@ -113,7 +159,7 @@ function CornerToast({ toast: item, onDismiss }: { toast: Toast; onDismiss: () =
   const Icon = iconMap[item.type]
   return (
     <div
-      role={item.type === 'error' ? 'alert' : 'status'}
+      {...pauseProps(item.id)}
       data-toast={item.type}
       className={`pointer-events-auto flex items-center gap-2.5 rounded-[16px] border border-border bg-card py-3 pr-2.5 pl-3.5 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ${item.leaving ? 'toast-corner-out' : 'toast-corner-in'}`}
     >
@@ -134,7 +180,7 @@ function CornerToast({ toast: item, onDismiss }: { toast: Toast; onDismiss: () =
 function IllustratedToast({ toast: item, onDismiss }: { toast: Toast; onDismiss: () => void }) {
   return (
     <div
-      role={item.type === 'error' ? 'alert' : 'status'}
+      {...pauseProps(item.id)}
       data-toast={item.type}
       data-toast-illustrated=""
       className={`pointer-events-auto flex items-center gap-3.5 rounded-md border border-border bg-card py-2.5 pr-3 pl-3 shadow-xl shadow-black/15 ${item.leaving ? 'toast-rise-out' : 'toast-rise-in'}`}
