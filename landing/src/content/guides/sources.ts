@@ -26,7 +26,18 @@ export const SOURCES = {
     url: 'https://buffer.com/resources/when-is-the-best-time-to-post-on-instagram/'
   },
   bufferFrequencyTiktok: { label: 'Buffer: How often to post on TikTok (11.4 million posts)', url: 'https://buffer.com/resources/how-often-should-you-post-on-tiktok/' },
-  bufferFrequencyInstagram: { label: 'Buffer: How often to post on Instagram (2.1 million posts)', url: 'https://buffer.com/resources/how-often-to-post-on-instagram/' }
+  bufferFrequencyInstagram: { label: 'Buffer: How often to post on Instagram (2.1 million posts)', url: 'https://buffer.com/resources/how-often-to-post-on-instagram/' },
+  bufferTimeYoutube: { label: 'Buffer: Best time to post on YouTube (about 1.8 million videos)', url: 'https://buffer.com/resources/best-time-to-post-on-youtube/' },
+  sproutTimeTiktok: { label: 'Sprout Social: Best times to post on TikTok (2026)', url: 'https://sproutsocial.com/insights/best-times-to-post-on-tiktok/' },
+  tiktokScheduler: {
+    label: 'TikTok for Business: Introducing the video scheduler',
+    url: 'https://ads.tiktok.com/business/en/blog/introducing-video-scheduler-now-you-can-plan-tiktoks-in-advance'
+  },
+  youtubeAudience: { label: 'YouTube Help: Understand your YouTube audience', url: 'https://support.google.com/youtube/answer/9314416' },
+  youtubeEditIntoShort: { label: 'YouTube Help: Edit your videos into Shorts', url: 'https://support.google.com/youtube/answer/12836917' },
+  youtubeRemix: { label: 'YouTube Help: Remix content into Shorts', url: 'https://support.google.com/youtube/answer/10623810' }
 } satisfies Record<string, GuideSource>
 
 export const CHECKED_ON = '2026-12-02'
+/** Review date of the platform guides added on 8 December 2026. */
+export const PLATFORM_GUIDES_CHECKED_ON = '2026-12-08'

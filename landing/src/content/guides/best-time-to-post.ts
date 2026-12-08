@@ -6,7 +6,7 @@ export const bestTimeToPost: Guide = {
   updated: CHECKED_ON,
   sources: [SOURCES.bufferTimeInstagram, SOURCES.bufferTimeTiktok, SOURCES.tiktokStudio],
   tools: ['schedule-social-posts', 'for/creators'],
-  related: ['how-often-to-post', 'schedule-posts', 'video-hooks'],
+  related: ['best-time-to-post-instagram', 'best-time-to-post-tiktok', 'best-time-to-post-youtube', 'how-often-to-post'],
   copy: {
     en: {
       navLabel: 'Best time to post on Instagram and TikTok',

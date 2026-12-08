@@ -1,6 +1,14 @@
 import type { FeaturePageId } from '@/content/features'
 import type { Locale } from '@/lib/i18n'
 import { addCaptions } from './add-captions'
+import { bestTimeToPostInstagram } from './best-time-to-post-instagram'
+import { bestTimeToPostTiktok } from './best-time-to-post-tiktok'
+import { bestTimeToPostYoutube } from './best-time-to-post-youtube'
+import { instagramReelsLength } from './instagram-reels-length'
+import { tiktokVideoLength } from './tiktok-video-length'
+import { youtubeShortsLength } from './youtube-shorts-length'
+import { youtubeVideoToShorts } from './youtube-video-to-shorts'
+import { scheduleTiktokVideos } from './schedule-tiktok-videos'
 import { bestTimeToPost } from './best-time-to-post'
 import { clipsFromLiveStreams } from './clips-from-live-streams'
 import { horizontalToVertical } from './horizontal-to-vertical'
@@ -25,7 +33,15 @@ const guides: Record<GuideId, Guide> = {
   'best-time-to-post': bestTimeToPost,
   'how-often-to-post': howOftenToPost,
   'post-same-video': postSameVideo,
-  'video-hooks': videoHooks
+  'video-hooks': videoHooks,
+  'best-time-to-post-instagram': bestTimeToPostInstagram,
+  'best-time-to-post-tiktok': bestTimeToPostTiktok,
+  'best-time-to-post-youtube': bestTimeToPostYoutube,
+  'instagram-reels-length': instagramReelsLength,
+  'tiktok-video-length': tiktokVideoLength,
+  'youtube-shorts-length': youtubeShortsLength,
+  'youtube-video-to-shorts': youtubeVideoToShorts,
+  'schedule-tiktok-videos': scheduleTiktokVideos
 }
 
 export function isGuideId(value: string): value is GuideId {

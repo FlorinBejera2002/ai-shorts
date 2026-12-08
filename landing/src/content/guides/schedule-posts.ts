@@ -6,7 +6,7 @@ export const schedulePosts: Guide = {
   updated: CHECKED_ON,
   sources: [SOURCES.instagramSchedule, SOURCES.facebookReelsApi, SOURCES.tiktokSchedule, SOURCES.youtubeSchedule],
   tools: ['schedule-social-posts', 'for/agencies'],
-  related: ['best-time-to-post', 'how-often-to-post', 'post-same-video'],
+  related: ['schedule-tiktok-videos', 'best-time-to-post', 'how-often-to-post'],
   copy: {
     en: {
       navLabel: 'Schedule Reels, TikToks and Shorts',

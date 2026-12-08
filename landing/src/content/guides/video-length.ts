@@ -6,7 +6,7 @@ export const videoLength: Guide = {
   updated: CHECKED_ON,
   sources: [SOURCES.instagramRecord, SOURCES.facebookReels, SOURCES.facebookReelsApi, SOURCES.tiktokLength, SOURCES.youtubeThreeMinutes],
   tools: ['long-video-to-shorts', 'youtube-to-shorts'],
-  related: ['video-sizes', 'post-same-video', 'video-hooks'],
+  related: ['instagram-reels-length', 'tiktok-video-length', 'youtube-shorts-length', 'video-sizes'],
   copy: {
     en: {
       navLabel: 'How long Reels, TikToks and Shorts can be',

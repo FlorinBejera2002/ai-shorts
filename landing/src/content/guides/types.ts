@@ -13,7 +13,15 @@ export const GUIDE_IDS = [
   'best-time-to-post',
   'how-often-to-post',
   'post-same-video',
-  'video-hooks'
+  'video-hooks',
+  'best-time-to-post-instagram',
+  'best-time-to-post-tiktok',
+  'best-time-to-post-youtube',
+  'instagram-reels-length',
+  'tiktok-video-length',
+  'youtube-shorts-length',
+  'youtube-video-to-shorts',
+  'schedule-tiktok-videos'
 ] as const
 
 export type GuideId = (typeof GUIDE_IDS)[number]
