@@ -5,13 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strings"
+	"time"
+
 	"sneepcut/backend-go/internal/aicost"
 	"sneepcut/backend-go/internal/audiocleanup"
 	"sneepcut/backend-go/internal/media"
 	"sneepcut/backend-go/internal/processing"
 	"sneepcut/backend-go/internal/youtubedownload"
-	"strings"
-	"time"
 )
 
 type Pipeline interface {
@@ -23,37 +24,53 @@ type Worker struct {
 	Pipeline Pipeline
 	Storage  media.Storage
 	Logger   *slog.Logger
+	CanStart func(active int) bool
 	Stories  interface {
 		Once(context.Context) (bool, error)
 	}
 }
 
 func (w *Worker) Run(ctx context.Context) error {
-	tick := time.NewTicker(2 * time.Second)
+	canStart := w.CanStart
+	if canStart == nil {
+		canStart = resourceAdmission(resourceText)
+	}
+	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
-	for {
-		if ctx.Err() != nil {
-			return nil
+	finished := make(chan error)
+	active := 0
+	defer func() {
+		for active > 0 {
+			<-finished
+			active--
 		}
-		if err := w.Repo.Recover(ctx); err != nil {
-			w.Logger.Error("Recover jobs", "error", err)
-		}
-		if err := w.Repo.RecoverEdits(ctx); err != nil {
-			w.Logger.Error("Recover edits", "error", err)
-		}
-		worked, err := w.Once(ctx)
-		if err != nil {
-			w.Logger.Error("Worker execution", "error", err)
-		}
-		if worked {
-			continue
-		}
+	}()
+	for ctx.Err() == nil {
 		select {
 		case <-ctx.Done():
 			return nil
+		case err := <-finished:
+			active--
+			if err != nil {
+				w.Logger.Error("Worker execution", "error", err)
+			}
 		case <-tick.C:
+			if err := w.Repo.Recover(ctx); err != nil {
+				w.Logger.Error("Recover jobs", "error", err)
+			}
+			if err := w.Repo.RecoverEdits(ctx); err != nil {
+				w.Logger.Error("Recover edits", "error", err)
+			}
+			if canStart(active) {
+				active++
+				go func() {
+					_, err := w.Once(ctx)
+					finished <- err
+				}()
+			}
 		}
 	}
+	return nil
 }
 func (w *Worker) Once(ctx context.Context) (bool, error) {
 	e, err := w.Repo.ClaimEdit(ctx)

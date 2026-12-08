@@ -91,6 +91,16 @@ The release script starts Studio before the worker. Manual edits and generated
 snapshots live in the persistent Studio volume and need normal storage monitoring
 and backups; render scratch data remains disposable.
 
+The worker admits generation jobs using current CPU and memory headroom. Studio
+queues sandbox work in arrival order and admits additional renders when CPU,
+memory, scratch space and process slots are available. Each active job reserves
+an estimated CPU and memory budget while its measured usage catches up. Capacity
+grows with the resources assigned to the host or container. Production Studio
+can use the host's available CPU and memory, and uses the disk-backed `studio_tmp`
+volume for disposable render scratch. A queued render can be cancelled and has
+a separate wait deadline equal to its render timeout. Missing resource metrics
+keep processing serial.
+
 ## Limits and verification
 
 The typed request, asset downloads, project size, render time and output size are

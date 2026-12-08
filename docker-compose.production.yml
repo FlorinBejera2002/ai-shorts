@@ -196,8 +196,9 @@ services:
       PRODUCER_HEADLESS_SHELL_PATH: /usr/bin/chromium
       HYPERFRAMES_NO_TELEMETRY: "1"
       HOME: /tmp/studio-home
-    volumes: ["studio_data:/data"]
-    tmpfs: ["/tmp:size=3g,uid=1000,gid=1000,mode=1770"]
+    volumes:
+      - studio_data:/data
+      - studio_tmp:/tmp
     shm_size: 1gb
     read_only: true
     user: "1000:1000"
@@ -211,9 +212,6 @@ services:
     networks: [studio]
     init: true
     restart: unless-stopped
-    pids_limit: 512
-    mem_limit: 6g
-    cpus: 4
     stop_grace_period: 30s
     depends_on:
       backend:
@@ -366,6 +364,7 @@ volumes:
   processing_tmp:
   youtube_import_tmp:
   studio_data:
+  studio_tmp:
   postgres_data:
   redis_data:
   media_data:

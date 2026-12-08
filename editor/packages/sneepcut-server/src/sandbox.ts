@@ -1,10 +1,11 @@
 import { pipeline } from "node:stream/promises";
 import { constants } from "node:fs";
-import { cp, lstat, mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, mkdtemp, open, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { localizeGsap } from "./assets";
 import { resolveBackgroundRemovalModel } from "./ai-routing";
 import { compositionMaxBytes } from "./composition-limits";
-import { runSandboxProcess, type SandboxKind } from "./sandbox-process";
+import { runSandboxProcess, sandboxProcessLimits, type SandboxKind } from "./sandbox-process";
+import { SandboxQueue } from "./sandbox-queue";
 import { renderResourceLimits, RENDER_CPU_LIMIT_ENV } from "../../engine/src/utils/renderResources";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, relative } from "node:path";
@@ -18,8 +19,8 @@ type RenderOptions = Parameters<StudioApiAdapter["startRender"]>[0];
 type ThumbnailOptions = Parameters<NonNullable<StudioApiAdapter["generateThumbnail"]>>[0];
 type BackgroundOptions = Parameters<NonNullable<StudioApiAdapter["startBackgroundRemoval"]>>[0];
 type ProbeOptions = { project: { id: string; dir: string } };
-let activeJobs = 0;
-const MAX_ACTIVE_JOBS = 1;
+const sandboxQueue = new SandboxQueue();
+const skippedFiles = new Set(["renders", "node_modules", ".git"]);
 
 async function readOutput(path: string): Promise<Buffer> {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -61,8 +62,7 @@ export async function saveRenderOutput(source: string, destination: string): Pro
 /** Each job sees only immutable application files and its own disposable project. */
 export function sandboxArguments(directory: string): string[] {
   // Read the container quota before bwrap hides cgroups and clears the environment.
-  // One browser job at a time also bounds PID use. A conservative two-CPU ceiling
-  // keeps capture at one worker and leaves room for Chrome's process overhead.
+  // A two-CPU ceiling keeps capture at one worker and leaves room for Chrome.
   const cpuBudget = Math.max(1, Math.min(2, renderResourceLimits().cpuCount));
   return [
     "--die-with-parent",
@@ -140,33 +140,58 @@ export function sandboxArguments(directory: string): string[] {
   ];
 }
 
+async function sandboxFile(path: string) {
+  const stat = await lstat(path);
+  if (stat.isSymbolicLink() || (!stat.isDirectory() && !stat.isFile()))
+    throw new Error("Unsupported project file");
+  return stat;
+}
+
+async function sourceBytes(
+  directory: string,
+  maximum: number,
+  signal: AbortSignal,
+): Promise<number> {
+  let bytes = 0;
+  for (const name of await readdir(directory)) {
+    signal.throwIfAborted();
+    if (skippedFiles.has(name)) continue;
+    const path = join(directory, name);
+    const stat = await sandboxFile(path);
+    bytes += stat.isDirectory() ? await sourceBytes(path, maximum - bytes, signal) : stat.size;
+    if (bytes > maximum) throw new Error("Project exceeds the configured sandbox source budget");
+  }
+  return bytes;
+}
+
 async function runJob(
   kind: SandboxKind,
   options: RenderOptions | ThumbnailOptions | BackgroundOptions | ProbeOptions,
   signal: AbortSignal,
   onProgress?: (progress: number, stage?: string) => void,
+  onStarted?: () => void,
 ): Promise<{ main: Buffer; background?: Buffer }> {
   if (process.platform !== "linux") throw new Error("Studio rendering requires the Linux sandbox");
-  if (activeJobs >= MAX_ACTIVE_JOBS)
-    throw new Error("Studio renderer is busy. Please retry shortly.");
-  activeJobs++;
+  const canonical = await lstat(join(options.project.dir, ".canonical-composition"))
+    .then((info) => info.isFile() && !info.isSymbolicLink())
+    .catch(() => false);
+  const maxBytes = canonical ? compositionMaxBytes() : 512 * 1024 * 1024;
+  const size = await sourceBytes(options.project.dir, maxBytes, signal);
+  const release = await sandboxQueue.acquire(size, signal, sandboxProcessLimits(kind).wallMilliseconds);
   let directory: string | undefined;
   try {
+    signal.throwIfAborted();
+    onStarted?.();
     directory = await mkdtemp(join(tmpdir(), "studio-job-"));
     let bytes = 0;
-    const canonical = await lstat(join(options.project.dir, ".canonical-composition"))
-      .then((info) => info.isFile() && !info.isSymbolicLink())
-      .catch(() => false);
-    const maxBytes = canonical ? compositionMaxBytes() : 512 * 1024 * 1024;
     const htmlFiles: string[] = [];
     await cp(options.project.dir, join(directory, "project"), {
       recursive: true,
       filter: async (source) => {
-        if (["renders", "node_modules", ".git"].includes(basename(source))) return false;
-        const stat = await lstat(source);
-        if (stat.isSymbolicLink() || (!stat.isDirectory() && !stat.isFile()))
-          throw new Error("Unsupported project file");
-        bytes += stat.size;
+        signal.throwIfAborted();
+        if (skippedFiles.has(basename(source))) return false;
+        const stat = await sandboxFile(source);
+        if (stat.isFile()) bytes += stat.size;
         if (stat.isFile() && extname(source).toLowerCase() === ".html")
           htmlFiles.push(relative(options.project.dir, source));
         if (bytes > maxBytes)
@@ -232,7 +257,7 @@ async function runJob(
     try {
       if (directory) await rm(directory, { recursive: true, force: true });
     } finally {
-      activeJobs--;
+      release();
     }
   }
 }
@@ -259,21 +284,31 @@ export function startSandboxRender(
   options: RenderOptions,
   persist?: () => Promise<void>,
 ): RenderJobState & SandboxJobCompletion {
-  const startedAt = Date.now();
+  let startedAt = Date.now();
   const controller = new AbortController();
   const state: RenderJobState = {
     id: options.jobId,
     status: "rendering",
     progress: 0,
+    stage: "Waiting for render capacity",
     outputPath: options.outputPath,
     cancel: () => controller.abort(),
   };
   const settled = (async () => {
     try {
-      await runJob("render", options, controller.signal, (progress, stage) => {
-        state.progress = progress;
-        state.stage = stage;
-      });
+      await runJob(
+        "render",
+        options,
+        controller.signal,
+        (progress, stage) => {
+          state.progress = progress;
+          state.stage = stage;
+        },
+        () => {
+          startedAt = Date.now();
+          state.stage = "Preparing render";
+        },
+      );
       if (controller.signal.aborted) {
         await rm(options.outputPath, { force: true });
         state.status = "cancelled";

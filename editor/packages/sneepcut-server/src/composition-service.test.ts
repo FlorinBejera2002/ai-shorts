@@ -8,7 +8,7 @@ import { createCompositionService } from "./composition-service";
 import { CompositionStore } from "./composition-store";
 import { createClipImporter, stableProjectId } from "./clip-import";
 import { ProjectStore } from "./store";
-import type { startSandboxRender } from "./sandbox";
+import { startSandboxRender } from "./sandbox";
 import { workspaceRevision, withWorkspace, trackWorkspaceWrite } from "./workspace";
 
 const alice = "11111111-1111-4111-8111-111111111111";
@@ -135,17 +135,105 @@ function request(
     },
   });
 }
-async function complete(api: Service, id = artifact) {
+async function complete(api: Service, id = artifact, owner = alice) {
   let latest: unknown;
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
-    const result = await (await api(request("composition.status", { artifact_id: id }))).json();
+    const result = await (await api(request("composition.status", { artifact_id: id }, owner))).json();
     latest = result;
     if (result.status === "failed") throw new Error(`Composition failed: ${result.error}`);
     if (result.status === "complete" || result.status === "cancelled") return result;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error(`Render did not finish: ${JSON.stringify(latest)}`);
+}
+
+for (const ownerCount of [2, 3]) {
+  test.skipIf(process.env.SNEEPCUT_TEST_CONCURRENT_STUDIO !== "1")(
+    `${ownerCount} owners render simultaneous signed clip jobs in the native sandbox`,
+    async () => {
+      const source = join(root, "synthetic.mp4");
+      const fixture = Bun.spawnSync([
+        "ffmpeg",
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=720x1280:rate=30",
+        "-t",
+        "12",
+        "-an",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-threads",
+        "2",
+        source,
+      ]);
+      expect(fixture.exitCode).toBe(0);
+      const renderJobs: ReturnType<typeof startSandboxRender>[] = [];
+      const api = service({
+        fetcher: async () => new Response(await readFile(source)),
+        render(options) {
+          const job = startSandboxRender(options);
+          renderJobs.push(job);
+          return job;
+        },
+      });
+      const create = (owner: string, id: string) => {
+        const input = plan();
+        input.title = `Clip for ${owner}`;
+        input.width = 720;
+        input.height = 1280;
+        input.duration = 12;
+        input.assets[0] = {
+          ...input.assets[0],
+          width: 720,
+          height: 1280,
+          duration: 12,
+          has_audio: false,
+        };
+        input.scenes[0] = { ...input.scenes[0], duration: 12, source_in: 0 };
+        input.audio = [];
+        return api(request("composition.render", { plan: input }, owner, id));
+      };
+      const owners = [
+        [alice, artifact],
+        [bob, derived],
+        ["66666666-6666-4666-8666-666666666666", "77777777-7777-4777-8777-777777777777"],
+      ].slice(0, ownerCount);
+      let overlapped = false;
+      const sample = setInterval(() => {
+        overlapped ||=
+          renderJobs.filter((job) => job.status === "rendering" && job.progress > 0).length === ownerCount;
+      }, 25);
+      try {
+        const submitted = await Promise.all(owners.map(([owner, id]) => create(owner, id)));
+        expect(submitted.every((response) => response.ok)).toBe(true);
+        const outputs = await Promise.all(owners.map(([owner, id]) => complete(api, id, owner)));
+        expect(outputs.map((output) => output.status)).toEqual(owners.map(() => "complete"));
+        expect(overlapped).toBe(true);
+        for (const [owner, id] of owners) {
+          const response = await api(request("composition.output", { artifact_id: id }, owner));
+          expect(response.ok).toBe(true);
+          const output = join(root, `output-${id}.mp4`);
+          await writeFile(output, Buffer.from(await response.arrayBuffer()));
+          const decoded = Bun.spawnSync(["ffmpeg", "-v", "error", "-i", output, "-f", "null", "-"]);
+          expect(decoded.exitCode).toBe(0);
+        }
+        expect(
+          (await api(request("composition.output", { artifact_id: artifact }, bob))).status,
+        ).toBe(404);
+      } finally {
+        clearInterval(sample);
+        renderJobs.forEach((job) => job.cancel());
+        await Promise.all(renderJobs.map((job) => job.settled));
+      }
+    },
+    90_000,
+  );
 }
 
 test("composition grants bind owner, body and domain and reject browser origins", async () => {
