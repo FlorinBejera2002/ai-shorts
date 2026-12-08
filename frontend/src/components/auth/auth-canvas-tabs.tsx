@@ -11,7 +11,11 @@ const TABS: { key: AuthTab; href: '/login' | '/register' }[] = [
   { key: 'register', href: '/register' }
 ]
 
-/** Sign in / create account switch shown at the top of the auth card. */
+/**
+ * Sign in / create account switch shown at the top of the auth card.
+ * The items navigate between pages, so they are links in a named nav with
+ * `aria-current`, not an ARIA tablist (which promises tab panels and arrow keys).
+ */
 export function AuthCanvasTabs({ active }: { active: AuthTab }) {
   const t = useTranslations('auth')
   const tc = useTranslations('authCanvas')
@@ -21,15 +25,14 @@ export function AuthCanvasTabs({ active }: { active: AuthTab }) {
   }
 
   return (
-    <div role="tablist" aria-label={tc('tabsLabel')} className={styles.tabs}>
+    <nav aria-label={tc('tabsLabel')} className={styles.tabs}>
       {TABS.map((tab) => {
         const selected = tab.key === active
         return (
           <Link
             key={tab.key}
             href={tab.href}
-            role="tab"
-            aria-selected={selected}
+            aria-current={selected ? 'page' : undefined}
             className={
               selected ? `${styles.tab} ${styles.tabActive}` : styles.tab
             }
@@ -38,6 +41,6 @@ export function AuthCanvasTabs({ active }: { active: AuthTab }) {
           </Link>
         )
       })}
-    </div>
+    </nav>
   )
 }

@@ -178,10 +178,10 @@ export function HomePageView({
               </h2>
             </div>
             <div className="lg:justify-self-end">
-              <p className="max-w-lg text-[15px] leading-7 text-white/45 sm:text-base">
+              <p className="max-w-lg text-[15px] leading-7 text-white/55 sm:text-base">
                 {t('productDesc')}
               </p>
-              <div className="mt-6 flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.16em] text-white/30">
+              <div className="mt-6 flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.16em] text-white/60">
                 <span className="h-px w-12 bg-[#5139ef]" />
                 {meta.sourceLine}
               </div>

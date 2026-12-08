@@ -38,9 +38,9 @@ export function AuthDivider({ label }: { label: string }) {
 }
 
 /** Inline error for a page state or a field that cannot be fixed by a toast; action results use toasts. */
-export function AuthNotice({ children }: { children: ReactNode }) {
+export function AuthNotice({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <div role="alert" className={`${styles.notice} ${styles.noticeError}`}>
+    <div id={id} role="alert" className={`${styles.notice} ${styles.noticeError}`}>
       <AlertCircle aria-hidden="true" className={styles.noticeIcon} />
       <span>{children}</span>
     </div>

@@ -379,7 +379,9 @@
       "uppercase": "Literă mare",
       "lowercase": "Literă mică",
       "number": "Cifră",
-      "special": "Caracter special"
+      "special": "Caracter special",
+      "met": "îndeplinit",
+      "unmet": "neîndeplinit încă"
     },
     "passwordWeak": "Parola nu îndeplinește cerințele",
     "accountCreated": "Cont creat! Se redirecționează...",

@@ -242,8 +242,9 @@ await scenario('login links point to the right destinations', async () => {
   const { context, page } = await openAuth({ path: '/ro/login' })
   try {
     const href = (name) => page.getByRole('link', { name, exact: true }).first().getAttribute('href')
-    assert.equal(await page.getByRole('tab', { name: 'Autentificare', exact: true }).getAttribute('aria-selected'), 'true')
-    assert.equal(await page.getByRole('tab', { name: 'Creează cont', exact: true }).getAttribute('href'), '/ro/register')
+    const accountNav = page.getByRole('navigation', { name: 'Cont' })
+    assert.equal(await accountNav.getByRole('link', { name: 'Autentificare', exact: true }).getAttribute('aria-current'), 'page')
+    assert.equal(await accountNav.getByRole('link', { name: 'Creează cont', exact: true }).getAttribute('href'), '/ro/register')
     assert.equal(await page.getByRole('link', { name: 'Ai uitat parola?' }).getAttribute('href'), '/ro/forgot-password')
     assert.equal(await page.getByRole('link', { name: 'Sneep Cut' }).first().getAttribute('href'), '/ro')
     assert.equal(await href('Termeni'), '/ro/terms')
@@ -268,20 +269,30 @@ await scenario('login error shows the alert and password toggle reveals the valu
   }
 })
 
-// 3. Register: live password rules, disabled submit, verification state, footer links.
-await scenario('register rules gate the submit button', async () => {
+// 3. Register: live password rules, submit explains a weak password, verification state, footer links.
+await scenario('register explains a weak password instead of disabling submit', async () => {
   const { context, page } = await openAuth({ path: '/ro/register' })
   try {
     const submit = page.getByRole('button', { name: 'Creează cont', exact: true })
-    assert.equal(await submit.isDisabled(), true, 'disabled before any password')
-    await page.getByLabel('Parolă', { exact: true }).fill('abc')
+    const password = page.getByLabel('Parolă', { exact: true })
+    assert.equal(await submit.isDisabled(), false, 'submit stays reachable so the user can learn what is wrong')
+    assert.equal(await password.getAttribute('aria-describedby'), 'reg-password-rules', 'rules describe the field')
+    await page.getByLabel('Nume', { exact: true }).fill('Ana Pop')
+    await page.getByLabel('Email', { exact: true }).fill('ana@exemplu.ro')
+    await password.fill('abc')
     assert.equal(await page.locator('li[class*="rulePassed"]').count(), 1, 'only the lowercase rule passes for "abc"')
-    await page.getByLabel('Parolă', { exact: true }).fill(VALID_PASSWORD)
+    assert.match(await page.locator('#reg-password-rules').innerText(), /neîndeplinit/, 'rule state is in text')
+    await submit.click()
+    assert.match(await page.locator('#reg-password-error').innerText(), /Parola nu îndeplinește cerințele/)
+    assert.equal(await password.getAttribute('aria-invalid'), 'true')
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'reg-password', 'focus returns to the password')
+    assert.equal(page.apiCalls.some((call) => call.key === 'POST /v1/auth/register'), false, 'weak password is not sent')
+    await password.fill(VALID_PASSWORD)
     assert.equal(await page.locator('li[class*="rulePassed"]').count(), 5, 'all five rules pass')
-    assert.equal(await submit.isDisabled(), false, 'enabled once every rule passes')
+    assert.equal(await page.locator('#reg-password-error').count(), 0, 'error clears once every rule passes')
     assert.equal(await page.getByRole('link', { name: 'Termenii', exact: true }).getAttribute('href'), '/ro/terms')
     assert.equal(await page.getByRole('link', { name: 'Politica de confidențialitate', exact: true }).getAttribute('href'), '/ro/privacy')
-    assert.equal(await page.getByRole('link', { name: 'Autentificare', exact: true }).getAttribute('href'), '/ro/login')
+    assert.equal(await page.getByRole('link', { name: 'Autentificare', exact: true }).last().getAttribute('href'), '/ro/login')
   } finally {
     await context.close()
   }
@@ -327,10 +338,13 @@ await scenario('reset password requires a matching, valid password', async () =>
     const submit = page.getByRole('button', { name: 'Resetează parola', exact: true })
     await page.getByLabel('Parolă nouă', { exact: true }).fill(VALID_PASSWORD)
     await page.getByLabel('Confirmă parola', { exact: true }).fill('altceva-Parola-1!')
-    assert.equal(await submit.isDisabled(), true, 'mismatch keeps submit disabled')
+    assert.equal(await submit.isDisabled(), false, 'submit stays reachable')
+    await submit.click()
+    assert.match(await page.locator('#reset-password-error').innerText(), /Parola nu îndeplinește cerințele/, 'mismatch is explained')
+    assert.equal(page.apiCalls.some((call) => call.key === 'POST /v1/auth/reset-password'), false, 'mismatch is not sent')
     await page.getByLabel('Confirmă parola', { exact: true }).fill(VALID_PASSWORD)
     assert.equal(await page.locator('li[class*="rulePassed"]').count(), 6, 'five rules and the match pass')
-    assert.equal(await submit.isDisabled(), false)
+    assert.equal(await page.locator('#reset-password-error').count(), 0)
   } finally {
     await context.close()
   }

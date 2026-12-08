@@ -20,7 +20,19 @@ import { dashboardRouteLabel, needsClipPlan } from '@/lib/dashboard-navigation'
 import { MotionConfig } from 'framer-motion'
 import { Clapperboard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useEffect } from 'react'
 import './studio-shell.css'
+
+/**
+ * Names each dashboard page in the browser tab and for screen readers (WCAG 2.4.2).
+ * RouteEffects sets the site-wide title earlier in the same commit; this effect runs
+ * after it, so it re-runs on every pathname change, even when the label is unchanged.
+ */
+function useDashboardPageTitle(pageLabel: string, pathname: string) {
+  useEffect(() => {
+    document.title = `${pageLabel} — Sneep Cut`
+  }, [pageLabel, pathname])
+}
 
 function DashboardContent({ clipsLocked, children }: { clipsLocked: boolean; children: React.ReactNode }) {
   const t = useTranslations('nav')
@@ -29,6 +41,8 @@ function DashboardContent({ clipsLocked, children }: { clipsLocked: boolean; chi
   const activity = useAgentActivity()
   const activeHere = activityMatchesRoute(activity, pathname, location.search)
   const { open, isMobile, openMobile } = useSidebar()
+  const pageLabel = t(dashboardRouteLabel(pathname))
+  useDashboardPageTitle(pageLabel, pathname)
   const label = isMobile
     ? openMobile
       ? t('closeMenu')
@@ -60,9 +74,7 @@ function DashboardContent({ clipsLocked, children }: { clipsLocked: boolean; chi
             <span aria-hidden="true" className="hidden text-border sm:inline">
               /
             </span>
-            <span className="truncate font-medium">
-              {t(dashboardRouteLabel(pathname))}
-            </span>
+            <span className="truncate font-medium">{pageLabel}</span>
           </div>
         </div>
         <div id="studio-section-navigation" className="min-w-0" />

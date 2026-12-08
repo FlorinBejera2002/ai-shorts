@@ -4,7 +4,8 @@ import { AuthCanvasLayout } from '@/components/auth/auth-canvas-layout'
 import {
   AuthAccountPrompt,
   AuthForm,
-  AuthHeading
+  AuthHeading,
+  AuthNotice
 } from '@/components/auth/auth-card-parts'
 import { CanvasButton } from '@/components/auth/canvas-button'
 import { PasswordInput } from '@/components/auth/password-input'
@@ -19,7 +20,7 @@ import { useToast } from '@/components/ui/toast'
 import { publicApiFetch } from '@/lib/auth'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 
 const SPECIAL_CHARACTER = /[^A-Za-z0-9]/
 
@@ -42,6 +43,8 @@ function ResetPasswordContent() {
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
+  const [showPasswordError, setShowPasswordError] = useState(false)
+  const passwordRef = useRef<HTMLInputElement>(null)
 
   const match = password.length > 0 && password === confirm
   const checks = [
@@ -49,10 +52,20 @@ function ResetPasswordContent() {
     { id: 'match', label: t('passwordsMatch'), passed: match }
   ]
   const canSubmit = checks.every((check) => check.passed)
+  const passwordInvalid = showPasswordError && !canSubmit
+  const describedBy = passwordInvalid
+    ? 'reset-password-rules reset-password-error'
+    : 'reset-password-rules'
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!canSubmit) return
+    if (busy) return
+    if (!canSubmit) {
+      // The submit button stays enabled so keyboard and screen reader users learn why (WCAG 3.3.1).
+      setShowPasswordError(true)
+      passwordRef.current?.focus()
+      return
+    }
     setBusy(true)
     try {
       const res = await publicApiFetch('/v1/auth/reset-password', {
@@ -117,6 +130,9 @@ function ResetPasswordContent() {
           hideLabel={t('hidePassword')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          ref={passwordRef}
+          aria-invalid={passwordInvalid || undefined}
+          aria-describedby={describedBy}
         />
         <PasswordInput
           id="confirm"
@@ -128,9 +144,18 @@ function ResetPasswordContent() {
           hideLabel={t('hidePassword')}
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
+          aria-describedby="reset-password-rules"
         />
-        <PasswordRules checks={checks} />
-        <CanvasButton type="submit" disabled={busy || !canSubmit}>
+        <PasswordRules
+          id="reset-password-rules"
+          checks={checks}
+          metLabel={t('passwordRules.met')}
+          unmetLabel={t('passwordRules.unmet')}
+        />
+        {passwordInvalid && (
+          <AuthNotice id="reset-password-error">{t('passwordWeak')}</AuthNotice>
+        )}
+        <CanvasButton type="submit" aria-disabled={busy || undefined}>
           {busy && <LoadingIndicator className="size-4" />}
           {busy ? t('signingIn') : t('resetButton')}
         </CanvasButton>

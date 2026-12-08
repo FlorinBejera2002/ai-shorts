@@ -379,7 +379,9 @@
       "uppercase": "Letra mayúscula",
       "lowercase": "Letra minúscula",
       "number": "Número",
-      "special": "Carácter especial"
+      "special": "Carácter especial",
+      "met": "cumplido",
+      "unmet": "aún no cumplido"
     },
     "passwordWeak": "La contraseña no cumple los requisitos",
     "accountCreated": "¡Cuenta creada! Redirigiendo...",

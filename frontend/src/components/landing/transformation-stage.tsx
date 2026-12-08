@@ -152,7 +152,7 @@ export function TransformationStage({ locale }: { locale: string }) {
                   }}
                 />
               </div>
-              <div className="mt-2 flex justify-between text-[10px] font-bold uppercase tracking-[.12em] text-white/35">
+              <div className="mt-2 flex justify-between text-[10px] font-bold uppercase tracking-[.12em] text-white/60">
                 <span>{copy.transcript}</span>
                 <span>24:18:09</span>
               </div>

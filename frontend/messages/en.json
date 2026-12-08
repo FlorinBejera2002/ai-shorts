@@ -379,7 +379,9 @@
       "uppercase": "Uppercase letter",
       "lowercase": "Lowercase letter",
       "number": "Number",
-      "special": "Special character"
+      "special": "Special character",
+      "met": "met",
+      "unmet": "not met yet"
     },
     "passwordWeak": "Password does not meet requirements",
     "accountCreated": "Account created! Redirecting...",
