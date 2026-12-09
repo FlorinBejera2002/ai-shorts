@@ -6,7 +6,7 @@ export const clipsFromLiveStreams: Guide = {
   updated: CHECKED_ON,
   sources: [SOURCES.youtubeThreeMinutes, SOURCES.instagramRecord],
   tools: ['youtube-to-shorts', 'long-video-to-shorts', 'for/churches-and-speakers'],
-  related: ['horizontal-to-vertical', 'video-length', 'video-hooks'],
+  related: ['horizontal-to-vertical', 'video-length', 'video-hooks', 'sermon-clips'],
   copy: {
     en: {
       navLabel: 'Make clips from a live stream',

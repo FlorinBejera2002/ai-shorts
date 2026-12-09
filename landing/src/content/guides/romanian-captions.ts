@@ -7,7 +7,7 @@ export const romanianCaptions: Guide = {
   sources: [SOURCES.unicodeLatinExtendedB, SOURCES.youtubeCaptions, SOURCES.tiktokCaptions],
   tools: ['auto-captions', 'ai-video-clipper'],
   freeTools: ['romanian-diacritics'],
-  related: ['add-captions', 'clips-from-live-streams', 'video-hooks'],
+  related: ['add-captions', 'clips-from-live-streams', 'video-hooks', 'capcut-alternative'],
   copy: {
     en: {
       navLabel: 'Automatic captions in Romanian',

@@ -6,7 +6,7 @@ export const postSameVideo: Guide = {
   updated: CHECKED_ON,
   sources: [SOURCES.instagramRecord, SOURCES.facebookReelsApi, SOURCES.tiktokLength, SOURCES.youtubeThreeMinutes],
   tools: ['schedule-social-posts', 'youtube-to-shorts'],
-  related: ['video-sizes', 'video-length', 'schedule-posts'],
+  related: ['video-sizes', 'video-length', 'schedule-posts', 'tiktok-monetization-romania'],
   copy: {
     en: {
       navLabel: 'Post the same video on several networks',

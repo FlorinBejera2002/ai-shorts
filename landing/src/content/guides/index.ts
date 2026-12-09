@@ -2,6 +2,9 @@ import type { FeaturePageId } from '@/content/features'
 import type { Locale } from '@/lib/i18n'
 import { addCaptions } from './add-captions'
 import { romanianCaptions } from './romanian-captions'
+import { sermonClips } from './sermon-clips'
+import { tiktokMonetizationRomania } from './tiktok-monetization-romania'
+import { capcutAlternative } from './capcut-alternative'
 import { bestTimeToPostInstagram } from './best-time-to-post-instagram'
 import { bestTimeToPostTiktok } from './best-time-to-post-tiktok'
 import { bestTimeToPostYoutube } from './best-time-to-post-youtube'
@@ -43,7 +46,10 @@ const guides: Record<GuideId, Guide> = {
   'youtube-shorts-length': youtubeShortsLength,
   'youtube-video-to-shorts': youtubeVideoToShorts,
   'schedule-tiktok-videos': scheduleTiktokVideos,
-  'romanian-captions': romanianCaptions
+  'romanian-captions': romanianCaptions,
+  'sermon-clips': sermonClips,
+  'tiktok-monetization-romania': tiktokMonetizationRomania,
+  'capcut-alternative': capcutAlternative
 }
 
 export function isGuideId(value: string): value is GuideId {
