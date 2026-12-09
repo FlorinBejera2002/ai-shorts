@@ -7,7 +7,7 @@ export const sermonClips: Guide = {
   sources: [SOURCES.youtubeThreeMinutes, SOURCES.instagramRecord, SOURCES.tiktokLength],
   tools: ['for/churches-and-speakers', 'auto-captions', 'schedule-social-posts'],
   freeTools: ['romanian-diacritics'],
-  related: ['clips-from-live-streams', 'romanian-captions', 'how-often-to-post'],
+  related: ['clips-from-live-streams', 'romanian-captions', 'how-often-to-post', 'podcast-clips'],
   copy: {
     en: {
       navLabel: 'Short clips from sermons',

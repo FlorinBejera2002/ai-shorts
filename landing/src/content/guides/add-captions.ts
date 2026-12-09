@@ -7,7 +7,7 @@ export const addCaptions: Guide = {
   sources: [SOURCES.tiktokCaptions, SOURCES.youtubeCaptions],
   tools: ['auto-captions', 'ai-video-clipper'],
   freeTools: ['romanian-diacritics'],
-  related: ['romanian-captions', 'video-sizes', 'video-hooks'],
+  related: ['romanian-captions', 'video-sizes', 'video-hooks', 'srt-subtitles', 'transcribe-romanian-video'],
   copy: {
     en: {
       navLabel: 'Add captions to a video',

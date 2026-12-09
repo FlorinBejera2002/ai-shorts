@@ -26,7 +26,10 @@ export const GUIDE_IDS = [
   'romanian-captions',
   'sermon-clips',
   'tiktok-monetization-romania',
-  'capcut-alternative'
+  'capcut-alternative',
+  'podcast-clips',
+  'transcribe-romanian-video',
+  'srt-subtitles'
 ] as const
 
 export type GuideId = (typeof GUIDE_IDS)[number]

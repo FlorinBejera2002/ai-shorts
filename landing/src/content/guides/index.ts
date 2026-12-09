@@ -5,6 +5,9 @@ import { romanianCaptions } from './romanian-captions'
 import { sermonClips } from './sermon-clips'
 import { tiktokMonetizationRomania } from './tiktok-monetization-romania'
 import { capcutAlternative } from './capcut-alternative'
+import { podcastClips } from './podcast-clips'
+import { transcribeRomanianVideo } from './transcribe-romanian-video'
+import { srtSubtitles } from './srt-subtitles'
 import { bestTimeToPostInstagram } from './best-time-to-post-instagram'
 import { bestTimeToPostTiktok } from './best-time-to-post-tiktok'
 import { bestTimeToPostYoutube } from './best-time-to-post-youtube'
@@ -49,7 +52,10 @@ const guides: Record<GuideId, Guide> = {
   'romanian-captions': romanianCaptions,
   'sermon-clips': sermonClips,
   'tiktok-monetization-romania': tiktokMonetizationRomania,
-  'capcut-alternative': capcutAlternative
+  'capcut-alternative': capcutAlternative,
+  'podcast-clips': podcastClips,
+  'transcribe-romanian-video': transcribeRomanianVideo,
+  'srt-subtitles': srtSubtitles
 }
 
 export function isGuideId(value: string): value is GuideId {

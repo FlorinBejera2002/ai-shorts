@@ -22,7 +22,8 @@ const GUIDES = [
   'video-sizes', 'video-length', 'horizontal-to-vertical', 'add-captions', 'clips-from-live-streams',
   'schedule-posts', 'best-time-to-post', 'how-often-to-post', 'post-same-video', 'video-hooks',
   'best-time-to-post-instagram', 'best-time-to-post-tiktok', 'best-time-to-post-youtube', 'instagram-reels-length', 'tiktok-video-length', 'youtube-shorts-length', 'youtube-video-to-shorts', 'schedule-tiktok-videos', 'romanian-captions',
-  'sermon-clips', 'tiktok-monetization-romania', 'capcut-alternative'
+  'sermon-clips', 'tiktok-monetization-romania', 'capcut-alternative',
+  'podcast-clips', 'transcribe-romanian-video', 'srt-subtitles'
 ].map((id) => `guides/${id}`)
 const TOOLS = ['tools/romanian-diacritics']
 const PAGES = ['/', '/pricing', '/guides', ...[...FEATURES, ...GUIDES, ...TOOLS, ...LEGAL].map((id) => `/${id}`)]

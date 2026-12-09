@@ -41,7 +41,8 @@ export const SOURCES = {
   youtubePartnerProgram: { label: 'YouTube Help: YouTube Partner Program overview and eligibility', url: 'https://support.google.com/youtube/answer/72851' },
   youtubePartnerAvailability: { label: 'YouTube Help: YouTube Partner Program availability', url: 'https://support.google.com/youtube/answer/7101720' },
   facebookContentMonetization: { label: 'Meta for Creators: Facebook Content Monetization', url: 'https://creators.facebook.com/tools/facebook-content-monetization' },
-  capcutCaptions: { label: 'CapCut: Auto caption generator', url: 'https://www.capcut.com/tools/auto-caption-generator' }
+  capcutCaptions: { label: 'CapCut: Auto caption generator', url: 'https://www.capcut.com/tools/auto-caption-generator' },
+  youtubeCaptionFormats: { label: 'YouTube Help: Supported subtitle and closed caption files', url: 'https://support.google.com/youtube/answer/2734698' }
 } satisfies Record<string, GuideSource>
 
 export const CHECKED_ON = '2026-12-02'
